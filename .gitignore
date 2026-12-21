@@ -31,3 +31,10 @@ desktop.ini
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# .NET / Visual Studio
+.build/
+.vs/
+bin/
+obj/
+*.user

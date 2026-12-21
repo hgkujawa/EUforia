@@ -1,0 +1,32 @@
+namespace EUforia.Core;
+
+/// <summary>Lädt so lange nach, bis genug Beiträge in den gewählten Sprachen da sind.</summary>
+public sealed class FilteredTimeline(Func<string?, CancellationToken, Task<TimelinePage>> load, AppSettings settings)
+{
+    private const int Wanted = 20;
+    private const int MaxRequests = 5;
+    private readonly HashSet<string> seen = [];
+    private string? cursor;
+
+    public bool AtEnd { get; private set; }
+
+    /// <summary>Zahl der Beiträge, die der Sprachfilter bisher ausgeblendet hat.</summary>
+    public int Hidden { get; private set; }
+
+    public async Task<IReadOnlyList<Post>> NextAsync(CancellationToken ct = default)
+    {
+        var result = new List<Post>();
+        for (var i = 0; i < MaxRequests && result.Count < Wanted && !AtEnd; i++)
+        {
+            var page = await load(cursor, ct);
+            AtEnd = page.Cursor is null || page.Cursor == cursor;
+            cursor = page.Cursor;
+            foreach (var post in page.Posts)
+            {
+                if (!seen.Add(post.AtUri)) continue;
+                if (settings.Accepts(post)) result.Add(post); else Hidden++;
+            }
+        }
+        return result;
+    }
+}

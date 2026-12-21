@@ -1,0 +1,182 @@
+using System.Text.Json;
+
+namespace EUforia.Core;
+
+public sealed record Session
+{
+    public required string Did { get; init; }
+    public required string Handle { get; init; }
+    public required Uri Pds { get; init; }
+    public required Uri TokenEndpoint { get; init; }
+    public Uri? RevocationEndpoint { get; init; }
+    public required string DpopKey { get; init; }
+    public required string AccessToken { get; init; }
+    public required string RefreshToken { get; init; }
+    public required DateTimeOffset ExpiresAt { get; init; }
+}
+
+/// <summary>Wartet auf die Rückkehr aus dem Browser.</summary>
+public interface ICallbackListener : IDisposable
+{
+    Uri RedirectUri { get; }
+    Task<IReadOnlyDictionary<string, string>> WaitAsync(CancellationToken ct);
+}
+
+/// <summary>OAuth-Anmeldung nach https://atproto.com/specs/oauth (öffentlicher nativer Client).</summary>
+public sealed class OAuthClient(HttpClient http)
+{
+    // Nur lesen: Timeline und Profil. Für neue Funktionen hier erweitern, danach ist eine neue Anmeldung nötig.
+    public const string Scope = "atproto rpc?lxm=app.bsky.feed.getTimeline&lxm=app.bsky.actor.getProfile&aud=*";
+
+    // Entwicklungs-Client ohne veröffentlichte Metadaten. Vor einer Weitergabe der App durch die
+    // https-Adresse einer client-metadata.json ersetzen.
+    public static readonly string ClientId =
+        $"http://localhost?redirect_uri={Uri.EscapeDataString("http://127.0.0.1/callback")}&scope={Uri.EscapeDataString(Scope)}";
+
+    private readonly Dictionary<string, string> nonces = [];
+
+    public async Task<Session> SignInAsync(string handle, ICallbackListener listener, Func<Uri, Task> openBrowser, CancellationToken ct = default)
+    {
+        var identity = await new IdentityResolver(http).ResolveAsync(handle, ct);
+        var server = await DiscoverAsync(identity.Pds, ct);
+        using var key = new DpopKey();
+        var verifier = Core.DpopKey.RandomToken();
+        var state = Core.DpopKey.RandomToken();
+
+        using var par = await PostAsync(server.ParEndpoint, key, new()
+        {
+            ["client_id"] = ClientId,
+            ["redirect_uri"] = listener.RedirectUri.ToString(),
+            ["scope"] = Scope,
+            ["response_type"] = "code",
+            ["code_challenge"] = Core.DpopKey.Sha256(verifier),
+            ["code_challenge_method"] = "S256",
+            ["state"] = state,
+            ["login_hint"] = identity.Handle,
+        }, ct);
+        var requestUri = par.RootElement.GetProperty("request_uri").GetString()!;
+
+        await openBrowser(new($"{server.AuthorizationEndpoint}?client_id={Uri.EscapeDataString(ClientId)}&request_uri={Uri.EscapeDataString(requestUri)}"));
+        var answer = await listener.WaitAsync(ct);
+
+        if (answer.GetValueOrDefault("state") != state || answer.GetValueOrDefault("iss") != server.Issuer)
+            throw new EUforiaException("Die Antwort des Servers passt nicht zu dieser Anmeldung. Bitte versuche es noch einmal.");
+        if (answer.TryGetValue("error", out var error))
+            throw new EUforiaException(error == "access_denied"
+                ? "Die Anmeldung wurde abgebrochen."
+                : $"Der Server hat die Anmeldung abgelehnt ({error}).");
+        if (!answer.TryGetValue("code", out var code))
+            throw new EUforiaException("Der Server hat keinen Anmeldecode geschickt.");
+
+        using var token = await PostAsync(server.TokenEndpoint, key, new()
+        {
+            ["client_id"] = ClientId,
+            ["grant_type"] = "authorization_code",
+            ["code"] = code,
+            ["redirect_uri"] = listener.RedirectUri.ToString(),
+            ["code_verifier"] = verifier,
+        }, ct);
+        EnsureAccount(token.RootElement, identity.Did);
+
+        return new()
+        {
+            Did = identity.Did,
+            Handle = identity.Handle,
+            Pds = identity.Pds,
+            TokenEndpoint = server.TokenEndpoint,
+            RevocationEndpoint = server.RevocationEndpoint,
+            DpopKey = key.Export(),
+            AccessToken = token.RootElement.GetProperty("access_token").GetString()!,
+            RefreshToken = token.RootElement.GetProperty("refresh_token").GetString()!,
+            ExpiresAt = Expiry(token.RootElement),
+        };
+    }
+
+    public async Task<Session> RefreshAsync(Session session, CancellationToken ct = default)
+    {
+        using var key = new DpopKey(session.DpopKey);
+        using var token = await PostAsync(session.TokenEndpoint, key, new()
+        {
+            ["client_id"] = ClientId,
+            ["grant_type"] = "refresh_token",
+            ["refresh_token"] = session.RefreshToken,
+        }, ct);
+        EnsureAccount(token.RootElement, session.Did);
+        return session with
+        {
+            AccessToken = token.RootElement.GetProperty("access_token").GetString()!,
+            RefreshToken = token.RootElement.TryGetProperty("refresh_token", out var next) ? next.GetString()! : session.RefreshToken,
+            ExpiresAt = Expiry(token.RootElement),
+        };
+    }
+
+    public async Task RevokeAsync(Session session, CancellationToken ct = default)
+    {
+        if (session.RevocationEndpoint is null) return;
+        using var key = new DpopKey(session.DpopKey);
+        using var _ = await PostAsync(session.RevocationEndpoint, key, new()
+        {
+            ["client_id"] = ClientId,
+            ["token"] = session.RefreshToken,
+        }, ct);
+    }
+
+    private sealed record Server(string Issuer, Uri ParEndpoint, Uri AuthorizationEndpoint, Uri TokenEndpoint, Uri? RevocationEndpoint);
+
+    private async Task<Server> DiscoverAsync(Uri pds, CancellationToken ct)
+    {
+        using var resource = JsonDocument.Parse(await http.GetStringAsync(new Uri(pds, "/.well-known/oauth-protected-resource"), ct));
+        var issuer = resource.RootElement.GetProperty("authorization_servers")[0].GetString()!;
+        using var doc = JsonDocument.Parse(await http.GetStringAsync(new Uri(Https(issuer), "/.well-known/oauth-authorization-server"), ct));
+        var meta = doc.RootElement;
+        if (meta.GetProperty("issuer").GetString() != issuer)
+            throw new EUforiaException("Der Anmeldeserver macht widersprüchliche Angaben.");
+        return new(issuer,
+            Https(meta.GetProperty("pushed_authorization_request_endpoint").GetString()),
+            Https(meta.GetProperty("authorization_endpoint").GetString()),
+            Https(meta.GetProperty("token_endpoint").GetString()),
+            meta.TryGetProperty("revocation_endpoint", out var revoke) ? Https(revoke.GetString()) : null);
+    }
+
+    private static Uri Https(string? value) =>
+        Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps
+            ? uri : throw new EUforiaException("Der Anmeldeserver nennt eine ungültige Adresse.");
+
+    private static void EnsureAccount(JsonElement token, string did)
+    {
+        if (token.GetProperty("sub").GetString() != did)
+            throw new EUforiaException("Du hast dich mit einem anderen Konto angemeldet, als du eingegeben hast.");
+    }
+
+    private static DateTimeOffset Expiry(JsonElement token) =>
+        DateTimeOffset.UtcNow.AddSeconds(token.TryGetProperty("expires_in", out var seconds) ? seconds.GetInt32() : 300);
+
+    private async Task<JsonDocument> PostAsync(Uri endpoint, DpopKey key, Dictionary<string, string> form, CancellationToken ct)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, endpoint) { Content = new FormUrlEncodedContent(form) };
+            request.Headers.Add("DPoP", key.CreateProof(HttpMethod.Post, endpoint, nonces.GetValueOrDefault(endpoint.Authority), null));
+            using var response = await http.SendAsync(request, ct);
+            if (response.Headers.TryGetValues("DPoP-Nonce", out var values)) nonces[endpoint.Authority] = values.First();
+
+            var body = await response.Content.ReadAsStringAsync(ct);
+            if (response.IsSuccessStatusCode) return JsonDocument.Parse(string.IsNullOrWhiteSpace(body) ? "{}" : body);
+
+            var error = ErrorCode(body);
+            if (error == "use_dpop_nonce" && attempt == 0) continue;
+            if (error == "invalid_grant") throw new SessionExpiredException();
+            throw new EUforiaException($"Der Anmeldeserver meldet einen Fehler ({error ?? ((int)response.StatusCode).ToString()}).");
+        }
+    }
+
+    internal static string? ErrorCode(string body)
+    {
+        try
+        {
+            using var json = JsonDocument.Parse(body);
+            return json.RootElement.TryGetProperty("error", out var error) ? error.GetString() : null;
+        }
+        catch (Exception e) when (e is JsonException or InvalidOperationException) { return null; }
+    }
+}

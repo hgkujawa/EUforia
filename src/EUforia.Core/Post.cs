@@ -1,0 +1,175 @@
+using System.Globalization;
+using System.Text;
+using System.Text.Json;
+
+namespace EUforia.Core;
+
+public sealed record TextSegment(string Text, Uri? Link = null);
+public sealed record PostImage(Uri Thumb, Uri Fullsize, string Alt);
+public sealed record LinkCard(Uri Uri, string Title, string Description);
+public sealed record QuotedPost(string AuthorName, string AuthorHandle, string Text, Uri WebUri);
+
+public sealed record Post
+{
+    public required string AtUri { get; init; }
+    public required string AuthorName { get; init; }
+    public required string AuthorHandle { get; init; }
+    public Uri? Avatar { get; init; }
+    public required DateTimeOffset CreatedAt { get; init; }
+    public required IReadOnlyList<TextSegment> Text { get; init; }
+    public required IReadOnlyList<string> Languages { get; init; }
+    public string? RepostedBy { get; init; }
+    public string? ReplyTo { get; init; }
+    public IReadOnlyList<PostImage> Images { get; init; } = [];
+    public LinkCard? Card { get; init; }
+    public QuotedPost? Quote { get; init; }
+    public bool HasVideo { get; init; }
+    public bool HasSensitiveMedia { get; init; }
+    public required Uri WebUri { get; init; }
+}
+
+public sealed record TimelinePage(IReadOnlyList<Post> Posts, string? Cursor);
+
+/// <summary>Übersetzt die Antworten von app.bsky.feed.* in das schlanke Modell der App.</summary>
+public static class FeedParser
+{
+    private static readonly HashSet<string> SensitiveLabels = ["porn", "sexual", "nudity", "graphic-media", "gore"];
+
+    public static TimelinePage Parse(JsonElement response)
+    {
+        var posts = new List<Post>();
+        foreach (var item in Items(response, "feed"))
+        {
+            // Ein einzelner unerwarteter Beitrag darf nicht die ganze Timeline verhindern.
+            try { posts.Add(ParseItem(item)); }
+            catch (Exception e) when (e is InvalidOperationException or KeyNotFoundException or FormatException) { }
+        }
+        return new(posts, Str(response, "cursor"));
+    }
+
+    private static Post ParseItem(JsonElement item)
+    {
+        var post = item.GetProperty("post");
+        var record = post.GetProperty("record");
+        var author = post.GetProperty("author");
+        var uri = post.GetProperty("uri").GetString()!;
+
+        var result = new Post
+        {
+            AtUri = uri,
+            AuthorName = DisplayName(author),
+            AuthorHandle = author.GetProperty("handle").GetString()!,
+            Avatar = Web(Str(author, "avatar")),
+            CreatedAt = DateTimeOffset.TryParse(Str(record, "createdAt") ?? Str(post, "indexedAt"),
+                CultureInfo.InvariantCulture, out var created) ? created : DateTimeOffset.UtcNow,
+            Text = Segments(Str(record, "text") ?? "", record),
+            Languages = [.. Items(record, "langs").Where(l => l.ValueKind == JsonValueKind.String).Select(l => l.GetString()!)],
+            RepostedBy = Prop(item, "reason") is { } reason && Prop(reason, "by") is { } by ? DisplayName(by) : null,
+            ReplyTo = Prop(item, "reply") is { } reply && Prop(reply, "parent") is { } parent
+                && Prop(parent, "author") is { } parentAuthor && Str(parentAuthor, "handle") is not null
+                    ? DisplayName(parentAuthor) : null,
+            HasSensitiveMedia = Items(post, "labels").Any(l => SensitiveLabels.Contains(Str(l, "val") ?? "")),
+            WebUri = WebLink(author.GetProperty("did").GetString()!, uri),
+        };
+        return Prop(post, "embed") is { } embed ? WithEmbed(result, embed) : result;
+    }
+
+    private static Post WithEmbed(Post post, JsonElement embed)
+    {
+        switch (Str(embed, "$type"))
+        {
+            case "app.bsky.embed.images#view":
+                return post with
+                {
+                    Images = [.. Items(embed, "images")
+                        .Select(i => (Thumb: Web(Str(i, "thumb")), Full: Web(Str(i, "fullsize")), Alt: Str(i, "alt") ?? ""))
+                        .Where(i => i.Thumb is not null)
+                        .Select(i => new PostImage(i.Thumb!, i.Full ?? i.Thumb!, i.Alt))],
+                };
+            case "app.bsky.embed.video#view":
+                return post with
+                {
+                    HasVideo = true,
+                    Images = Web(Str(embed, "thumbnail")) is { } still
+                        ? [new(still, post.WebUri, Str(embed, "alt") ?? "Video")] : [],
+                };
+            case "app.bsky.embed.external#view" when Prop(embed, "external") is { } ext && Web(Str(ext, "uri")) is { } target:
+                var title = Str(ext, "title");
+                return post with
+                {
+                    Card = new(target, string.IsNullOrWhiteSpace(title) ? target.Host : title, Str(ext, "description") ?? ""),
+                };
+            case "app.bsky.embed.record#view" when Prop(embed, "record") is { } quoted:
+                return post with { Quote = ParseQuote(quoted) };
+            case "app.bsky.embed.recordWithMedia#view":
+                if (Prop(embed, "media") is { } media) post = WithEmbed(post, media);
+                return Prop(embed, "record") is { } outer && Prop(outer, "record") is { } inner
+                    ? post with { Quote = ParseQuote(inner) } : post;
+            default:
+                return post;
+        }
+    }
+
+    private static QuotedPost? ParseQuote(JsonElement quoted)
+    {
+        if (Str(quoted, "$type") != "app.bsky.embed.record#viewRecord") return null;
+        var author = quoted.GetProperty("author");
+        return new(DisplayName(author), author.GetProperty("handle").GetString()!,
+            Prop(quoted, "value") is { } value ? Str(value, "text") ?? "" : "",
+            WebLink(author.GetProperty("did").GetString()!, quoted.GetProperty("uri").GetString()!));
+    }
+
+    /// <summary>Zerlegt den Text anhand der Facets. Deren Positionen sind UTF-8-Bytes, nicht Zeichen.</summary>
+    private static List<TextSegment> Segments(string text, JsonElement record)
+    {
+        var bytes = Encoding.UTF8.GetBytes(text);
+        var links = new List<(int Start, int End, Uri Link)>();
+        foreach (var facet in Items(record, "facets"))
+        {
+            if (Prop(facet, "index") is not { } index
+                || !index.TryGetProperty("byteStart", out var s) || !s.TryGetInt32(out var start)
+                || !index.TryGetProperty("byteEnd", out var e) || !e.TryGetInt32(out var end)
+                || start < 0 || end <= start || end > bytes.Length) continue;
+            var link = Items(facet, "features").Select(FacetLink).FirstOrDefault(l => l is not null);
+            if (link is not null) links.Add((start, end, link));
+        }
+
+        var segments = new List<TextSegment>();
+        var position = 0;
+        foreach (var (start, end, link) in links.OrderBy(l => l.Start))
+        {
+            if (start < position) continue;
+            if (start > position) segments.Add(new(Encoding.UTF8.GetString(bytes, position, start - position)));
+            segments.Add(new(Encoding.UTF8.GetString(bytes, start, end - start), link));
+            position = end;
+        }
+        if (position < bytes.Length) segments.Add(new(Encoding.UTF8.GetString(bytes, position, bytes.Length - position)));
+        return segments;
+    }
+
+    private static Uri? FacetLink(JsonElement feature) => Str(feature, "$type") switch
+    {
+        "app.bsky.richtext.facet#link" => Web(Str(feature, "uri")),
+        "app.bsky.richtext.facet#mention" when Str(feature, "did") is { } did => new($"https://bsky.app/profile/{did}"),
+        "app.bsky.richtext.facet#tag" when Str(feature, "tag") is { } tag => new($"https://bsky.app/hashtag/{Uri.EscapeDataString(tag)}"),
+        _ => null,
+    };
+
+    private static Uri WebLink(string did, string atUri) =>
+        new($"https://bsky.app/profile/{did}/post/{atUri[(atUri.LastIndexOf('/') + 1)..]}");
+
+    private static string DisplayName(JsonElement author) =>
+        Str(author, "displayName") is { } name && !string.IsNullOrWhiteSpace(name) ? name.Trim() : Str(author, "handle") ?? "?";
+
+    private static Uri? Web(string? value) =>
+        Uri.TryCreate(value, UriKind.Absolute, out var uri) && (uri.Scheme is "https" or "http") ? uri : null;
+
+    private static JsonElement? Prop(JsonElement e, string name) =>
+        e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Object ? value : null;
+
+    private static string? Str(JsonElement e, string name) =>
+        e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+    private static IEnumerable<JsonElement> Items(JsonElement e, string name) =>
+        e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Array ? value.EnumerateArray() : [];
+}

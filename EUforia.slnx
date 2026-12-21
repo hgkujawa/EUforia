@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/EUforia.Core/EUforia.Core.csproj" />
+    <Project Path="src/EUforia/EUforia.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/EUforia.Tests/EUforia.Tests.csproj" />
+  </Folder>
+</Solution>
