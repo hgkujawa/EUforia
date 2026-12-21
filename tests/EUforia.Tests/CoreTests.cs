@@ -280,6 +280,17 @@ public class ActionTests
     }
 
     [TestMethod]
+    public async Task ImagesAreUploadedAndEmbedded()
+    {
+        var writer = new FakeWriter();
+        var images = Enumerable.Range(1, 5).Select(i => new ImageUpload(new byte[i], "image/jpeg", 4, 3, $" Bild {i} ")).ToList();
+        await new PostActions(writer).PublishAsync("", "pl", null, new("Ja", "ja.test", null), "did:plc:me", images);
+        Assert.HasCount(4, writer.Uploads);
+        Assert.AreEqual("""{"text":"","langs":["pl"],"embed":{"$type":"app.bsky.embed.images","images":[{"image":{"$type":"blob","size":1},"alt":"Bild 1","aspectRatio":{"width":4,"height":3}},""",
+            writer.Record![..165]);
+    }
+
+    [TestMethod]
     public void ThreadIsParsed()
     {
         const string post = """{"uri":"at://did:plc:abc/app.bsky.feed.post/X","cid":"c","author":{"did":"did:plc:abc","handle":"ola.test"},"record":{"text":"X"}}""";
@@ -336,6 +347,12 @@ public class ActionTests
         public Task DeleteAsync(string uri) { Deleted = uri; return Task.CompletedTask; }
         public Task PinAsync(PostRef? post) => Task.CompletedTask;
         public Task MuteAsync(string did, bool mute) => Task.CompletedTask;
+        public List<string> Uploads { get; } = [];
+        public Task<System.Text.Json.Nodes.JsonObject> UploadBlobAsync(byte[] data, string mimeType)
+        {
+            Uploads.Add(mimeType);
+            return Task.FromResult(new System.Text.Json.Nodes.JsonObject { ["$type"] = "blob", ["size"] = data.Length });
+        }
     }
 }
 

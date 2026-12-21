@@ -32,6 +32,8 @@ public sealed class OAuthClient(HttpClient http)
     public const string Scope = "atproto "
         + "repo?collection=app.bsky.feed.like&collection=app.bsky.feed.repost&collection=app.bsky.feed.post&action=create&action=delete "
         + "repo:app.bsky.actor.profile?action=create&action=update "
+        // Bilder und Videos für eigene Beiträge.
+        + "blob?accept=image/*&accept=video/* "
         + "rpc?lxm=app.bsky.feed.getTimeline&lxm=app.bsky.feed.getPostThread&lxm=app.bsky.graph.muteActor&lxm=app.bsky.graph.unmuteActor&lxm=app.bsky.feed.getFeed&lxm=app.bsky.feed.getFeedSkeleton&lxm=app.bsky.unspecced.getPopularFeedGenerators&lxm=app.bsky.feed.searchPosts&lxm=app.bsky.feed.getAuthorFeed&lxm=app.bsky.actor.getProfile&aud=*";
 
     // Entwicklungs-Client ohne veröffentlichte Metadaten. Vor einer Weitergabe der App durch die

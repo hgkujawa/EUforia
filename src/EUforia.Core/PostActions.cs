@@ -11,7 +11,12 @@ public interface IRecordWriter
     /// <summary>Heftet einen Beitrag ans eigene Profil an, null löst ihn.</summary>
     Task PinAsync(PostRef? post);
     Task MuteAsync(string did, bool mute);
+    /// <summary>Lädt eine Datei hoch und liefert den Verweis für einen Beitrag.</summary>
+    Task<JsonObject> UploadBlobAsync(byte[] data, string mimeType);
 }
+
+/// <summary>Ein Bild für einen neuen Beitrag, schon verkleinert.</summary>
+public sealed record ImageUpload(byte[] Data, string MimeType, int Width, int Height, string Alt);
 
 /// <summary>Was sich an einem Beitrag durch eigene Aktionen ändert. Alle Ansichten desselben Beitrags teilen sich ein Objekt.</summary>
 public sealed class PostState
@@ -37,6 +42,9 @@ public sealed class PostState
 public sealed class PostActions(IRecordWriter writer)
 {
     public const int MaxLength = 300;
+    public const int MaxImages = 4;
+    /// <summary>Größte Bilddatei, die Bluesky annimmt.</summary>
+    public const int MaxImageBytes = 1_000_000;
     // So lange kann der Server nach einer Aktion noch den alten Stand liefern.
     private static readonly TimeSpan ServerDelay = TimeSpan.FromSeconds(30);
     private readonly Dictionary<string, PostState> states = [];
@@ -99,10 +107,25 @@ public sealed class PostActions(IRecordWriter writer)
         PublishAsync(text, language, parent, author, authorDid);
 
     /// <summary>Veröffentlicht einen Beitrag oder, mit parent, eine Antwort.</summary>
-    public async Task<Post> PublishAsync(string text, string language, Post? parent, Profile author, string authorDid)
+    public async Task<Post> PublishAsync(string text, string language, Post? parent, Profile author, string authorDid,
+        IReadOnlyList<ImageUpload>? images = null)
     {
         text = text.Trim();
         var record = new JsonObject { ["text"] = text, ["langs"] = new JsonArray(language) };
+        if (images is { Count: > 0 })
+        {
+            var list = new JsonArray();
+            foreach (var image in images.Take(MaxImages))
+            {
+                list.Add(new JsonObject
+                {
+                    ["image"] = await writer.UploadBlobAsync(image.Data, image.MimeType),
+                    ["alt"] = image.Alt.Trim(),
+                    ["aspectRatio"] = new JsonObject { ["width"] = image.Width, ["height"] = image.Height },
+                });
+            }
+            record["embed"] = new JsonObject { ["$type"] = "app.bsky.embed.images", ["images"] = list };
+        }
         if (parent is not null) record["reply"] = new JsonObject { ["root"] = Json(parent.Root ?? parent.Ref), ["parent"] = Json(parent.Ref) };
         if (Facets.Detect(text) is { Count: > 0 } facets) record["facets"] = facets;
         var created = await writer.CreateAsync("app.bsky.feed.post", record);

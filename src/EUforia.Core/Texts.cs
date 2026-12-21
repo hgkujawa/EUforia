@@ -64,7 +64,14 @@ public static class Texts
     public static string WhatsUp => "Co leży Ci na sercu?";
     public static string Discard => "Odrzuć";
     public static string DiscardQuestion => "Odrzucić ten wpis? Tekst nie zostanie zapisany.";
-    public static string ImageSoon => "Dodaj zdjęcie (wkrótce)";
+    public static string AddImage => "Dodaj zdjęcia";
+    public static string RemoveImage => "Usuń zdjęcie";
+    public static string AltText => "ALT";
+    public static string AltTextTitle => "Tekst alternatywny";
+    public static string AltTextHint => "Opisz obraz dla osób, które go nie widzą.";
+    public static string ImageUnreadable => "Nie można przygotować tego obrazu.";
+    public static string ImagesMax => "Można dodać najwyżej 4 zdjęcia.";
+    public static string Preparing => "Przygotowuję zdjęcia…";
     public static string VideoSoon => "Dodaj wideo (wkrótce)";
     public static string GifSoon => "Dodaj GIF (wkrótce)";
     public static string Emoji => "Emoji";

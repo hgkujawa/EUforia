@@ -41,6 +41,9 @@
                     <TextBox x:Name="PostBox" PlaceholderText="{x:Bind core:Texts.WhatsUp}" AutomationProperties.Name="{x:Bind core:Texts.NewPost}"
                              AcceptsReturn="True" TextWrapping="Wrap" MinHeight="160" MaxHeight="400" TextChanged="OnTextChanged"
                              BorderThickness="0" Background="Transparent" Padding="0,4" FontSize="16" />
+                    <StackPanel x:Name="Attachments" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0" />
+                    <TextBlock x:Name="AttachNote" Visibility="Collapsed" Margin="0,4,0,0"
+                               Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 </StackPanel>
             </Grid>
             <Grid Grid.Row="2" Padding="8,6,16,6" ColumnSpacing="4" BorderThickness="0,1,0,0" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
@@ -53,8 +56,8 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <Button Style="{StaticResource ToolButton}" IsEnabled="False"
-                        AutomationProperties.Name="{x:Bind core:Texts.ImageSoon}" ToolTipService.ToolTip="{x:Bind core:Texts.ImageSoon}">
+                <Button x:Name="ImageButton" Style="{StaticResource ToolButton}" Click="OnAddImages"
+                        AutomationProperties.Name="{x:Bind core:Texts.AddImage}" ToolTipService.ToolTip="{x:Bind core:Texts.AddImage}">
                     <FontIcon Glyph="&#xEB9F;" FontSize="20" />
                 </Button>
                 <Button Grid.Column="1" Style="{StaticResource ToolButton}" IsEnabled="False"

@@ -94,6 +94,12 @@ public sealed class Account : IRecordWriter
         return new(json.RootElement.GetProperty("uri").GetString()!, json.RootElement.GetProperty("cid").GetString()!);
     }
 
+    public async Task<JsonObject> UploadBlobAsync(byte[] data, string mimeType)
+    {
+        using var json = await SendAsync(HttpMethod.Post, "/xrpc/com.atproto.repo.uploadBlob", null, CancellationToken.None, upload: (data, mimeType));
+        return JsonNode.Parse(json.RootElement.GetProperty("blob").GetRawText())!.AsObject();
+    }
+
     public async Task DeleteAsync(string uri)
     {
         // at://DID/Sammlung/Schlüssel
@@ -152,7 +158,8 @@ public sealed class Account : IRecordWriter
         return SendAsync(HttpMethod.Post, $"/xrpc/{method}", body.ToJsonString(), CancellationToken.None);
     }
 
-    private async Task<JsonDocument> SendAsync(HttpMethod method, string path, string? content, CancellationToken ct, IReadOnlyList<string>? languages = null)
+    private async Task<JsonDocument> SendAsync(HttpMethod method, string path, string? content, CancellationToken ct, IReadOnlyList<string>? languages = null,
+        (byte[] Data, string MimeType)? upload = null)
     {
         // Refresh-Tokens gelten nur einmal, deshalb darf immer nur ein Aufruf gleichzeitig laufen.
         await gate.WaitAsync(ct);
@@ -174,6 +181,11 @@ public sealed class Account : IRecordWriter
                 using var key = new DpopKey(session.DpopKey);
                 using var request = new HttpRequestMessage(method, uri);
                 if (content is not null) request.Content = new StringContent(content, Encoding.UTF8, "application/json");
+                if (upload is { } file)
+                {
+                    request.Content = new ByteArrayContent(file.Data);
+                    request.Content.Headers.ContentType = new(file.MimeType);
+                }
                 request.Headers.TryAddWithoutValidation("Authorization", $"DPoP {session.AccessToken}");
                 request.Headers.Add("DPoP", key.CreateProof(method, uri, nonce, session.AccessToken));
                 if (languages is { Count: > 0 }) request.Headers.TryAddWithoutValidation("Accept-Language", string.Join(',', languages));

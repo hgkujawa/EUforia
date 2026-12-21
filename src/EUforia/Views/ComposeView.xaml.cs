@@ -10,6 +10,7 @@ namespace EUforia.Views;
 public sealed partial class ComposeView : UserControl
 {
     private bool sending;
+    private readonly List<ImageUpload> images = [];
 
     public ComposeView()
     {
@@ -42,14 +43,15 @@ public sealed partial class ComposeView : UserControl
         Remaining.Text = (PostActions.MaxLength - length).ToString(Texts.Culture);
         Remaining.Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources[
             length > PostActions.MaxLength ? "SystemFillColorCriticalBrush" : "TextFillColorSecondaryBrush"];
-        SendButton.IsEnabled = !sending && length is > 0 and <= PostActions.MaxLength;
+        SendButton.IsEnabled = !sending && (length > 0 || images.Count > 0) && length <= PostActions.MaxLength;
+        ImageButton.IsEnabled = !sending && images.Count < PostActions.MaxImages;
     }
 
     /// <summary>Fragt nach, wenn schon etwas geschrieben ist. Auch für Esc.</summary>
     public async void Discard()
     {
         if (sending) return;
-        if (PostBox.Text.Trim().Length > 0 && !await Confirm.AskAsync(this, Texts.Discard, Texts.DiscardQuestion, Texts.Discard)) return;
+        if ((PostBox.Text.Trim().Length > 0 || images.Count > 0) && !await Confirm.AskAsync(this, Texts.Discard, Texts.DiscardQuestion, Texts.Discard)) return;
         Close();
     }
 
@@ -58,7 +60,110 @@ public sealed partial class ComposeView : UserControl
     private void Close()
     {
         PostBox.Text = "";
+        images.Clear();
+        Attachments.Children.Clear();
+        AttachNote.Visibility = Visibility.Collapsed;
+        OnTextChanged(this, null);
         Closed?.Invoke();
+    }
+
+    private async void OnAddImages(object sender, RoutedEventArgs e)
+    {
+        var picker = new Windows.Storage.Pickers.FileOpenPicker { ViewMode = Windows.Storage.Pickers.PickerViewMode.Thumbnail };
+        WinRT.Interop.InitializeWithWindow.Initialize(picker, App.WindowHandle);
+        foreach (var extension in ImagePrep.Extensions) picker.FileTypeFilter.Add(extension);
+        var files = await PickAsync(picker);
+        if (files is not { Count: > 0 }) return;
+
+        var room = PostActions.MaxImages - images.Count;
+        ShowNote(files.Count > room ? Texts.ImagesMax : Texts.Preparing);
+        ImageButton.IsEnabled = SendButton.IsEnabled = false;
+        try
+        {
+            foreach (var file in files.Take(room))
+            {
+                var image = await ImagePrep.PrepareAsync(file);
+                images.Add(image);
+                Attachments.Children.Add(Thumbnail(image));
+            }
+            if (files.Count <= room) AttachNote.Visibility = Visibility.Collapsed;
+        }
+        catch (Exception ex) { ShowNote(ex is EUforiaException ? ex.Message : Texts.ImageUnreadable); }
+        finally { OnTextChanged(this, null); }
+    }
+
+    private static async Task<IReadOnlyList<Windows.Storage.StorageFile>> PickAsync(Windows.Storage.Pickers.FileOpenPicker picker)
+    {
+#if DEBUG
+        // Für Oberflächentests ohne Dateidialog: --image Pfad, mehrfach möglich. Testfenster öffnen nie einen Dialog.
+        var args = Environment.GetCommandLineArgs();
+        if (Source.Demo && args.Contains("--background"))
+        {
+            var paths = args.Zip(args.Skip(1)).Where(p => p.First == "--image").Select(p => p.Second);
+            return await Task.WhenAll(paths.Select(p => Windows.Storage.StorageFile.GetFileFromPathAsync(p).AsTask()));
+        }
+#endif
+        return await picker.PickMultipleFilesAsync();
+    }
+
+    private void ShowNote(string text)
+    {
+        AttachNote.Text = text;
+        AttachNote.Visibility = Visibility.Visible;
+    }
+
+    // Vorschau mit Knopf für den Alternativtext und zum Entfernen.
+    private Grid Thumbnail(ImageUpload image)
+    {
+        var picture = new BitmapImage { DecodePixelWidth = 200 };
+        using (var stream = new MemoryStream(image.Data)) _ = picture.SetSourceAsync(stream.AsRandomAccessStream());
+        var cell = new Grid { Width = 100, Height = 100, CornerRadius = new CornerRadius(8) };
+        cell.Children.Add(new Image { Source = picture, Stretch = Microsoft.UI.Xaml.Media.Stretch.UniformToFill });
+
+        var remove = Overlay(new FontIcon { Glyph = "\uE711", FontSize = 12 }, Texts.RemoveImage);
+        remove.HorizontalAlignment = HorizontalAlignment.Right;
+        remove.VerticalAlignment = VerticalAlignment.Top;
+        remove.Click += (_, _) =>
+        {
+            images.Remove(image);
+            Attachments.Children.Remove(cell);
+            OnTextChanged(this, null);
+        };
+
+        var altBox = new TextBox
+        {
+            Header = Texts.AltTextTitle, PlaceholderText = Texts.AltTextHint, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap,
+            Width = 320, MinHeight = 80, MaxLength = 2000,
+        };
+        var alt = Overlay(new TextBlock { Text = Texts.AltText, FontSize = 11, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold }, Texts.AltTextTitle);
+        alt.HorizontalAlignment = HorizontalAlignment.Left;
+        alt.VerticalAlignment = VerticalAlignment.Bottom;
+        alt.Flyout = new Flyout { Content = altBox };
+        altBox.TextChanged += (_, _) =>
+        {
+            var index = images.IndexOf(images.FirstOrDefault(i => ReferenceEquals(i.Data, image.Data))!);
+            if (index >= 0) images[index] = images[index] with { Alt = altBox.Text };
+            alt.Background = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources[
+                altBox.Text.Trim().Length > 0 ? "AccentFillColorDefaultBrush" : "SmokeFillColorDefaultBrush"];
+        };
+
+        cell.Children.Add(remove);
+        cell.Children.Add(alt);
+        return cell;
+    }
+
+    private static Button Overlay(object content, string name)
+    {
+        var button = new Button
+        {
+            Content = content, Padding = new Thickness(6, 2, 6, 2), Margin = new Thickness(4), MinWidth = 0, MinHeight = 0,
+            CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(0),
+            Background = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["SmokeFillColorDefaultBrush"],
+            Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White),
+        };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, name);
+        ToolTipService.SetToolTip(button, name);
+        return button;
     }
 
     // Öffnet die Emoji-Auswahl von Windows, wie Win+Punkt.
@@ -87,7 +192,7 @@ public sealed partial class ComposeView : UserControl
         {
             var language = ((PostLanguage)LanguageBox.SelectedItem).Code;
             // TextBox trennt Zeilen mit "\r".
-            var post = await App.Actions.PublishAsync(PostBox.Text.Replace('\r', '\n'), language, null, await Source.OwnProfileAsync(), Source.CurrentDid!);
+            var post = await App.Actions.PublishAsync(PostBox.Text.Replace('\r', '\n'), language, null, await Source.OwnProfileAsync(), Source.CurrentDid!, images.ToList());
             if (App.Store.Settings.ReplyLanguage != language) App.Store.SaveSettings(App.Store.Settings with { ReplyLanguage = language });
             Close();
             App.ShowNotice(Texts.Published, Texts.ShowPost, () => App.ShowThread(post.AtUri));

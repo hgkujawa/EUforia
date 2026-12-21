@@ -67,6 +67,8 @@ public static class Source
         public Task DeleteAsync(string uri) => Task.CompletedTask;
         public Task PinAsync(PostRef? post) => Task.CompletedTask;
         public Task MuteAsync(string did, bool mute) => Task.CompletedTask;
+        public Task<System.Text.Json.Nodes.JsonObject> UploadBlobAsync(byte[] data, string mimeType) =>
+            Task.FromResult(new System.Text.Json.Nodes.JsonObject { ["$type"] = "blob", ["mimeType"] = mimeType, ["size"] = data.Length });
     }
 
     private static async Task<TimelinePage> DemoAsync(string call, string? cursor, CancellationToken ct)
