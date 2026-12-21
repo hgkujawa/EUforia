@@ -69,7 +69,12 @@ public sealed partial class ComposeView : UserControl
 
     private async void OnAddImages(object sender, RoutedEventArgs e)
     {
-        var picker = new Windows.Storage.Pickers.FileOpenPicker { ViewMode = Windows.Storage.Pickers.PickerViewMode.Thumbnail };
+        var picker = new Windows.Storage.Pickers.FileOpenPicker
+        {
+            // Windows merkt sich je Kennung den zuletzt benutzten Ordner, für Videos kommt eine eigene.
+            ViewMode = Windows.Storage.Pickers.PickerViewMode.Thumbnail, SettingsIdentifier = "EUforia.Images",
+            SuggestedStartLocation = Windows.Storage.Pickers.PickerLocationId.PicturesLibrary,
+        };
         WinRT.Interop.InitializeWithWindow.Initialize(picker, App.WindowHandle);
         foreach (var extension in ImagePrep.Extensions) picker.FileTypeFilter.Add(extension);
         var files = await PickAsync(picker);
