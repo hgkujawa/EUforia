@@ -65,7 +65,7 @@ public sealed partial class PostView : UserControl
             if (segment.Link is not { } link) { paragraph.Inlines.AddText(segment.Text); continue; }
             var hyperlink = new Hyperlink();
             hyperlink.Inlines.AddText(segment.Text);
-            hyperlink.Click += (_, _) => linkClicked = true;
+            hyperlink.Click += (_, _) => MarkLinkClicked();
             if (segment.MentionedDid is { } did) hyperlink.Click += (_, _) => App.ShowProfile(did);
             else
             {
@@ -118,7 +118,7 @@ public sealed partial class PostView : UserControl
         link.Inlines.AddText(text);
         link.Click += (_, _) =>
         {
-            linkClicked = true;
+            MarkLinkClicked();
             App.ShowProfile(did);
         };
         Context.Inlines.Add(link);
@@ -186,22 +186,28 @@ public sealed partial class PostView : UserControl
 
     private void OnOpenAuthorLink(Hyperlink sender, HyperlinkClickEventArgs e)
     {
-        linkClicked = true;
+        MarkLinkClicked();
         OpenAuthor();
     }
 
     private void OpenAuthor() { if (Post is Post post) App.ShowProfile(post.AuthorDid); }
 
-    private bool linkClicked;
+    private static long linkClickedAt;
+
+    private static bool LinkClickedRecently => Environment.TickCount64 - linkClickedAt < 500;
+
+    /// <summary>Öffnet den Beitrag, wenn der Klick nicht einem Link im Text galt. Der Link meldet sich erst danach.</summary>
+    public static void OpenUnlessLink(Microsoft.UI.Dispatching.DispatcherQueue queue, Post post) =>
+        queue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => { if (!LinkClickedRecently) App.ShowThread(post.AtUri); });
+
+    private static void MarkLinkClicked() => linkClickedAt = Environment.TickCount64;
 
     // Klick irgendwo auf den Beitrag öffnet die Unterhaltung, außer auf Knöpfe und Links, die etwas Eigenes tun.
     private void OnTapped(object sender, Microsoft.UI.Xaml.Input.TappedRoutedEventArgs e)
     {
         for (var element = e.OriginalSource as DependencyObject; element is not null && element != this; element = VisualTreeHelper.GetParent(element))
             if (element is Microsoft.UI.Xaml.Controls.Primitives.ButtonBase or TextBox or PlayerHost) return;
-        linkClicked = false;
-        // Ein Link im Text meldet seinen Klick erst nach diesem Ereignis.
-        DispatcherQueue.TryEnqueue(() => { if (!linkClicked && Post is Post post) App.ShowThread(post.AtUri); });
+        if (Post is Post post) OpenUnlessLink(DispatcherQueue, post);
     }
 
     private void OnOpenPost(object sender, RoutedEventArgs e) { if (Post is Post post) App.ShowThread(post.AtUri); }

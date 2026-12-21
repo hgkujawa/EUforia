@@ -51,6 +51,9 @@ public sealed record Post
     public bool HasVideo { get; init; }
     public bool HasSensitiveMedia { get; init; }
     public required Uri WebUri { get; init; }
+
+    // So lesen Bildschirmleser den Beitrag in der Liste vor.
+    public override string ToString() => $"{AuthorName}: {string.Concat(Text.Select(t => t.Text))}";
 }
 
 public sealed record ProfileLink(Uri Uri, string Title, Uri? Icon);

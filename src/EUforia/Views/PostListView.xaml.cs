@@ -12,6 +12,12 @@ public sealed partial class PostListView : UserControl
     private FilteredTimeline? timeline;
     private CancellationTokenSource loading = new();
 
+    // Klick irgendwo auf den Beitrag öffnet die Unterhaltung. Knöpfe darin lösen kein ItemClick aus, Links im Text schon.
+    private void OnItemClick(object sender, ItemClickEventArgs e)
+    {
+        if (e.ClickedItem is Post post) PostView.OpenUnlessLink(DispatcherQueue, post);
+    }
+
     public PostListView()
     {
         InitializeComponent();

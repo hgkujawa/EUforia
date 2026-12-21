@@ -11,7 +11,8 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
         <InfoBar x:Name="ErrorBar" Margin="16,0" Severity="Error" />
-        <ListView x:Name="PostList" Grid.Row="1" SelectionMode="None" Padding="0,0,0,24">
+        <ListView x:Name="PostList" Grid.Row="1" SelectionMode="None" Padding="0,0,0,24"
+                  IsItemClickEnabled="True" ItemClick="OnItemClick">
             <ListView.ItemContainerStyle>
                 <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
                     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
