@@ -73,6 +73,15 @@ public static class Texts
     public static string ImagesMax => "Można dodać najwyżej 4 zdjęcia.";
     public static string Preparing => "Przygotowuję zdjęcia…";
     public static string VideoSoon => "Dodaj wideo (wkrótce)";
+    public static string AddVideo => "Dodaj wideo";
+    public static string RemoveVideo => "Usuń wideo";
+    public static string VideoTooLong => "Wideo może trwać najwyżej 3 minuty.";
+    public static string VideoTooLarge => "Wideo może mieć najwyżej 100 MB.";
+    public static string VideoUnreadable => "Nie można odczytać tego wideo.";
+    public static string VideoLimit => "Dzienny limit wideo został osiągnięty. Spróbuj ponownie później.";
+    public static string VideoFailed => "Nie udało się przetworzyć wideo.";
+    public static string VideoUploading => "Przesyłam wideo…";
+    public static string VideoProcessing(int percent) => $"Przetwarzam wideo… {percent}%";
     public static string GifSoon => "Dodaj GIF (wkrótce)";
     public static string Emoji => "Emoji";
     public static string EmojiHint => "Emoji (Win+.)";

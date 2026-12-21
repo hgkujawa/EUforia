@@ -63,8 +63,8 @@
                         AutomationProperties.Name="{x:Bind core:Texts.AddImage}" ToolTipService.ToolTip="{x:Bind core:Texts.AddImage}">
                     <FontIcon Glyph="&#xEB9F;" FontSize="20" />
                 </Button>
-                <Button Grid.Column="1" Style="{StaticResource ToolButton}" IsEnabled="False"
-                        AutomationProperties.Name="{x:Bind core:Texts.VideoSoon}" ToolTipService.ToolTip="{x:Bind core:Texts.VideoSoon}">
+                <Button x:Name="VideoButton" Grid.Column="1" Style="{StaticResource ToolButton}" Click="OnAddVideo"
+                        AutomationProperties.Name="{x:Bind core:Texts.AddVideo}" ToolTipService.ToolTip="{x:Bind core:Texts.AddVideo}">
                     <FontIcon Glyph="&#xE714;" FontSize="20" />
                 </Button>
                 <Button Grid.Column="2" Style="{StaticResource ToolButton}" IsEnabled="False"

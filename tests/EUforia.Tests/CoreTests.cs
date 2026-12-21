@@ -300,6 +300,18 @@ public class ActionTests
     }
 
     [TestMethod]
+    public async Task VideoIsEmbeddedWithRatioAndAlt()
+    {
+        var writer = new FakeWriter();
+        var video = new VideoUpload(() => new MemoryStream(), "video/quicktime", 1080, 1920, " Kot ");
+        await new PostActions(writer).PublishAsync("Film", "pl", null, new("Ja", "ja.test", null), "did:plc:me", video: video);
+        Assert.AreEqual("video/quicktime", writer.Uploads.Single());
+        StringAssert.Contains(writer.Record, """
+            "embed":{"$type":"app.bsky.embed.video","video":{"$type":"blob","mimeType":"video/mp4"},"alt":"Kot","aspectRatio":{"width":1080,"height":1920}}
+            """);
+    }
+
+    [TestMethod]
     public void ThreadIsParsed()
     {
         const string post = """{"uri":"at://did:plc:abc/app.bsky.feed.post/X","cid":"c","author":{"did":"did:plc:abc","handle":"ola.test"},"record":{"text":"X"}}""";
@@ -357,6 +369,11 @@ public class ActionTests
         public Task PinAsync(PostRef? post) => Task.CompletedTask;
         public Task MuteAsync(string did, bool mute) => Task.CompletedTask;
         public List<string> Uploads { get; } = [];
+        public Task<System.Text.Json.Nodes.JsonObject> UploadVideoAsync(Func<Stream> open, string mimeType, IProgress<int>? progress)
+        {
+            Uploads.Add(mimeType);
+            return Task.FromResult(new System.Text.Json.Nodes.JsonObject { ["$type"] = "blob", ["mimeType"] = "video/mp4" });
+        }
         public Task<System.Text.Json.Nodes.JsonObject> UploadBlobAsync(byte[] data, string mimeType)
         {
             Uploads.Add(mimeType);

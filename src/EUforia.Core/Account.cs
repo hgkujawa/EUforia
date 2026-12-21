@@ -100,6 +100,20 @@ public sealed class Account : IRecordWriter
         return JsonNode.Parse(json.RootElement.GetProperty("blob").GetRawText())!.AsObject();
     }
 
+    public Task<JsonObject> UploadVideoAsync(Func<Stream> open, string mimeType, IProgress<int>? progress)
+    {
+        var session = Session ?? throw new SessionExpiredException();
+        return VideoService.UploadAsync(http, ServiceAuthAsync, session.Did, session.Pds.Host, open, mimeType, progress);
+    }
+
+    /// <summary>Kurzlebige Zugangsmarke, mit der ein anderer Dienst einen einzelnen Aufruf in unserem Namen machen darf.</summary>
+    private async Task<string> ServiceAuthAsync(string audience, string method)
+    {
+        var expires = DateTimeOffset.UtcNow.AddMinutes(30).ToUnixTimeSeconds();
+        using var json = await GetAsync($"/xrpc/com.atproto.server.getServiceAuth?aud={Uri.EscapeDataString(audience)}&lxm={method}&exp={expires}", CancellationToken.None);
+        return json.RootElement.GetProperty("token").GetString()!;
+    }
+
     public async Task DeleteAsync(string uri)
     {
         // at://DID/Sammlung/Schlüssel

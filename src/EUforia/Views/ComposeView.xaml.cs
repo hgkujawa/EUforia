@@ -11,6 +11,7 @@ public sealed partial class ComposeView : UserControl
 {
     private bool sending;
     private readonly List<ImageUpload> images = [];
+    private VideoUpload? video;
 
     public ComposeView()
     {
@@ -49,8 +50,10 @@ public sealed partial class ComposeView : UserControl
         Remaining.Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources[
             length > PostActions.MaxLength ? "SystemFillColorCriticalBrush" : "TextFillColorSecondaryBrush"];
         ShowLength(length);
-        SendButton.IsEnabled = !sending && (length > 0 || images.Count > 0) && length <= PostActions.MaxLength;
-        ImageButton.IsEnabled = !sending && images.Count < PostActions.MaxImages;
+        // Bluesky erlaubt in einem Beitrag entweder Bilder oder ein Video.
+        SendButton.IsEnabled = !sending && (length > 0 || images.Count > 0 || video is not null) && length <= PostActions.MaxLength;
+        ImageButton.IsEnabled = !sending && video is null && images.Count < PostActions.MaxImages;
+        VideoButton.IsEnabled = !sending && video is null && images.Count == 0;
     }
 
     private void ShowLength(int length)
@@ -69,7 +72,7 @@ public sealed partial class ComposeView : UserControl
     public async void Discard()
     {
         if (sending) return;
-        if ((PostBox.Text.Trim().Length > 0 || images.Count > 0) && !await Confirm.AskAsync(this, Texts.Discard, Texts.DiscardQuestion, Texts.Discard)) return;
+        if ((PostBox.Text.Trim().Length > 0 || images.Count > 0 || video is not null) && !await Confirm.AskAsync(this, Texts.Discard, Texts.DiscardQuestion, Texts.Discard)) return;
         Close();
     }
 
@@ -79,6 +82,7 @@ public sealed partial class ComposeView : UserControl
     {
         PostBox.Text = "";
         images.Clear();
+        video = null;
         Attachments.Children.Clear();
         AttachNote.Visibility = Visibility.Collapsed;
         OnTextChanged(this, null);
@@ -87,27 +91,22 @@ public sealed partial class ComposeView : UserControl
 
     private async void OnAddImages(object sender, RoutedEventArgs e)
     {
-        var picker = new Windows.Storage.Pickers.FileOpenPicker
-        {
-            // Windows merkt sich je Kennung den zuletzt benutzten Ordner, für Videos kommt eine eigene.
-            ViewMode = Windows.Storage.Pickers.PickerViewMode.Thumbnail, SettingsIdentifier = "EUforia.Images",
-            SuggestedStartLocation = Windows.Storage.Pickers.PickerLocationId.PicturesLibrary,
-        };
-        WinRT.Interop.InitializeWithWindow.Initialize(picker, App.WindowHandle);
-        foreach (var extension in ImagePrep.Extensions) picker.FileTypeFilter.Add(extension);
-        var files = await PickAsync(picker);
+        var files = await PickAsync("EUforia.Images", Windows.Storage.Pickers.PickerLocationId.PicturesLibrary, ImagePrep.Extensions, "--image", multiple: true);
         if (files is not { Count: > 0 }) return;
 
         var room = PostActions.MaxImages - images.Count;
         ShowNote(files.Count > room ? Texts.ImagesMax : Texts.Preparing);
-        ImageButton.IsEnabled = SendButton.IsEnabled = false;
+        ImageButton.IsEnabled = VideoButton.IsEnabled = SendButton.IsEnabled = false;
         try
         {
             foreach (var file in files.Take(room))
             {
                 var image = await ImagePrep.PrepareAsync(file);
                 images.Add(image);
-                Attachments.Children.Add(Thumbnail(image));
+                var picture = new BitmapImage { DecodePixelWidth = 200 };
+                using (var stream = new MemoryStream(image.Data)) await picture.SetSourceAsync(stream.AsRandomAccessStream());
+                Attachments.Children.Add(Thumbnail(picture, Texts.RemoveImage, () => images.Remove(image),
+                    alt => { if (images.IndexOf(image) is var i and >= 0) images[i] = image = image with { Alt = alt }; }));
             }
             if (files.Count <= room) AttachNote.Visibility = Visibility.Collapsed;
         }
@@ -115,18 +114,72 @@ public sealed partial class ComposeView : UserControl
         finally { OnTextChanged(this, null); }
     }
 
-    private static async Task<IReadOnlyList<Windows.Storage.StorageFile>> PickAsync(Windows.Storage.Pickers.FileOpenPicker picker)
+    private static readonly Dictionary<string, string> VideoTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        [".mp4"] = "video/mp4", [".m4v"] = "video/mp4", [".mov"] = "video/quicktime", [".webm"] = "video/webm", [".mpeg"] = "video/mpeg", [".mpg"] = "video/mpeg",
+    };
+
+    private async void OnAddVideo(object sender, RoutedEventArgs e)
+    {
+        var files = await PickAsync("EUforia.Videos", Windows.Storage.Pickers.PickerLocationId.VideosLibrary, [.. VideoTypes.Keys], "--video", multiple: false);
+        if (files is not [var file]) return;
+        ImageButton.IsEnabled = VideoButton.IsEnabled = SendButton.IsEnabled = false;
+        try
+        {
+            var properties = await file.Properties.GetVideoPropertiesAsync();
+            var size = (await file.GetBasicPropertiesAsync()).Size;
+            if (properties.Duration > PostActions.MaxVideoLength) { ShowNote(Texts.VideoTooLong); return; }
+            if ((long)size > PostActions.MaxVideoBytes) { ShowNote(Texts.VideoTooLarge); return; }
+            int width = (int)properties.Width, height = (int)properties.Height;
+            if (properties.Orientation is Windows.Storage.FileProperties.VideoOrientation.Rotate90 or Windows.Storage.FileProperties.VideoOrientation.Rotate270)
+                (width, height) = (height, width);
+
+            var path = file.Path;
+            video = new VideoUpload(() => File.OpenRead(path), VideoTypes[file.FileType], width, height, "");
+            var picture = new BitmapImage();
+            using (var thumb = await file.GetThumbnailAsync(Windows.Storage.FileProperties.ThumbnailMode.VideosView, 200))
+                if (thumb is not null) await picture.SetSourceAsync(thumb);
+            var cell = Thumbnail(picture, Texts.RemoveVideo, () => video = null, alt => video = video! with { Alt = alt });
+            // Abspielzeichen auf dunklem Kreis, damit es auch auf hellen Bildern zu sehen ist.
+            cell.Children.Insert(1, new Border
+            {
+                Width = 40, Height = 40, CornerRadius = new CornerRadius(20),
+                Background = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["SmokeFillColorDefaultBrush"],
+                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+                Child = new FontIcon
+                {
+                    Glyph = "\uF5B0", FontSize = 18, Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White),
+                    HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+                },
+            });
+            Attachments.Children.Add(cell);
+            AttachNote.Visibility = Visibility.Collapsed;
+        }
+        catch (Exception) { ShowNote(Texts.VideoUnreadable); }
+        finally { OnTextChanged(this, null); }
+    }
+
+    private static async Task<IReadOnlyList<Windows.Storage.StorageFile>> PickAsync(string memory, Windows.Storage.Pickers.PickerLocationId start,
+        IEnumerable<string> extensions, string testSwitch, bool multiple)
     {
 #if DEBUG
-        // Für Oberflächentests ohne Dateidialog: --image Pfad, mehrfach möglich. Testfenster öffnen nie einen Dialog.
+        // Für Oberflächentests ohne Dateidialog: --image oder --video Pfad. Testfenster öffnen nie einen Dialog.
         var args = Environment.GetCommandLineArgs();
         if (Source.Demo && args.Contains("--background"))
         {
-            var paths = args.Zip(args.Skip(1)).Where(p => p.First == "--image").Select(p => p.Second);
+            var paths = args.Zip(args.Skip(1)).Where(p => p.First == testSwitch).Select(p => p.Second);
             return await Task.WhenAll(paths.Select(p => Windows.Storage.StorageFile.GetFileFromPathAsync(p).AsTask()));
         }
 #endif
-        return await picker.PickMultipleFilesAsync();
+        // Windows merkt sich je Kennung den zuletzt benutzten Ordner, getrennt für Bilder und Videos.
+        var picker = new Windows.Storage.Pickers.FileOpenPicker
+        {
+            ViewMode = Windows.Storage.Pickers.PickerViewMode.Thumbnail, SettingsIdentifier = memory, SuggestedStartLocation = start,
+        };
+        WinRT.Interop.InitializeWithWindow.Initialize(picker, App.WindowHandle);
+        foreach (var extension in extensions) picker.FileTypeFilter.Add(extension);
+        if (multiple) return await picker.PickMultipleFilesAsync();
+        return await picker.PickSingleFileAsync() is { } file ? [file] : [];
     }
 
     private void ShowNote(string text)
@@ -136,19 +189,17 @@ public sealed partial class ComposeView : UserControl
     }
 
     // Vorschau mit Knopf für den Alternativtext und zum Entfernen.
-    private Grid Thumbnail(ImageUpload image)
+    private Grid Thumbnail(Microsoft.UI.Xaml.Media.ImageSource picture, string removeName, Action removed, Action<string> setAlt)
     {
-        var picture = new BitmapImage { DecodePixelWidth = 200 };
-        using (var stream = new MemoryStream(image.Data)) _ = picture.SetSourceAsync(stream.AsRandomAccessStream());
         var cell = new Grid { Width = 100, Height = 100, CornerRadius = new CornerRadius(8) };
         cell.Children.Add(new Image { Source = picture, Stretch = Microsoft.UI.Xaml.Media.Stretch.UniformToFill });
 
-        var remove = Overlay(new FontIcon { Glyph = "\uE711", FontSize = 12 }, Texts.RemoveImage);
+        var remove = Overlay(new FontIcon { Glyph = "\uE711", FontSize = 12 }, removeName);
         remove.HorizontalAlignment = HorizontalAlignment.Right;
         remove.VerticalAlignment = VerticalAlignment.Top;
         remove.Click += (_, _) =>
         {
-            images.Remove(image);
+            removed();
             Attachments.Children.Remove(cell);
             OnTextChanged(this, null);
         };
@@ -164,8 +215,7 @@ public sealed partial class ComposeView : UserControl
         alt.Flyout = new Flyout { Content = altBox };
         altBox.TextChanged += (_, _) =>
         {
-            var index = images.IndexOf(images.FirstOrDefault(i => ReferenceEquals(i.Data, image.Data))!);
-            if (index >= 0) images[index] = images[index] with { Alt = altBox.Text };
+            setAlt(altBox.Text);
             alt.Background = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources[
                 altBox.Text.Trim().Length > 0 ? "AccentFillColorDefaultBrush" : "SmokeFillColorDefaultBrush"];
         };
@@ -211,16 +261,22 @@ public sealed partial class ComposeView : UserControl
         if (sending || !SendButton.IsEnabled) return;
         sending = true;
         PostBox.IsEnabled = SendButton.IsEnabled = false;
+        if (video is not null) ShowNote(Texts.VideoUploading);
         try
         {
             var language = ((PostLanguage)LanguageBox.SelectedItem).Code;
             // TextBox trennt Zeilen mit "\r".
-            var post = await App.Actions.PublishAsync(PostBox.Text.Replace('\r', '\n'), language, null, await Source.OwnProfileAsync(), Source.CurrentDid!, images.ToList());
+            var post = await App.Actions.PublishAsync(PostBox.Text.Replace('\r', '\n'), language, null, await Source.OwnProfileAsync(), Source.CurrentDid!, images.ToList(), video,
+                new Progress<int>(percent => ShowNote(Texts.VideoProcessing(percent))));
             if (App.Store.Settings.ReplyLanguage != language) App.Store.SaveSettings(App.Store.Settings with { ReplyLanguage = language });
             Close();
             App.ShowNotice(Texts.Published, Texts.ShowPost, () => App.ShowThread(post.AtUri));
         }
-        catch (Exception ex) { App.ShowError(ex); }
+        catch (Exception ex)
+        {
+            AttachNote.Visibility = Visibility.Collapsed;
+            App.ShowError(ex);
+        }
         finally
         {
             sending = false;

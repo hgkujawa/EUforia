@@ -13,7 +13,12 @@ public interface IRecordWriter
     Task MuteAsync(string did, bool mute);
     /// <summary>Lädt eine Datei hoch und liefert den Verweis für einen Beitrag.</summary>
     Task<JsonObject> UploadBlobAsync(byte[] data, string mimeType);
+    /// <summary>Lädt ein Video über den Videodienst hoch, progress in Prozent der Verarbeitung.</summary>
+    Task<JsonObject> UploadVideoAsync(Func<Stream> open, string mimeType, IProgress<int>? progress);
 }
+
+/// <summary>Ein Video für einen neuen Beitrag.</summary>
+public sealed record VideoUpload(Func<Stream> Open, string MimeType, int Width, int Height, string Alt);
 
 /// <summary>Ein Bild für einen neuen Beitrag, schon verkleinert.</summary>
 public sealed record ImageUpload(byte[] Data, string MimeType, int Width, int Height, string Alt);
@@ -45,6 +50,9 @@ public sealed class PostActions(IRecordWriter writer)
     public const int MaxImages = 4;
     /// <summary>Größte Bilddatei, die Bluesky annimmt.</summary>
     public const int MaxImageBytes = 1_000_000;
+    /// <summary>Grenzen von Bluesky für Videos.</summary>
+    public const long MaxVideoBytes = 100_000_000;
+    public static readonly TimeSpan MaxVideoLength = TimeSpan.FromMinutes(3);
     // So lange kann der Server nach einer Aktion noch den alten Stand liefern.
     private static readonly TimeSpan ServerDelay = TimeSpan.FromSeconds(30);
     private readonly Dictionary<string, PostState> states = [];
@@ -108,7 +116,7 @@ public sealed class PostActions(IRecordWriter writer)
 
     /// <summary>Veröffentlicht einen Beitrag oder, mit parent, eine Antwort.</summary>
     public async Task<Post> PublishAsync(string text, string language, Post? parent, Profile author, string authorDid,
-        IReadOnlyList<ImageUpload>? images = null)
+        IReadOnlyList<ImageUpload>? images = null, VideoUpload? video = null, IProgress<int>? progress = null)
     {
         text = text.Trim();
         var record = new JsonObject { ["text"] = text, ["langs"] = new JsonArray(language) };
@@ -125,6 +133,13 @@ public sealed class PostActions(IRecordWriter writer)
                 });
             }
             record["embed"] = new JsonObject { ["$type"] = "app.bsky.embed.images", ["images"] = list };
+        }
+        else if (video is not null)
+        {
+            var embed = new JsonObject { ["$type"] = "app.bsky.embed.video", ["video"] = await writer.UploadVideoAsync(video.Open, video.MimeType, progress) };
+            if (video.Alt.Trim() is { Length: > 0 } alt) embed["alt"] = alt;
+            if (video is { Width: > 0, Height: > 0 }) embed["aspectRatio"] = new JsonObject { ["width"] = video.Width, ["height"] = video.Height };
+            record["embed"] = embed;
         }
         if (parent is not null) record["reply"] = new JsonObject { ["root"] = Json(parent.Root ?? parent.Ref), ["parent"] = Json(parent.Ref) };
         if (Facets.Detect(text) is { Count: > 0 } facets) record["facets"] = facets;

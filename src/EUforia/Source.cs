@@ -67,6 +67,12 @@ public static class Source
         public Task DeleteAsync(string uri) => Task.CompletedTask;
         public Task PinAsync(PostRef? post) => Task.CompletedTask;
         public Task MuteAsync(string did, bool mute) => Task.CompletedTask;
+        public async Task<System.Text.Json.Nodes.JsonObject> UploadVideoAsync(Func<Stream> open, string mimeType, IProgress<int>? progress)
+        {
+            await using var file = open();
+            foreach (var percent in new[] { 20, 60, 100 }) { progress?.Report(percent); await Task.Delay(300); }
+            return new() { ["$type"] = "blob", ["mimeType"] = "video/mp4", ["size"] = file.Length };
+        }
         public Task<System.Text.Json.Nodes.JsonObject> UploadBlobAsync(byte[] data, string mimeType) =>
             Task.FromResult(new System.Text.Json.Nodes.JsonObject { ["$type"] = "blob", ["mimeType"] = mimeType, ["size"] = data.Length });
     }
