@@ -6,7 +6,11 @@ namespace EUforia.Core;
 
 public sealed record TextSegment(string Text, Uri? Link = null, string? MentionedDid = null);
 public sealed record Person(string Did, string Name);
-public sealed record PostImage(Uri Thumb, Uri Fullsize, string Alt);
+public sealed record PostImage(Uri Thumb, Uri Fullsize, string Alt)
+{
+    /// <summary>Breite geteilt durch Höhe, null wenn der Beitrag sie nicht angibt.</summary>
+    public double? Ratio { get; init; }
+}
 public sealed record LinkCard(Uri Uri, string Title, string Description);
 public sealed record QuotedPost(string AuthorName, string AuthorHandle, string Text, string AtUri);
 /// <summary>Verweist auf genau eine Fassung eines Eintrags.</summary>
@@ -183,16 +187,16 @@ public static class FeedParser
                 return post with
                 {
                     Images = [.. Items(embed, "images")
-                        .Select(i => (Thumb: Web(Str(i, "thumb")), Full: Web(Str(i, "fullsize")), Alt: Str(i, "alt") ?? ""))
+                        .Select(i => (Thumb: Web(Str(i, "thumb")), Full: Web(Str(i, "fullsize")), Alt: Str(i, "alt") ?? "", Ratio: ParseRatio(i)))
                         .Where(i => i.Thumb is not null)
-                        .Select(i => new PostImage(i.Thumb!, i.Full ?? i.Thumb!, i.Alt))],
+                        .Select(i => new PostImage(i.Thumb!, i.Full ?? i.Thumb!, i.Alt) { Ratio = i.Ratio })],
                 };
             case "app.bsky.embed.video#view":
                 return post with
                 {
                     HasVideo = true,
                     Images = Web(Str(embed, "thumbnail")) is { } still
-                        ? [new(still, post.WebUri, Str(embed, "alt") ?? "Video")] : [],
+                        ? [new(still, post.WebUri, Str(embed, "alt") ?? "Video") { Ratio = ParseRatio(embed) }] : [],
                 };
             case "app.bsky.embed.external#view" when Prop(embed, "external") is { } ext && Web(Str(ext, "uri")) is { } target:
                 var title = Str(ext, "title");
@@ -273,6 +277,10 @@ public static class FeedParser
 
     private static string? Str(JsonElement e, string name) =>
         e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+    private static double? ParseRatio(JsonElement e) =>
+        Prop(e, "aspectRatio") is { } ratio && Number(ratio, "width") is > 0 and var width && Number(ratio, "height") is > 0 and var height
+            ? (double)width / height : null;
 
     private static bool IsTrue(JsonElement e, string name) =>
         e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.True;

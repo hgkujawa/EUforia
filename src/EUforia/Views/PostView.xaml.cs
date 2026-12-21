@@ -104,25 +104,31 @@ public sealed partial class PostView : UserControl
         {
             if (i % columns == 0) Images.RowDefinitions.Add(new() { Height = GridLength.Auto });
             var image = images[i];
+            var source = new BitmapImage(image.Thumb);
             var button = new Button
             {
                 Padding = new(0),
+                CornerRadius = new(8),
                 HorizontalAlignment = HorizontalAlignment.Stretch,
-                Content = new Image
-                {
-                    Source = new BitmapImage(image.Thumb),
-                    Stretch = columns == 1 ? Stretch.Uniform : Stretch.UniformToFill,
-                    // Feste Höhe, damit die Liste beim Laden der Bilder nicht springt.
-                    Height = columns == 1 ? 320 : 160,
-                },
+                VerticalAlignment = VerticalAlignment.Stretch,
+                Content = new Image { Source = source, Stretch = Stretch.UniformToFill },
             };
             AutomationProperties.SetName(button, image.Alt.Length > 0 ? image.Alt : Texts.ImageWithoutDescription);
             if (image.Alt.Length > 0)
                 ToolTipService.SetToolTip(button, new ToolTip { Content = new TextBlock { Text = image.Alt, TextWrapping = TextWrapping.Wrap } });
             button.Click += async (_, _) => await App.OpenAsync(image.Fullsize);
-            Grid.SetColumn(button, i % columns);
-            Grid.SetRow(button, i / columns);
-            Images.Children.Add(button);
+            // Die Größe steht vor dem Laden fest, damit die Liste nicht springt.
+            FrameworkElement tile = button;
+            if (columns == 1)
+            {
+                var panel = new AspectPanel { Ratio = image.Ratio ?? 1, HorizontalAlignment = HorizontalAlignment.Left, Children = { button } };
+                if (image.Ratio is null) source.ImageOpened += (_, _) => panel.Ratio = (double)source.PixelWidth / source.PixelHeight;
+                tile = panel;
+            }
+            else button.Height = 160;
+            Grid.SetColumn(tile, i % columns);
+            Grid.SetRow(tile, i / columns);
+            Images.Children.Add(tile);
         }
     }
 
