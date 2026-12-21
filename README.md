@@ -29,6 +29,7 @@ dotnet test tests\EUforia.Tests
 - `src/EUforia.Core`: Anmeldung, Abruf der Beiträge und Sprachfilter, ohne Oberfläche
 - `src/EUforia`: Windows-App (C#, WinUI 3)
 - `tests/EUforia.Tests`: Tests für den Kern
+- `web`: Datenschutz und Bedingungen, liegen unter gleichem Namen auf rentenbaer.de
 
 Einstellungen und die verschlüsselte Anmeldung liegen unter `%LOCALAPPDATA%\EUforia`. Build-Ausgaben landen in `.build`.
 

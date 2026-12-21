@@ -16,6 +16,7 @@
             <TextBlock Text="EUforia" Style="{ThemeResource SubtitleTextBlockStyle}" HorizontalTextAlignment="Center" />
             <TextBlock Text="{x:Bind core:Texts.AboutText}" TextWrapping="Wrap" HorizontalTextAlignment="Center" />
             <TextBlock x:Name="VersionText" HorizontalTextAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            <views:LegalLinks HorizontalAlignment="Center" />
         </StackPanel>
     </Grid>
 </Page>

@@ -54,6 +54,8 @@ public static class Texts
     public static string About => "O aplikacji";
     public static string AboutText => "Lekki klient Eurosky i Bluesky";
     public static string Version(string number) => $"Wersja {number}";
+    public static string Privacy => "Ochrona danych";
+    public static string Terms => "Warunki użytkowania";
     public static string Back => "Wstecz";
     public static string BackHint => "Wstecz (Alt+←)";
     public static string SignIn => "Zaloguj się";
