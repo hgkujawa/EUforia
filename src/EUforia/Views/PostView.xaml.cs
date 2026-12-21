@@ -67,6 +67,7 @@ public sealed partial class PostView : UserControl
             hyperlink.Inlines.AddText(segment.Text);
             hyperlink.Click += (_, _) => MarkLinkClicked();
             if (segment.MentionedDid is { } did) hyperlink.Click += (_, _) => App.ShowProfile(did);
+            else if (segment.Tag is { } tag) hyperlink.Click += (_, _) => App.ShowSearch($"#{tag}");
             else
             {
                 hyperlink.Click += async (_, _) => await App.OpenAsync(link);

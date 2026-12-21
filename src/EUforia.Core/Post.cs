@@ -4,7 +4,8 @@ using System.Text.Json;
 
 namespace EUforia.Core;
 
-public sealed record TextSegment(string Text, Uri? Link = null, string? MentionedDid = null);
+/// <summary>Ein Stück Text, als Link, Erwähnung (MentionedDid) oder Hashtag (Tag, ohne #).</summary>
+public sealed record TextSegment(string Text, Uri? Link = null, string? MentionedDid = null, string? Tag = null);
 public sealed record Person(string Did, string Name);
 public sealed record PostImage(Uri Thumb, Uri Fullsize, string Alt)
 {
@@ -238,24 +239,24 @@ public static class FeedParser
     private static List<TextSegment> Segments(string text, JsonElement record)
     {
         var bytes = Encoding.UTF8.GetBytes(text);
-        var links = new List<(int Start, int End, Uri Link, string? Did)>();
+        var links = new List<(int Start, int End, Uri Link, string? Did, string? Tag)>();
         foreach (var facet in Items(record, "facets"))
         {
             if (Prop(facet, "index") is not { } index
                 || !index.TryGetProperty("byteStart", out var s) || !s.TryGetInt32(out var start)
                 || !index.TryGetProperty("byteEnd", out var e) || !e.TryGetInt32(out var end)
                 || start < 0 || end <= start || end > bytes.Length) continue;
-            var link = Items(facet, "features").Select(f => (Link: FacetLink(f), Did: Str(f, "did"))).FirstOrDefault(l => l.Link is not null);
-            if (link.Link is not null) links.Add((start, end, link.Link, link.Did));
+            var link = Items(facet, "features").Select(f => (Link: FacetLink(f), Did: Str(f, "did"), Tag: Str(f, "tag"))).FirstOrDefault(l => l.Link is not null);
+            if (link.Link is not null) links.Add((start, end, link.Link, link.Did, link.Tag));
         }
 
         var segments = new List<TextSegment>();
         var position = 0;
-        foreach (var (start, end, link, did) in links.OrderBy(l => l.Start))
+        foreach (var (start, end, link, did, tag) in links.OrderBy(l => l.Start))
         {
             if (start < position) continue;
             if (start > position) segments.Add(new(Encoding.UTF8.GetString(bytes, position, start - position)));
-            segments.Add(new(Encoding.UTF8.GetString(bytes, start, end - start), link, did));
+            segments.Add(new(Encoding.UTF8.GetString(bytes, start, end - start), link, did, tag));
             position = end;
         }
         if (position < bytes.Length) segments.Add(new(Encoding.UTF8.GetString(bytes, position, bytes.Length - position)));

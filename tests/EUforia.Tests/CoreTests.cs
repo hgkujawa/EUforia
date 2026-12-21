@@ -300,6 +300,16 @@ public class ActionTests
     }
 
     [TestMethod]
+    public void HashtagKeepsItsTag()
+    {
+        var post = FeedParser.ParsePost(JsonDocument.Parse("""
+            {"uri":"at://did:plc:a/app.bsky.feed.post/1","cid":"c","author":{"did":"did:plc:a","handle":"a.test"},
+             "record":{"text":"Hej #EUforia","facets":[{"index":{"byteStart":4,"byteEnd":12},"features":[{"$type":"app.bsky.richtext.facet#tag","tag":"EUforia"}]}]}}
+            """).RootElement);
+        Assert.AreEqual(("#EUforia", "EUforia"), (post.Text[1].Text, post.Text[1].Tag));
+    }
+
+    [TestMethod]
     public async Task PostWithoutLanguageHasNoLangs()
     {
         var writer = new FakeWriter();

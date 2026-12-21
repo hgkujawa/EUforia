@@ -217,6 +217,12 @@ public sealed partial class MainWindow : Window
         pendingSearch = null;
     }
 
+    public void ShowSearch(string query)
+    {
+        pendingSearch = query;
+        Select(typeof(SearchView));
+    }
+
     private void OnSearch(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs args)
     {
         if (string.IsNullOrWhiteSpace(args.QueryText)) return;

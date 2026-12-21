@@ -76,6 +76,9 @@ public partial class App : Application
 
     public static void ShowProfile(string did) => window?.ShowProfile(did);
 
+    /// <summary>Sucht in der App, etwa nach einem angeklickten Hashtag.</summary>
+    public static void ShowSearch(string query) => window?.ShowSearch(query);
+
     /// <summary>Öffnet die Unterhaltung zu einem Beitrag, auf Wunsch gleich im Eingabefeld.</summary>
     public static void ShowThread(string uri, bool reply = false) => window?.ShowThread(uri, reply);
 
