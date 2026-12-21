@@ -77,7 +77,7 @@ public partial class App : Application
 
     public static nint WindowHandle => window is null ? 0 : WinRT.Interop.WindowNative.GetWindowHandle(window);
 
-    public static void ShowCompose() => window?.ShowCompose();
+    public static void ShowCompose(bool pickImages = false) => window?.ShowCompose(pickImages);
 
     public static bool CanGoBack => window?.CanGoBack == true;
 

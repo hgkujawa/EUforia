@@ -33,6 +33,8 @@ public sealed partial class TimelineView : Page
 
     private void OnCompose(object sender, RoutedEventArgs e) => App.ShowCompose();
 
+    private void OnComposeWithImages(object sender, RoutedEventArgs e) => App.ShowCompose(pickImages: true);
+
     private async void ShowPromptAvatar()
     {
         if (await App.TryGetProfileAsync() is not { } profile) return;

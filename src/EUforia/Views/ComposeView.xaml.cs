@@ -21,11 +21,16 @@ public sealed partial class ComposeView : UserControl
 
     public event Action? Closed;
 
-    public void Open()
+    /// <summary>Öffnet den Editor, auf Wunsch gleich mit der Bildauswahl.</summary>
+    public void Open(bool pickImages = false)
     {
         LanguageBox.SelectedItem = PostLanguages.Available.FirstOrDefault(l => l.Code == App.Store.Settings.ReplyLanguage) ?? PostLanguages.Available[0];
         ShowAuthor();
-        DispatcherQueue.TryEnqueue(() => PostBox.Focus(FocusState.Programmatic));
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            PostBox.Focus(FocusState.Programmatic);
+            if (pickImages) OnAddImages(this, new RoutedEventArgs());
+        });
     }
 
     private async void ShowAuthor()

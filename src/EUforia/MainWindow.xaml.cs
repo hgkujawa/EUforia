@@ -110,12 +110,12 @@ public sealed partial class MainWindow : Window
         });
     }
 
-    public void ShowCompose()
+    public void ShowCompose(bool pickImages = false)
     {
         if (App.Account.Session is null) { ShowSignIn(); return; }
         if (ComposeLayer.Visibility == Visibility.Visible) return;
         ComposeLayer.Visibility = Visibility.Visible;
-        Composer.Open();
+        Composer.Open(pickImages);
     }
 
     private void OnComposerClosed() => ComposeLayer.Visibility = Visibility.Collapsed;
