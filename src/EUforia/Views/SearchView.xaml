@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="EUforia.Views.SearchView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:core="using:EUforia.Core"
+    xmlns:views="using:EUforia.Views"
+    NavigationCacheMode="Required">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid Padding="16,12" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,0,0,1">
+            <AutoSuggestBox x:Name="SearchBox" PlaceholderText="{x:Bind core:Texts.SearchPosts}" QueryIcon="Find" QuerySubmitted="OnSearch"
+                            AutomationProperties.Name="{x:Bind core:Texts.SearchPosts}" />
+        </Grid>
+        <views:PostListView x:Name="Posts" Grid.Row="1" />
+        <TextBlock x:Name="Hint" Grid.Row="1" Margin="24" HorizontalAlignment="Center" TextWrapping="Wrap"
+                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+    </Grid>
+</Page>

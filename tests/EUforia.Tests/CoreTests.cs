@@ -37,6 +37,15 @@ public class FeedTests
     }
 
     [TestMethod]
+    public void SearchResultsAreParsed()
+    {
+        var page = FeedParser.Parse(JsonDocument.Parse("""
+            {"posts":[{"uri":"at://did:plc:abc/app.bsky.feed.post/3k","author":{"did":"did:plc:abc","handle":"ola.eurosky.social"},"record":{"text":"Hej"}}]}
+            """).RootElement);
+        Assert.AreEqual("Hej", page.Posts.Single().Text.Single().Text);
+    }
+
+    [TestMethod]
     public void BrokenPostDoesNotBreakTimeline()
     {
         var page = FeedParser.Parse(JsonDocument.Parse("""{"feed":[{"post":{}},{"post":5}],"cursor":"c"}""").RootElement);
@@ -75,6 +84,17 @@ public class FeedTests
         Assert.AreEqual(36, timeline.Hidden);
         Assert.IsFalse(timeline.AtEnd);
     }
+
+    [TestMethod]
+    public async Task FoundPostsSurviveLaterError()
+    {
+        var post = Parse("""{"text":"x","langs":["pl"]}""");
+        var timeline = new FilteredTimeline((cursor, _) => cursor is null
+            ? Task.FromResult(new TimelinePage([post], "c1")) : throw new HttpRequestException(), new AppSettings());
+        Assert.HasCount(1, await timeline.NextAsync());
+        Assert.IsFalse(timeline.AtEnd);
+        await Assert.ThrowsExactlyAsync<HttpRequestException>(() => timeline.NextAsync());
+    }
 }
 
 [TestClass]
@@ -103,6 +123,21 @@ public class SignInTests
         await account.SignOutAsync();
         Assert.IsNull(store.Session);
         Assert.IsTrue(server.Revoked);
+    }
+
+    [TestMethod]
+    public async Task OutdatedConsentAsksForNewSignIn()
+    {
+        var server = new FakeServer();
+        var store = new MemoryStore();
+        var listener = new FakeListener();
+        await new Account(new HttpClient(server), store).SignInAsync("ola.eurosky.social", listener, uri => listener.Approve(server, uri));
+        Assert.IsNotNull(new Account(new HttpClient(server), store).Session);
+
+        store.Save(store.Session! with { Scope = null });
+        var account = new Account(new HttpClient(server), store);
+        Assert.IsNull(account.Session);
+        Assert.AreEqual("ola.eurosky.social", account.PreviousHandle);
     }
 
     [TestMethod]

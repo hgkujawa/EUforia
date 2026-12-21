@@ -1,26 +1,150 @@
+using System.Runtime.InteropServices;
+using EUforia.Core;
 using EUforia.Views;
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Animation;
+using Microsoft.UI.Xaml.Media.Imaging;
 using Windows.Graphics;
 
 namespace EUforia;
 
 public sealed partial class MainWindow : Window
 {
+    // Ab diesen Fensterbreiten: Menü mit Text, rechte Spalte, linke Spalte. Darunter bleibt die Mitte mit Menü am unteren Rand.
+    private const double FullMenuFrom = 1160;
+    private const double RightColumnFrom = 1000;
+    private const double LeftColumnFrom = 680;
+    private const double CenterWidth = 600;
+
+    private static readonly (string Title, string Glyph, Type View)[] Pages =
+    [
+        (Texts.Home, "\uE80F", typeof(TimelineView)),
+        (Texts.Search, "\uE721", typeof(SearchView)),
+        (Texts.Settings, "\uE713", typeof(SettingsView)),
+    ];
+
+    private readonly List<TextBlock> menuTexts = [];
+    private string? pendingSearch;
+    private bool syncing;
+
     public MainWindow()
     {
         InitializeComponent();
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "EUforia.ico"));
-        AppWindow.Resize(new SizeInt32(900, 1100));
-        Navigation.SelectedItem = TimelineItem;
+        SetInitialSize();
+
+        foreach (var (title, glyph, _) in Pages)
+        {
+            SideMenu.Items.Add(MenuItem(title, glyph, withText: true));
+            BottomMenu.Items.Add(MenuItem(title, glyph, withText: false));
+        }
+        App.Account.Changed += () => DispatcherQueue.TryEnqueue(ShowAccount);
+        ShowAccount();
+        SideMenu.SelectedIndex = 0;
     }
 
-    public void ShowSettings() => Navigation.SelectedItem = SettingsItem;
+    public void ShowSettings() => SideMenu.SelectedIndex = Array.FindIndex(Pages, p => p.View == typeof(SettingsView));
 
-    private void OnSelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args) =>
-        ContentFrame.Navigate(ReferenceEquals(args.SelectedItem, SettingsItem) ? typeof(SettingsView) : typeof(TimelineView),
-            null, new EntranceNavigationTransitionInfo());
+    private ListViewItem MenuItem(string title, string glyph, bool withText)
+    {
+        var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 16 };
+        content.Children.Add(new FontIcon { Glyph = glyph, FontSize = 20 });
+        if (withText)
+        {
+            var text = new TextBlock { Text = title, FontSize = 16 };
+            menuTexts.Add(text);
+            content.Children.Add(text);
+        }
+        var item = new ListViewItem { Content = content, MinWidth = 48, MinHeight = 48, Padding = new(14, 0, 14, 0) };
+        AutomationProperties.SetName(item, title);
+        ToolTipService.SetToolTip(item, title);
+        return item;
+    }
+
+    // Beide Menüs zeigen dieselben Einträge, je nach Breite ist nur eines sichtbar.
+    private void OnMenuSelected(object sender, SelectionChangedEventArgs e)
+    {
+        var index = ((ListView)sender).SelectedIndex;
+        if (syncing || index < 0) return;
+        syncing = true;
+        SideMenu.SelectedIndex = BottomMenu.SelectedIndex = index;
+        syncing = false;
+
+        var view = Pages[index].View;
+        // Auf der Suchseite steht das Suchfeld in der Mitte.
+        SearchBox.Visibility = view == typeof(SearchView) ? Visibility.Collapsed : Visibility.Visible;
+        ContentFrame.Navigate(view, pendingSearch, new EntranceNavigationTransitionInfo());
+        ContentFrame.BackStack.Clear();
+        pendingSearch = null;
+    }
+
+    private void OnSearch(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs args)
+    {
+        if (string.IsNullOrWhiteSpace(args.QueryText)) return;
+        pendingSearch = args.QueryText.Trim();
+        sender.Text = "";
+        SideMenu.SelectedIndex = Array.FindIndex(Pages, p => p.View == typeof(SearchView));
+    }
+
+    private void OnSizeChanged(object sender, SizeChangedEventArgs e) => ApplyLayout(e.NewSize.Width);
+
+    private void ApplyLayout(double width)
+    {
+        var fullMenu = width >= FullMenuFrom;
+        var left = width >= LeftColumnFrom;
+
+        LeftColumn.Visibility = Show(left);
+        LeftColumn.Width = fullMenu ? 224 : 64;
+        AccountText.Visibility = Show(fullMenu);
+        foreach (var text in menuTexts) text.Visibility = Show(fullMenu);
+        RightColumn.Visibility = Show(width >= RightColumnFrom);
+        BottomBar.Visibility = Show(!left);
+
+        Center.Width = left ? new(CenterWidth) : new(1, GridUnitType.Star);
+        OuterLeft.Width = OuterRight.Width = left ? new(1, GridUnitType.Star) : new(0);
+        CenterBorder.BorderThickness = left ? new(1, 0, 1, 0) : new(0);
+
+        static Visibility Show(bool visible) => visible ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private async void ShowAccount()
+    {
+        var session = App.Account.Session;
+        Avatar.ProfilePicture = null;
+        Avatar.DisplayName = AccountName.Text = session?.Handle ?? "";
+        AccountHandle.Text = session is null ? Texts.NotSignedIn : "@" + session.Handle;
+        AccountName.Visibility = session is null ? Visibility.Collapsed : Visibility.Visible;
+        if (session is null) return;
+        try
+        {
+            var profile = await App.Account.GetProfileAsync();
+            if (App.Account.Session?.Did != session.Did) return;
+            Avatar.DisplayName = AccountName.Text = profile.Name;
+            if (profile.Avatar is not null) Avatar.ProfilePicture = new BitmapImage(profile.Avatar) { DecodePixelWidth = 80 };
+        }
+        // Ohne Profilbild geht es auch; Verbindungsfehler meldet schon die Timeline.
+        catch (Exception e) when (e is EUforiaException or HttpRequestException or OperationCanceledException or System.Text.Json.JsonException) { }
+    }
+
+    private void SetInitialSize()
+    {
+        // AppWindow rechnet in echten Pixeln, das Layout in skalierten.
+        var scale = GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this)) / 96.0;
+        var area = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Nearest).WorkArea;
+        var size = new SizeInt32(Math.Min((int)(1240 * scale), area.Width), Math.Min((int)(900 * scale), area.Height));
+        AppWindow.MoveAndResize(new(area.X + (area.Width - size.Width) / 2, area.Y + (area.Height - size.Height) / 2, size.Width, size.Height));
+        if (AppWindow.Presenter is OverlappedPresenter presenter)
+        {
+            presenter.PreferredMinimumWidth = (int)(380 * scale);
+            presenter.PreferredMinimumHeight = (int)(480 * scale);
+        }
+    }
+
+    [DllImport("user32.dll")]
+    private static extern uint GetDpiForWindow(nint window);
 }

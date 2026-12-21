@@ -7,8 +7,8 @@ public static class PostLanguages
     /// <summary>Auswählbare Sprachen. Weitere EU-Amtssprachen hier ergänzen.</summary>
     public static IReadOnlyList<PostLanguage> Available { get; } =
     [
-        new("de", "Deutsch"),
-        new("pl", "Polnisch (Polski)"),
+        new("de", Texts.German),
+        new("pl", Texts.Polish),
     ];
 }
 

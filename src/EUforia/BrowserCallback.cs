@@ -48,10 +48,10 @@ public sealed class BrowserCallback : ICallbackListener
     private static async Task RespondAsync(Stream stream, bool found, CancellationToken ct)
     {
         var body = Encoding.UTF8.GetBytes(found
-            ? """
-              <!doctype html><html lang="de"><meta charset="utf-8"><title>EUforia</title>
+            ? $"""
+              <!doctype html><html lang="{Texts.Culture.TwoLetterISOLanguageName}"><meta charset="utf-8"><title>EUforia</title>
               <body style="font:18px system-ui;background:#26323d;color:#fff;display:grid;place-items:center;height:90vh">
-              <p>Fertig. Du kannst diesen Tab schließen und zu EUforia zurückkehren.</p></body></html>
+              <p>{Texts.BrowserDone}</p></body></html>
               """
             : "");
         var head = $"HTTP/1.1 {(found ? "200 OK" : "404 Not Found")}\r\nContent-Type: text/html; charset=utf-8\r\n" +

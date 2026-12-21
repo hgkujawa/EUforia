@@ -10,7 +10,7 @@ public class EUforiaException(string message) : Exception(message);
 
 /// <summary>Die Anmeldung gilt nicht mehr, man muss sich neu anmelden.</summary>
 public sealed class SessionExpiredException()
-    : EUforiaException("Deine Anmeldung ist abgelaufen. Bitte melde dich in den Einstellungen neu an.");
+    : EUforiaException(Texts.SessionExpired);
 
 /// <summary>Findet zu einem Handle das Konto (DID) und den Server (PDS), auf dem es liegt.</summary>
 public sealed partial class IdentityResolver(HttpClient http)
@@ -19,7 +19,7 @@ public sealed partial class IdentityResolver(HttpClient http)
     {
         var handle = input.Trim().TrimStart('@').ToLowerInvariant();
         if (!HandlePattern().IsMatch(handle))
-            throw new EUforiaException("Bitte gib dein vollständiges Handle ein, zum Beispiel name.eurosky.social.");
+            throw new EUforiaException(Texts.HandleIncomplete);
 
         var did = await ResolveHandleAsync(handle, ct);
         using var doc = JsonDocument.Parse(await http.GetStringAsync(DidDocumentUri(did), ct));
@@ -29,7 +29,7 @@ public sealed partial class IdentityResolver(HttpClient http)
         var claimed = root.TryGetProperty("alsoKnownAs", out var aka)
             && aka.EnumerateArray().Any(a => string.Equals(a.GetString(), $"at://{handle}", StringComparison.OrdinalIgnoreCase));
         if (root.GetProperty("id").GetString() != did || !claimed)
-            throw new EUforiaException($"Das Handle {handle} ist nicht gültig mit einem Konto verknüpft.");
+            throw new EUforiaException(Texts.HandleNotLinked(handle));
 
         foreach (var service in root.GetProperty("service").EnumerateArray())
         {
@@ -38,7 +38,7 @@ public sealed partial class IdentityResolver(HttpClient http)
                 && pds.Scheme == Uri.UriSchemeHttps)
                 return new(did, handle, pds);
         }
-        throw new EUforiaException($"Für {handle} ist kein Server hinterlegt.");
+        throw new EUforiaException(Texts.NoServer(handle));
     }
 
     private async Task<string> ResolveHandleAsync(string handle, CancellationToken ct)
@@ -61,7 +61,7 @@ public sealed partial class IdentityResolver(HttpClient http)
             using var json = JsonDocument.Parse(await fallback.Content.ReadAsStringAsync(ct));
             if (json.RootElement.GetProperty("did").GetString() is { } did && DidPattern().IsMatch(did)) return did;
         }
-        throw new EUforiaException($"Das Handle {handle} wurde nicht gefunden.");
+        throw new EUforiaException(Texts.HandleNotFound(handle));
     }
 
     private static Uri DidDocumentUri(string did) => did.StartsWith("did:plc:", StringComparison.Ordinal)

@@ -11,7 +11,7 @@ namespace EUforia.Views;
 
 public sealed partial class PostView : UserControl
 {
-    private static readonly CultureInfo German = CultureInfo.GetCultureInfo("de-DE");
+
 
     public static readonly DependencyProperty PostProperty = DependencyProperty.Register(
         nameof(Post), typeof(object), typeof(PostView), new(null, (d, e) => ((PostView)d).Show(e.NewValue as Post)));
@@ -35,11 +35,11 @@ public sealed partial class PostView : UserControl
         AuthorName.Text = post.AuthorName;
         Handle.Text = "@" + post.AuthorHandle;
         Time.Content = Ago(post.CreatedAt);
-        ToolTipService.SetToolTip(Time, post.CreatedAt.ToLocalTime().ToString("f", German) + " – im Browser öffnen");
+        ToolTipService.SetToolTip(Time, post.CreatedAt.ToLocalTime().ToString("f", Texts.Culture) + " – " + Texts.OpenInBrowser);
         SetText(Context, string.Join(" · ", new[]
         {
-            post.RepostedBy is null ? null : $"Geteilt von {post.RepostedBy}",
-            post.ReplyTo is null ? null : $"Antwort an {post.ReplyTo}",
+            post.RepostedBy is null ? null : Texts.RepostedBy(post.RepostedBy),
+            post.ReplyTo is null ? null : Texts.ReplyTo(post.ReplyTo),
         }.OfType<string>()));
 
         Body.Blocks.Clear();
@@ -76,8 +76,8 @@ public sealed partial class PostView : UserControl
         Images.ColumnDefinitions.Clear();
         var images = post.HasSensitiveMedia ? [] : post.Images;
         Images.Visibility = images.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
-        SetText(MediaNote, post.HasSensitiveMedia ? "Sensible Medien ausgeblendet"
-            : post.HasVideo ? "Video: zum Abspielen im Browser öffnen" : "");
+        SetText(MediaNote, post.HasSensitiveMedia ? Texts.SensitiveMedia
+            : post.HasVideo ? Texts.VideoInBrowser : "");
 
         var columns = images.Count == 1 ? 1 : 2;
         for (var i = 0; i < columns; i++) Images.ColumnDefinitions.Add(new());
@@ -97,7 +97,7 @@ public sealed partial class PostView : UserControl
                     Height = columns == 1 ? 320 : 160,
                 },
             };
-            AutomationProperties.SetName(button, image.Alt.Length > 0 ? image.Alt : "Bild ohne Beschreibung");
+            AutomationProperties.SetName(button, image.Alt.Length > 0 ? image.Alt : Texts.ImageWithoutDescription);
             if (image.Alt.Length > 0)
                 ToolTipService.SetToolTip(button, new ToolTip { Content = new TextBlock { Text = image.Alt, TextWrapping = TextWrapping.Wrap } });
             button.Click += async (_, _) => await App.OpenAsync(image.Fullsize);
@@ -115,10 +115,10 @@ public sealed partial class PostView : UserControl
 
     private static string Ago(DateTimeOffset time) => (DateTimeOffset.Now - time) switch
     {
-        { TotalMinutes: < 1 } => "jetzt",
-        { TotalHours: < 1 } span => $"{(int)span.TotalMinutes} Min.",
-        { TotalDays: < 1 } span => $"{(int)span.TotalHours} Std.",
-        _ => time.ToLocalTime().ToString("d", German),
+        { TotalMinutes: < 1 } => Texts.Now,
+        { TotalHours: < 1 } span => Texts.Minutes((int)span.TotalMinutes),
+        { TotalDays: < 1 } span => Texts.Hours((int)span.TotalHours),
+        _ => time.ToLocalTime().ToString("d", Texts.Culture),
     };
 
     private async void OnOpenPost(object sender, RoutedEventArgs e) { if (Post is Post post) await App.OpenAsync(post.WebUri); }

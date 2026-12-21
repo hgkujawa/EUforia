@@ -3,7 +3,7 @@
     x:Class="EUforia.Views.PostView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Border Style="{StaticResource Card}">
+    <Border Padding="16,12" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,0,0,1">
         <Grid ColumnSpacing="12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
@@ -19,12 +19,12 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock x:Name="AuthorName" Style="{ThemeResource BodyStrongTextBlockStyle}"
-                                   TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                        <TextBlock TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" VerticalAlignment="Center">
+                            <Run x:Name="AuthorName" FontWeight="SemiBold" />
+                            <Run x:Name="Handle" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </TextBlock>
                         <HyperlinkButton x:Name="Time" Grid.Column="1" Padding="4,0" Click="OnOpenPost" />
                     </Grid>
-                    <TextBlock x:Name="Handle" Style="{ThemeResource CaptionTextBlockStyle}"
-                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
                 </StackPanel>
                 <RichTextBlock x:Name="Body" TextWrapping="Wrap" />
                 <TextBlock x:Name="MediaNote" Style="{ThemeResource CaptionTextBlockStyle}"

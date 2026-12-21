@@ -2,24 +2,26 @@
 <Page
     x:Class="EUforia.Views.SettingsView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:core="using:EUforia.Core"
+    xmlns:views="using:EUforia.Views">
     <ScrollViewer>
         <StackPanel MaxWidth="680" Padding="16" Spacing="12">
-            <TextBlock Text="Einstellungen" Style="{ThemeResource TitleTextBlockStyle}" />
+            <TextBlock Text="{x:Bind core:Texts.Settings}" Style="{ThemeResource SubtitleTextBlockStyle}" />
 
-            <TextBlock Text="Konto" Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,12,0,0" />
+            <TextBlock Text="{x:Bind core:Texts.Account}" Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,12,0,0" />
             <Border Style="{StaticResource Card}">
                 <StackPanel Spacing="12">
                     <InfoBar x:Name="ErrorBar" Severity="Error" />
                     <StackPanel x:Name="SignedOut" Spacing="12">
-                        <TextBox x:Name="HandleBox" Header="Handle" PlaceholderText="name.eurosky.social oder name.bsky.social"
+                        <TextBox x:Name="HandleBox" Header="{x:Bind core:Texts.Handle}" PlaceholderText="{x:Bind core:Texts.HandleExample}"
                                  IsSpellCheckEnabled="False" KeyDown="OnHandleKeyDown" />
                         <TextBlock TextWrapping="Wrap" Style="{ThemeResource CaptionTextBlockStyle}"
                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                   Text="Du meldest dich im Browser direkt bei deinem Anbieter an. EUforia sieht dein Passwort nicht und darf nur lesen." />
+                                   Text="{x:Bind core:Texts.SignInInfo}" />
                         <StackPanel Orientation="Horizontal" Spacing="12">
-                            <Button x:Name="SignInButton" Content="Anmelden" Style="{ThemeResource AccentButtonStyle}" Click="OnSignIn" />
-                            <Button x:Name="CancelButton" Content="Abbrechen" Click="OnCancel" Visibility="Collapsed" />
+                            <Button x:Name="SignInButton" Content="{x:Bind core:Texts.SignIn}" Style="{ThemeResource AccentButtonStyle}" Click="OnSignIn" />
+                            <Button x:Name="CancelButton" Content="{x:Bind core:Texts.Cancel}" Click="OnCancel" Visibility="Collapsed" />
                             <ProgressRing x:Name="Progress" IsActive="False" Width="24" Height="24" />
                             <TextBlock x:Name="ProgressText" VerticalAlignment="Center" />
                         </StackPanel>
@@ -34,18 +36,14 @@
                             <TextBlock x:Name="AccountServer" Style="{ThemeResource CaptionTextBlockStyle}"
                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         </StackPanel>
-                        <Button Grid.Column="1" Content="Abmelden" Click="OnSignOut" />
+                        <Button Grid.Column="1" Content="{x:Bind core:Texts.SignOut}" Click="OnSignOut" />
                     </Grid>
                 </StackPanel>
             </Border>
 
-            <TextBlock Text="Sprachen der Beiträge" Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,12,0,0" />
+            <TextBlock Text="{x:Bind core:Texts.PostLanguagesTitle}" Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,12,0,0" />
             <Border Style="{StaticResource Card}">
-                <StackPanel Spacing="4">
-                    <StackPanel x:Name="LanguageList" />
-                    <ToggleSwitch x:Name="UnlabelledSwitch" Header="Beiträge ohne Sprachangabe" OnContent="Anzeigen" OffContent="Ausblenden"
-                                  Toggled="OnFilterChanged" Margin="0,8,0,0" />
-                </StackPanel>
+                <views:LanguageFilterView />
             </Border>
         </StackPanel>
     </ScrollViewer>

@@ -14,17 +14,20 @@ public sealed class LocalStore : ISessionStore
 
     public AppSettings Settings { get; private set; } = LoadSettings();
 
+    public event Action? SettingsChanged;
+
     public void SaveSettings(AppSettings settings)
     {
         Settings = settings;
         Write(SettingsFile, JsonSerializer.SerializeToUtf8Bytes(settings));
+        SettingsChanged?.Invoke();
     }
 
     public Session? Load()
     {
         try
         {
-            if (!File.Exists(SessionFile)) return null;
+            if (Source.Demo || !File.Exists(SessionFile)) return null;
             return JsonSerializer.Deserialize<Session>(
                 ProtectedData.Unprotect(File.ReadAllBytes(SessionFile), null, DataProtectionScope.CurrentUser));
         }

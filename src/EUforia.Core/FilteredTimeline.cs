@@ -18,7 +18,10 @@ public sealed class FilteredTimeline(Func<string?, CancellationToken, Task<Timel
         var result = new List<Post>();
         for (var i = 0; i < MaxRequests && result.Count < Wanted && !AtEnd; i++)
         {
-            var page = await load(cursor, ct);
+            TimelinePage page;
+            try { page = await load(cursor, ct); }
+            // Schon Gefundenes zeigen; "Mehr laden" setzt später an derselben Stelle an.
+            catch (Exception) when (result.Count > 0 && !ct.IsCancellationRequested) { break; }
             AtEnd = page.Cursor is null || page.Cursor == cursor;
             cursor = page.Cursor;
             foreach (var post in page.Posts)

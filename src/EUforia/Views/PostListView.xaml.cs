@@ -1,0 +1,63 @@
+using System.Collections.ObjectModel;
+using EUforia.Core;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+
+namespace EUforia.Views;
+
+/// <summary>Liste von Beiträgen mit Sprachfilter und Nachladen, für Startseite und Suche.</summary>
+public sealed partial class PostListView : UserControl
+{
+    private readonly ObservableCollection<Post> posts = [];
+    private FilteredTimeline? timeline;
+    private CancellationTokenSource loading = new();
+
+    public PostListView()
+    {
+        InitializeComponent();
+        PostList.ItemsSource = posts;
+    }
+
+    /// <summary>Beginnt von vorn. Ohne <paramref name="load"/> wird die Liste nur geleert.</summary>
+    public async void Start(Func<string?, CancellationToken, Task<TimelinePage>>? load)
+    {
+        loading.Cancel();
+        loading = new();
+        posts.Clear();
+        ErrorBar.IsOpen = false;
+        Progress.IsActive = false;
+        FooterText.Text = "";
+        MoreButton.Visibility = Visibility.Collapsed;
+        timeline = load is null ? null : new(load, App.Store.Settings);
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        if (timeline is not { } current) return;
+        var ct = loading.Token;
+        ErrorBar.IsOpen = false;
+        MoreButton.Visibility = Visibility.Collapsed;
+        FooterText.Text = "";
+        Progress.IsActive = true;
+        try
+        {
+            var next = await current.NextAsync(ct);
+            if (ct.IsCancellationRequested) return;
+            foreach (var post in next) posts.Add(post);
+            FooterText.Text = ((current.AtEnd ? posts.Count == 0 ? Texts.NoPosts : Texts.EndOfList
+                    : posts.Count == 0 ? Texts.NoPostsYet : "")
+                + (current.Hidden > 0 ? " " + Texts.HiddenByFilter(current.Hidden) : "")).Trim();
+        }
+        catch (Exception) when (ct.IsCancellationRequested) { return; }
+        catch (Exception e)
+        {
+            ErrorBar.Message = App.Describe(e);
+            ErrorBar.IsOpen = true;
+        }
+        Progress.IsActive = false;
+        MoreButton.Visibility = current.AtEnd ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private async void OnMore(object sender, RoutedEventArgs e) => await LoadAsync();
+}

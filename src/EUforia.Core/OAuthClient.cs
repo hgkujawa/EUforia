@@ -6,6 +6,8 @@ public sealed record Session
 {
     public required string Did { get; init; }
     public required string Handle { get; init; }
+    /// <summary>Umfang der Zustimmung. Passt er nicht mehr zur App, ist eine neue Anmeldung nötig.</summary>
+    public string? Scope { get; init; }
     public required Uri Pds { get; init; }
     public required Uri TokenEndpoint { get; init; }
     public Uri? RevocationEndpoint { get; init; }
@@ -25,8 +27,8 @@ public interface ICallbackListener : IDisposable
 /// <summary>OAuth-Anmeldung nach https://atproto.com/specs/oauth (öffentlicher nativer Client).</summary>
 public sealed class OAuthClient(HttpClient http)
 {
-    // Nur lesen: Timeline und Profil. Für neue Funktionen hier erweitern, danach ist eine neue Anmeldung nötig.
-    public const string Scope = "atproto rpc?lxm=app.bsky.feed.getTimeline&lxm=app.bsky.actor.getProfile&aud=*";
+    // Nur lesen: Timeline, Suche und Profil. Für neue Funktionen hier erweitern, danach ist eine neue Anmeldung nötig.
+    public const string Scope = "atproto rpc?lxm=app.bsky.feed.getTimeline&lxm=app.bsky.feed.searchPosts&lxm=app.bsky.actor.getProfile&aud=*";
 
     // Entwicklungs-Client ohne veröffentlichte Metadaten. Vor einer Weitergabe der App durch die
     // https-Adresse einer client-metadata.json ersetzen.
@@ -60,13 +62,13 @@ public sealed class OAuthClient(HttpClient http)
         var answer = await listener.WaitAsync(ct);
 
         if (answer.GetValueOrDefault("state") != state || answer.GetValueOrDefault("iss") != server.Issuer)
-            throw new EUforiaException("Die Antwort des Servers passt nicht zu dieser Anmeldung. Bitte versuche es noch einmal.");
+            throw new EUforiaException(Texts.SignInMismatch);
         if (answer.TryGetValue("error", out var error))
             throw new EUforiaException(error == "access_denied"
-                ? "Die Anmeldung wurde abgebrochen."
-                : $"Der Server hat die Anmeldung abgelehnt ({error}).");
+                ? Texts.SignInCancelled
+                : Texts.SignInRefused(error));
         if (!answer.TryGetValue("code", out var code))
-            throw new EUforiaException("Der Server hat keinen Anmeldecode geschickt.");
+            throw new EUforiaException(Texts.SignInNoCode);
 
         using var token = await PostAsync(server.TokenEndpoint, key, new()
         {
@@ -82,6 +84,7 @@ public sealed class OAuthClient(HttpClient http)
         {
             Did = identity.Did,
             Handle = identity.Handle,
+            Scope = Scope,
             Pds = identity.Pds,
             TokenEndpoint = server.TokenEndpoint,
             RevocationEndpoint = server.RevocationEndpoint,
@@ -130,7 +133,7 @@ public sealed class OAuthClient(HttpClient http)
         using var doc = JsonDocument.Parse(await http.GetStringAsync(new Uri(Https(issuer), "/.well-known/oauth-authorization-server"), ct));
         var meta = doc.RootElement;
         if (meta.GetProperty("issuer").GetString() != issuer)
-            throw new EUforiaException("Der Anmeldeserver macht widersprüchliche Angaben.");
+            throw new EUforiaException(Texts.SignInServerInconsistent);
         return new(issuer,
             Https(meta.GetProperty("pushed_authorization_request_endpoint").GetString()),
             Https(meta.GetProperty("authorization_endpoint").GetString()),
@@ -140,12 +143,12 @@ public sealed class OAuthClient(HttpClient http)
 
     private static Uri Https(string? value) =>
         Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps
-            ? uri : throw new EUforiaException("Der Anmeldeserver nennt eine ungültige Adresse.");
+            ? uri : throw new EUforiaException(Texts.SignInServerAddress);
 
     private static void EnsureAccount(JsonElement token, string did)
     {
         if (token.GetProperty("sub").GetString() != did)
-            throw new EUforiaException("Du hast dich mit einem anderen Konto angemeldet, als du eingegeben hast.");
+            throw new EUforiaException(Texts.OtherAccount);
     }
 
     private static DateTimeOffset Expiry(JsonElement token) =>
@@ -166,7 +169,7 @@ public sealed class OAuthClient(HttpClient http)
             var error = ErrorCode(body);
             if (error == "use_dpop_nonce" && attempt == 0) continue;
             if (error == "invalid_grant") throw new SessionExpiredException();
-            throw new EUforiaException($"Der Anmeldeserver meldet einen Fehler ({error ?? ((int)response.StatusCode).ToString()}).");
+            throw new EUforiaException(Texts.SignInServerError(error ?? ((int)response.StatusCode).ToString()));
         }
     }
 

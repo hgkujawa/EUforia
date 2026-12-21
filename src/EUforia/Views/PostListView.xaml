@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="EUforia.Views.PostListView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:core="using:EUforia.Core"
+    xmlns:views="using:EUforia.Views">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <InfoBar x:Name="ErrorBar" Margin="16,0" Severity="Error" />
+        <ListView x:Name="PostList" Grid.Row="1" SelectionMode="None" Padding="0,0,0,24">
+            <ListView.ItemContainerStyle>
+                <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                    <Setter Property="Padding" Value="0" />
+                    <Setter Property="IsTabStop" Value="False" />
+                </Style>
+            </ListView.ItemContainerStyle>
+            <ListView.ItemTemplate>
+                <DataTemplate x:DataType="x:Object">
+                    <views:PostView Post="{x:Bind}" />
+                </DataTemplate>
+            </ListView.ItemTemplate>
+            <ListView.Footer>
+                <StackPanel HorizontalAlignment="Center" Padding="16" Spacing="12">
+                    <ProgressRing x:Name="Progress" IsActive="False" />
+                    <TextBlock x:Name="FooterText" TextWrapping="Wrap" HorizontalTextAlignment="Center"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <Button x:Name="MoreButton" Content="{x:Bind core:Texts.LoadMore}" HorizontalAlignment="Center" Click="OnMore" Visibility="Collapsed" />
+                </StackPanel>
+            </ListView.Footer>
+        </ListView>
+    </Grid>
+</UserControl>

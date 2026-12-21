@@ -11,13 +11,26 @@ public interface ISessionStore
 }
 
 /// <summary>Hält die Anmeldung und ruft damit den Server des Kontos auf.</summary>
-public sealed class Account(HttpClient http, ISessionStore store)
+public sealed class Account
 {
-    private readonly OAuthClient oauth = new(http);
+    private readonly HttpClient http;
+    private readonly ISessionStore store;
+    private readonly OAuthClient oauth;
     private readonly SemaphoreSlim gate = new(1, 1);
     private string? nonce;
 
-    public Session? Session { get; private set; } = store.Load();
+    public Account(HttpClient http, ISessionStore store)
+    {
+        (this.http, this.store, oauth) = (http, store, new(http));
+        var saved = store.Load();
+        if (saved?.Scope == OAuthClient.Scope) Session = saved;
+        else PreviousHandle = saved?.Handle;
+    }
+
+    public Session? Session { get; private set; }
+
+    /// <summary>Gesetzt, wenn die gespeicherte Anmeldung für die Funktionen dieser Version nicht mehr reicht.</summary>
+    public string? PreviousHandle { get; private set; }
 
     /// <summary>An- oder abgemeldet.</summary>
     public event Action? Changed;
@@ -27,6 +40,7 @@ public sealed class Account(HttpClient http, ISessionStore store)
         var session = await oauth.SignInAsync(handle, listener, openBrowser, ct);
         store.Save(session);
         Session = session;
+        PreviousHandle = null;
         nonce = null;
         Changed?.Invoke();
     }
@@ -41,10 +55,22 @@ public sealed class Account(HttpClient http, ISessionStore store)
         catch (Exception e) when (e is HttpRequestException or EUforiaException or TaskCanceledException) { }
     }
 
-    public async Task<TimelinePage> GetTimelineAsync(string? cursor, CancellationToken ct = default)
+    public Task<TimelinePage> GetTimelineAsync(string? cursor, CancellationToken ct = default) =>
+        GetPostsAsync("app.bsky.feed.getTimeline?limit=50", cursor, ct);
+
+    public Task<TimelinePage> SearchAsync(string query, string? cursor, CancellationToken ct = default) =>
+        GetPostsAsync($"app.bsky.feed.searchPosts?limit=50&q={Uri.EscapeDataString(query)}", cursor, ct);
+
+    public async Task<Profile> GetProfileAsync(CancellationToken ct = default)
     {
-        var path = "/xrpc/app.bsky.feed.getTimeline?limit=50" + (cursor is null ? "" : $"&cursor={Uri.EscapeDataString(cursor)}");
-        using var json = await GetAsync(path, ct);
+        var did = Session?.Did ?? throw new SessionExpiredException();
+        using var json = await GetAsync($"/xrpc/app.bsky.actor.getProfile?actor={Uri.EscapeDataString(did)}", ct);
+        return FeedParser.ParseProfile(json.RootElement);
+    }
+
+    private async Task<TimelinePage> GetPostsAsync(string call, string? cursor, CancellationToken ct)
+    {
+        using var json = await GetAsync($"/xrpc/{call}" + (cursor is null ? "" : $"&cursor={Uri.EscapeDataString(cursor)}"), ct);
         return FeedParser.Parse(json.RootElement);
     }
 
@@ -87,7 +113,7 @@ public sealed class Account(HttpClient http, ISessionStore store)
                     Forget();
                     throw new SessionExpiredException();
                 }
-                throw new EUforiaException($"Der Server meldet einen Fehler ({error ?? ((int)response.StatusCode).ToString()}).");
+                throw new EUforiaException(Texts.ServerError(error ?? ((int)response.StatusCode).ToString()));
             }
         }
         finally { gate.Release(); }

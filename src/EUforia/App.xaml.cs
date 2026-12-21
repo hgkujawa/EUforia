@@ -21,7 +21,12 @@ public partial class App : Application
         DefaultRequestHeaders = { { "User-Agent", "EUforia/0.1" } },
     }, Store);
 
-    public App() => InitializeComponent();
+    public App()
+    {
+        // Auch eingebaute Texte wie "Schließen" in der Sprache der App statt der von Windows.
+        Microsoft.Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride = Texts.Culture.Name;
+        InitializeComponent();
+    }
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
@@ -42,8 +47,8 @@ public partial class App : Application
     public static string Describe(Exception e) => e switch
     {
         EUforiaException => e.Message,
-        HttpRequestException => "Keine Verbindung zum Server. Bitte prüfe deine Internetverbindung.",
-        TaskCanceledException => "Der Server hat nicht rechtzeitig geantwortet.",
-        _ => $"Unerwarteter Fehler: {e.Message}",
+        HttpRequestException => Texts.NoConnection,
+        TaskCanceledException => Texts.Timeout,
+        _ => Texts.Unexpected(e.Message),
     };
 }

@@ -9,25 +9,12 @@ namespace EUforia.Views;
 
 public sealed partial class SettingsView : Page
 {
-    private readonly bool ready;
     private CancellationTokenSource? signIn;
 
     public SettingsView()
     {
         InitializeComponent();
-        foreach (var language in PostLanguages.Available)
-        {
-            var box = new CheckBox
-            {
-                Content = language.Name,
-                Tag = language.Code,
-                IsChecked = App.Store.Settings.Languages.Contains(language.Code),
-            };
-            box.Click += OnFilterChanged;
-            LanguageList.Children.Add(box);
-        }
-        UnlabelledSwitch.IsOn = App.Store.Settings.ShowPostsWithoutLanguage;
-        ready = true;
+        HandleBox.Text = App.Account.PreviousHandle ?? "";
         ShowAccount();
     }
 
@@ -39,17 +26,7 @@ public sealed partial class SettingsView : Page
         SignedOut.Visibility = session is null ? Visibility.Visible : Visibility.Collapsed;
         SignedIn.Visibility = session is null ? Visibility.Collapsed : Visibility.Visible;
         AccountHandle.Text = "@" + session?.Handle;
-        AccountServer.Text = "Angemeldet über " + session?.Pds.Host;
-    }
-
-    private void OnFilterChanged(object sender, RoutedEventArgs e)
-    {
-        if (!ready) return;
-        App.Store.SaveSettings(new()
-        {
-            Languages = [.. LanguageList.Children.OfType<CheckBox>().Where(b => b.IsChecked == true).Select(b => (string)b.Tag)],
-            ShowPostsWithoutLanguage = UnlabelledSwitch.IsOn,
-        });
+        AccountServer.Text = Texts.SignedInVia(session?.Pds.Host ?? "");
     }
 
     private void OnHandleKeyDown(object sender, KeyRoutedEventArgs e)
@@ -60,13 +37,13 @@ public sealed partial class SettingsView : Page
     private async void OnSignIn(object sender, RoutedEventArgs e)
     {
         using var cancel = signIn = new CancellationTokenSource(TimeSpan.FromMinutes(5));
-        ShowProgress("Konto wird gesucht …");
+        ShowProgress(Texts.LookingUpAccount);
         try
         {
             using var callback = new BrowserCallback();
             await App.Account.SignInAsync(HandleBox.Text, callback, async uri =>
             {
-                ProgressText.Text = "Bitte im Browser anmelden …";
+                ProgressText.Text = Texts.ContinueInBrowser;
                 await App.OpenAsync(uri);
             }, cancel.Token);
             App.BringToFront();

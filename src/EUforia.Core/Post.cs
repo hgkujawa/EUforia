@@ -28,6 +28,8 @@ public sealed record Post
     public required Uri WebUri { get; init; }
 }
 
+public sealed record Profile(string Name, string Handle, Uri? Avatar);
+
 public sealed record TimelinePage(IReadOnlyList<Post> Posts, string? Cursor);
 
 /// <summary>Übersetzt die Antworten von app.bsky.feed.* in das schlanke Modell der App.</summary>
@@ -38,18 +40,22 @@ public static class FeedParser
     public static TimelinePage Parse(JsonElement response)
     {
         var posts = new List<Post>();
-        foreach (var item in Items(response, "feed"))
+        // Timeline: "feed" mit umhüllten Beiträgen, Suche: "posts" mit den Beiträgen selbst.
+        foreach (var (item, post) in Items(response, "feed").Select(i => (i, Prop(i, "post")))
+            .Concat(Items(response, "posts").Select(p => (p, (JsonElement?)p))))
         {
             // Ein einzelner unerwarteter Beitrag darf nicht die ganze Timeline verhindern.
-            try { posts.Add(ParseItem(item)); }
+            try { if (post is { } view) posts.Add(ParseItem(item, view)); }
             catch (Exception e) when (e is InvalidOperationException or KeyNotFoundException or FormatException) { }
         }
         return new(posts, Str(response, "cursor"));
     }
 
-    private static Post ParseItem(JsonElement item)
+    public static Profile ParseProfile(JsonElement profile) =>
+        new(DisplayName(profile), Str(profile, "handle") ?? "", Web(Str(profile, "avatar")));
+
+    private static Post ParseItem(JsonElement item, JsonElement post)
     {
-        var post = item.GetProperty("post");
         var record = post.GetProperty("record");
         var author = post.GetProperty("author");
         var uri = post.GetProperty("uri").GetString()!;

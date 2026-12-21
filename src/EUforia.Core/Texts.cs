@@ -1,0 +1,88 @@
+using System.Globalization;
+
+namespace EUforia.Core;
+
+/// <summary>
+/// Alle sichtbaren Texte der App, zurzeit nur auf Polnisch. Deutsch und Englisch kommen später dazu,
+/// deshalb stehen Texte nur hier und nie direkt in Oberfläche oder Logik.
+/// </summary>
+public static class Texts
+{
+    public static CultureInfo Culture { get; } = CultureInfo.GetCultureInfo("pl-PL");
+
+    // Menü und Seiten
+    public static string Menu => "Menu";
+    public static string Home => "Strona główna";
+    public static string Search => "Szukaj";
+    public static string Settings => "Ustawienia";
+    public static string Refresh => "Odśwież";
+    public static string RefreshHint => "Odśwież (F5)";
+
+    // Startseite
+    public static string WelcomeTitle => "Witaj w EUforii";
+    public static string WelcomeText => "Zaloguj się kontem Eurosky lub Bluesky, aby czytać swoją oś czasu.";
+    public static string WelcomeAgain => "EUforia ma nowe funkcje i potrzebuje na nie Twojej zgody. Zaloguj się jeszcze raz.";
+    public static string GoToSignIn => "Przejdź do logowania";
+
+    // Beiträge
+    public static string LoadMore => "Wczytaj więcej";
+    public static string NoPosts => "Nie znaleziono pasujących wpisów.";
+    public static string NoPostsYet => "Na razie nie znaleziono pasujących wpisów.";
+    public static string EndOfList => "To już wszystko.";
+    public static string HiddenByFilter(int count) => $"Ukryte przez filtr języka: {count}.";
+    public static string RepostedBy(string name) => $"Podane dalej przez: {name}";
+    public static string ReplyTo(string name) => $"W odpowiedzi do: {name}";
+    public static string OpenInBrowser => "otwórz w przeglądarce";
+    public static string SensitiveMedia => "Ukryto wrażliwe multimedia";
+    public static string VideoInBrowser => "Wideo: otwórz w przeglądarce, aby odtworzyć";
+    public static string ImageWithoutDescription => "Obraz bez opisu";
+    public static string Now => "teraz";
+    public static string Minutes(int count) => $"{count} min";
+    public static string Hours(int count) => $"{count} godz.";
+
+    // Suche
+    public static string SearchPosts => "Szukaj wpisów";
+    public static string SearchHint => "Szukaj słów, #hasztagów lub @osób. Obowiązuje Twój filtr języka.";
+    public static string SearchNeedsSignIn => "Aby szukać, zaloguj się w ustawieniach.";
+
+    // Einstellungen
+    public static string Account => "Konto";
+    public static string Handle => "Nazwa użytkownika";
+    public static string HandleExample => "nazwa.eurosky.social lub nazwa.bsky.social";
+    public static string SignInInfo => "Logujesz się w przeglądarce bezpośrednio u swojego dostawcy. EUforia nie widzi Twojego hasła i może tylko czytać.";
+    public static string SignIn => "Zaloguj się";
+    public static string SignOut => "Wyloguj się";
+    public static string Cancel => "Anuluj";
+    public static string NotSignedIn => "Niezalogowano";
+    public static string SignedInVia(string host) => $"Zalogowano przez {host}";
+    public static string LookingUpAccount => "Szukanie konta…";
+    public static string ContinueInBrowser => "Zaloguj się w przeglądarce…";
+    public static string PostLanguagesTitle => "Języki wpisów";
+    public static string German => "Niemiecki";
+    public static string Polish => "Polski";
+    public static string PostsWithoutLanguage => "Wpisy bez podanego języka";
+    public static string Show => "Pokazuj";
+    public static string Hide => "Ukrywaj";
+
+    // Seite im Browser nach der Anmeldung
+    public static string BrowserDone => "Gotowe. Możesz zamknąć tę kartę i wrócić do EUforii.";
+
+    // Fehler
+    public static string NoConnection => "Brak połączenia z serwerem. Sprawdź połączenie z internetem.";
+    public static string Timeout => "Serwer nie odpowiedział na czas.";
+    public static string Unexpected(string message) => $"Nieoczekiwany błąd: {message}";
+    public static string SessionExpired => "Twoja sesja wygasła. Zaloguj się ponownie w ustawieniach.";
+    public static string HandleIncomplete => "Podaj pełną nazwę użytkownika, na przykład nazwa.eurosky.social.";
+    public static string HandleNotFound(string handle) => $"Nie znaleziono nazwy {handle}.";
+    public static string HandleNotLinked(string handle) => $"Nazwa {handle} nie jest prawidłowo powiązana z kontem.";
+    public static string NoServer(string handle) => $"Dla {handle} nie podano serwera.";
+    public static string ServerError(string code) => $"Serwer zgłosił błąd ({code}).";
+    public static string SignInServerError(string code) => $"Serwer logowania zgłosił błąd ({code}).";
+    public static string SignInMismatch => "Odpowiedź serwera nie pasuje do tego logowania. Spróbuj jeszcze raz.";
+    public static string SignInCancelled => "Logowanie zostało anulowane.";
+    public static string SignInRefused(string code) => $"Serwer odrzucił logowanie ({code}).";
+    public static string SignInNoCode => "Serwer nie przesłał kodu logowania.";
+    public static string SignInServerInconsistent => "Serwer logowania podaje sprzeczne dane.";
+    public static string SignInServerAddress => "Serwer logowania podaje nieprawidłowy adres.";
+    public static string OtherAccount => "Zalogowano się na inne konto niż podane.";
+}
