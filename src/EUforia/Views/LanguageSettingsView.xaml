@@ -10,7 +10,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <views:PageHeader Title="{x:Bind core:Texts.LanguagesTitle}" CanGoBack="True" />
+        <views:PageHeader Title="{x:Bind core:Texts.LanguagesTitle}" />
         <ScrollViewer Grid.Row="1">
             <StackPanel Padding="16" Spacing="8">
                 <TextBlock Text="{x:Bind core:Texts.PostLanguagesTitle}" Style="{ThemeResource BodyStrongTextBlockStyle}" />

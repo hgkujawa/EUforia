@@ -10,16 +10,16 @@ namespace EUforia.Views;
 /// <summary>Profil mit Beiträgen: aus dem Menü das eigene, mit einer DID als Parameter das eines anderen Kontos.</summary>
 public sealed partial class ProfileView : Page
 {
-    private bool fromMenu;
-
     public ProfileView() => InitializeComponent();
+
+    /// <summary>Das eigene Profil als Menüseite, nicht über einen Beitrag geöffnet.</summary>
+    public bool FromMenu { get; private set; }
 
     public string? Did { get; private set; }
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
-        fromMenu = e.Parameter is not string;
-        Header.CanGoBack = !fromMenu;
+        FromMenu = e.Parameter is not string;
         Did = e.Parameter as string ?? Source.CurrentDid;
         App.Account.Changed += OnAccountChanged;
         Load();
@@ -33,7 +33,7 @@ public sealed partial class ProfileView : Page
 
     private void OnAccountChanged() => DispatcherQueue.TryEnqueue(() =>
     {
-        if (!fromMenu || Did == Source.CurrentDid) return;
+        if (!FromMenu || Did == Source.CurrentDid) return;
         Did = Source.CurrentDid;
         Load();
     });

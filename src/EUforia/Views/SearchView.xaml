@@ -11,8 +11,13 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <Grid Padding="16,12" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,0,0,1">
-            <AutoSuggestBox x:Name="SearchBox" PlaceholderText="{x:Bind core:Texts.SearchPosts}" QueryIcon="Find" QuerySubmitted="OnSearch"
+        <Grid Padding="16,12" MinHeight="56" ColumnSpacing="12" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,0,0,1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <views:BackButton />
+            <AutoSuggestBox x:Name="SearchBox" Grid.Column="1" PlaceholderText="{x:Bind core:Texts.SearchPosts}" QueryIcon="Find" QuerySubmitted="OnSearch"
                             AutomationProperties.Name="{x:Bind core:Texts.SearchPosts}" />
         </Grid>
         <views:PostListView x:Name="Posts" Grid.Row="1" />

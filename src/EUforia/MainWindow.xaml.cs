@@ -31,6 +31,9 @@ public sealed partial class MainWindow : Window
     private readonly List<TextBlock> menuTexts = [];
     private string? pendingSearch;
     private bool syncing;
+    // Welcher Menüpunkt zu den Seiten im Verlauf gehört, damit die Markierung beim Zurückgehen mitwandert.
+    private readonly Stack<int> menuHistory = [];
+    private int shownMenu;
 
     public MainWindow()
     {
@@ -64,6 +67,8 @@ public sealed partial class MainWindow : Window
         if (ContentFrame.Content is ProfileView shown && shown.Did == did) return;
         ContentFrame.Navigate(typeof(ProfileView), did);
     }
+
+    public bool CanGoBack => ContentFrame.CanGoBack;
 
     public void GoBack()
     {
@@ -113,18 +118,40 @@ public sealed partial class MainWindow : Window
     {
         var content = e.ClickedItem is ListViewItem item ? item.Content : e.ClickedItem;
         var menu = (ListView)sender;
-        if (menu.SelectedItem is ListViewItem selected && ReferenceEquals(selected.Content, content) && ContentFrame.CanGoBack)
+        if (menu.SelectedItem is ListViewItem selected && ReferenceEquals(selected.Content, content) && !IsFirstLevel(Pages[menu.SelectedIndex].View))
             Open(Pages[menu.SelectedIndex].View);
     }
 
-    // Auf der Suchseite steht das Suchfeld in der Mitte.
-    private void OnNavigated(object sender, NavigationEventArgs e) =>
+    private bool IsFirstLevel(Type view) =>
+        ContentFrame.Content?.GetType() == view && ContentFrame.Content is not ProfileView { FromMenu: false };
+
+    private void OnNavigated(object sender, NavigationEventArgs e)
+    {
+        if (e.NavigationMode == NavigationMode.Back && menuHistory.TryPop(out var previous))
+        {
+            shownMenu = previous;
+            syncing = true;
+            SideMenu.SelectedIndex = BottomMenu.SelectedIndex = previous;
+            syncing = false;
+        }
+        else
+        {
+            menuHistory.Push(shownMenu);
+            shownMenu = SideMenu.SelectedIndex;
+        }
+        // Auf der Suchseite steht das Suchfeld in der Mitte.
         SearchBox.Visibility = e.SourcePageType == typeof(SearchView) ? Visibility.Collapsed : Visibility.Visible;
+    }
 
     private void Open(Type view)
     {
         ContentFrame.Navigate(view, pendingSearch, new EntranceNavigationTransitionInfo());
-        ContentFrame.BackStack.Clear();
+        // Die Startseite ist der Anfang, von allen anderen Seiten führt ein Pfeil zurück.
+        if (view == typeof(TimelineView))
+        {
+            ContentFrame.BackStack.Clear();
+            menuHistory.Clear();
+        }
         pendingSearch = null;
     }
 

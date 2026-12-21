@@ -10,7 +10,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <views:PageHeader x:Name="Header" Title="{x:Bind core:Texts.Profile}" />
+        <views:PageHeader Title="{x:Bind core:Texts.Profile}" />
         <views:PostListView x:Name="Posts" Grid.Row="1">
             <views:PostListView.Header>
                 <Border x:Name="Details" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,0,0,1" Visibility="Collapsed">

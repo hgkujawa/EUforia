@@ -10,7 +10,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <views:PageHeader Title="{x:Bind core:Texts.About}" CanGoBack="True" />
+        <views:PageHeader Title="{x:Bind core:Texts.About}" />
         <StackPanel Grid.Row="1" Padding="16,24" Spacing="8">
             <Image Source="ms-appx:///Assets/EUforia.png" Width="96" Height="96" />
             <TextBlock Text="EUforia" Style="{ThemeResource SubtitleTextBlockStyle}" HorizontalTextAlignment="Center" />

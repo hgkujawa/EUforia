@@ -42,6 +42,8 @@ public partial class App : Application
 
     public static void ShowProfile(string did) => window?.ShowProfile(did);
 
+    public static bool CanGoBack => window?.CanGoBack == true;
+
     public static void GoBack() => window?.GoBack();
 
     /// <summary>Name und Bild des Kontos. Ohne sie geht es auch, Verbindungsfehler meldet schon die Startseite.</summary>

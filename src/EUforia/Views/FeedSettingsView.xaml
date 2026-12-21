@@ -10,7 +10,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <views:PageHeader Title="{x:Bind core:Texts.Feeds}" CanGoBack="True" />
+        <views:PageHeader Title="{x:Bind core:Texts.Feeds}" />
         <ScrollViewer Grid.Row="1">
             <StackPanel Padding="16" Spacing="12">
                 <TextBlock Text="{x:Bind core:Texts.FeedsInfo}" TextWrapping="Wrap" Style="{ThemeResource CaptionTextBlockStyle}"

@@ -10,7 +10,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <views:PageHeader Title="{x:Bind core:Texts.Account}" CanGoBack="True" />
+        <views:PageHeader Title="{x:Bind core:Texts.Account}" />
         <ScrollViewer Grid.Row="1">
             <StackPanel Padding="16" Spacing="12">
                 <InfoBar x:Name="ErrorBar" Severity="Error" />
