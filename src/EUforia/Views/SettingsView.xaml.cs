@@ -62,7 +62,8 @@ public sealed partial class SettingsView : Page
         Avatar.DisplayName = ProfileName.Text = session.Handle;
         ProfileHandle.Text = "@" + session.Handle;
         if (await App.TryGetProfileAsync() is not { } profile) return;
-        Avatar.DisplayName = ProfileName.Text = profile.Name;
+        Avatar.DisplayName = profile.Name;
+        ProfileName.ShowText(profile.Name);
         if (profile.Avatar is not null) Avatar.ProfilePicture = new BitmapImage(profile.Avatar) { DecodePixelWidth = 160 };
     }
 

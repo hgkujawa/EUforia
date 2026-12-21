@@ -17,6 +17,13 @@
             <TextBlock Text="{x:Bind core:Texts.AboutText}" TextWrapping="Wrap" HorizontalTextAlignment="Center" />
             <TextBlock x:Name="VersionText" HorizontalTextAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
             <views:LegalLinks HorizontalAlignment="Center" />
+            <TextBlock HorizontalTextAlignment="Center" TextWrapping="Wrap" Style="{ThemeResource CaptionTextBlockStyle}"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}">
+                <Run Text="{x:Bind core:Texts.FlagCredits}" />
+                <Hyperlink NavigateUri="https://github.com/mozilla/twemoji-colr">Twemoji Mozilla</Hyperlink>
+                <Run Text="© Twitter, Inc., Mozilla Foundation," />
+                <Hyperlink NavigateUri="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</Hyperlink>
+            </TextBlock>
         </StackPanel>
     </Grid>
 </Page>

@@ -23,10 +23,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBlock TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" VerticalAlignment="Center">
-                            <Hyperlink x:Name="Author" UnderlineStyle="None" Foreground="{ThemeResource TextFillColorPrimaryBrush}" Click="OnOpenAuthorLink">
-                                <Run x:Name="AuthorName" FontWeight="SemiBold" />
-                                <Run x:Name="Handle" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                            </Hyperlink>
+                            <Hyperlink x:Name="Author" UnderlineStyle="None" Foreground="{ThemeResource TextFillColorPrimaryBrush}" Click="OnOpenAuthorLink" />
                         </TextBlock>
                         <HyperlinkButton x:Name="Time" Grid.Column="1" Padding="4,0" Click="OnOpenPost" />
                     </Grid>

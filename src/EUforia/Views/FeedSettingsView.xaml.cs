@@ -88,11 +88,17 @@ public sealed partial class FeedSettingsView : Page
     {
         var secondary = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"];
         var texts = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        texts.Children.Add(new TextBlock { Text = name, Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"], TextWrapping = TextWrapping.Wrap });
+        var title = new TextBlock { Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"], TextWrapping = TextWrapping.Wrap };
+        title.ShowText(name);
+        texts.Children.Add(title);
         if (subtitle.Length > 0)
             texts.Children.Add(new TextBlock { Text = subtitle, Foreground = secondary, TextWrapping = TextWrapping.Wrap, FontSize = 12 });
         if (description.Length > 0)
-            texts.Children.Add(new TextBlock { Text = description, TextWrapping = TextWrapping.Wrap, MaxLines = 3, TextTrimming = TextTrimming.CharacterEllipsis });
+        {
+            var details = new TextBlock { TextWrapping = TextWrapping.Wrap, MaxLines = 3, TextTrimming = TextTrimming.CharacterEllipsis };
+            details.ShowText(description);
+            texts.Children.Add(details);
+        }
 
         var picture = new Border
         {

@@ -35,6 +35,8 @@ dotnet test tests\EUforia.Tests
 
 Einstellungen und die verschlüsselte Anmeldung liegen unter `%LOCALAPPDATA%\EUforia`. Build-Ausgaben landen in `.build`.
 
+Flaggen zeigt die App mit der Schrift [Twemoji Mozilla](https://github.com/mozilla/twemoji-colr) (CC BY 4.0, Apache 2.0), weil sie in Windows fehlen.
+
 ## Vor einer Weitergabe
 
 Die App meldet sich derzeit als Entwicklungs-Client an. Vor einer Veröffentlichung braucht sie eine öffentlich

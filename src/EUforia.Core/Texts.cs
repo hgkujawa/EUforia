@@ -76,6 +76,7 @@ public static class Texts
     public static string LanguagesTitle => "Języki";
     public static string About => "O aplikacji";
     public static string AboutText => "Lekki klient Eurosky i Bluesky";
+    public static string FlagCredits => "Flagi:";
     public static string Version(string number) => $"Wersja {number}";
     public static string Privacy => "Ochrona danych";
     public static string Terms => "Warunki użytkowania";

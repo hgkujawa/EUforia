@@ -1,5 +1,6 @@
 using System.Globalization;
 using EUforia.Core;
+using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -31,8 +32,9 @@ public sealed partial class PostView : UserControl
         Avatar.DisplayName = post.AuthorName;
         Avatar.ProfilePicture = post.Avatar is null ? null : new BitmapImage(post.Avatar) { DecodePixelWidth = 88 };
         AutomationProperties.SetName(AvatarButton, Texts.OpenProfile(post.AuthorName));
-        AuthorName.Text = post.AuthorName;
-        Handle.Text = "@" + post.AuthorHandle;
+        Author.Inlines.Clear();
+        Author.Inlines.AddText(post.AuthorName, run => run.FontWeight = FontWeights.SemiBold);
+        Author.Inlines.Add(new Run { Text = " @" + post.AuthorHandle, Foreground = Context.Foreground });
         Time.Content = Ago(post.CreatedAt);
         ToolTipService.SetToolTip(Time, post.CreatedAt.ToLocalTime().ToString("f", Texts.Culture) + " – " + Texts.OpenInBrowser);
         Context.Inlines.Clear();
@@ -45,10 +47,9 @@ public sealed partial class PostView : UserControl
         var paragraph = new Paragraph();
         foreach (var segment in post.Text)
         {
-            var run = new Run { Text = segment.Text };
-            if (segment.Link is not { } link) { paragraph.Inlines.Add(run); continue; }
+            if (segment.Link is not { } link) { paragraph.Inlines.AddText(segment.Text); continue; }
             var hyperlink = new Hyperlink();
-            hyperlink.Inlines.Add(run);
+            hyperlink.Inlines.AddText(segment.Text);
             if (segment.MentionedDid is { } did) hyperlink.Click += (_, _) => App.ShowProfile(did);
             else
             {
@@ -62,12 +63,12 @@ public sealed partial class PostView : UserControl
         ShowImages(post);
 
         Card.Visibility = post.Card is null ? Visibility.Collapsed : Visibility.Visible;
-        CardTitle.Text = post.Card?.Title ?? "";
+        CardTitle.ShowText(post.Card?.Title ?? "");
         SetText(CardDescription, post.Card?.Description ?? "");
         CardHost.Text = post.Card?.Uri.Host ?? "";
 
         Quote.Visibility = post.Quote is null ? Visibility.Collapsed : Visibility.Visible;
-        QuoteAuthor.Text = post.Quote is { } quote ? $"{quote.AuthorName} @{quote.AuthorHandle}" : "";
+        QuoteAuthor.ShowText(post.Quote is { } quote ? $"{quote.AuthorName} @{quote.AuthorHandle}" : "");
         SetText(QuoteText, post.Quote?.Text ?? "");
     }
 
@@ -75,7 +76,7 @@ public sealed partial class PostView : UserControl
     {
         if (Context.Inlines.Count > 0) Context.Inlines.Add(new Run { Text = " · " });
         var link = new Hyperlink { UnderlineStyle = UnderlineStyle.None, Foreground = Context.Foreground };
-        link.Inlines.Add(new Run { Text = text });
+        link.Inlines.AddText(text);
         link.Click += (_, _) => App.ShowProfile(did);
         Context.Inlines.Add(link);
     }
@@ -120,7 +121,7 @@ public sealed partial class PostView : UserControl
 
     private static void SetText(TextBlock block, string text)
     {
-        block.Text = text;
+        block.ShowText(text);
         block.Visibility = text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
     }
 

@@ -64,10 +64,11 @@ public sealed partial class ProfileView : Page
     private void Show(Profile profile)
     {
         Banner.Source = profile.Banner is null ? null : new BitmapImage(profile.Banner);
-        Avatar.DisplayName = DisplayName.Text = profile.Name;
+        Avatar.DisplayName = profile.Name;
+        DisplayName.ShowText(profile.Name);
         Avatar.ProfilePicture = profile.Avatar is null ? null : new BitmapImage(profile.Avatar) { DecodePixelWidth = 176 };
         Handle.Text = "@" + profile.Handle + (profile.Pronouns.Length > 0 ? " · " + profile.Pronouns : "");
-        Description.Text = profile.Description;
+        Description.ShowText(profile.Description);
         Description.Visibility = profile.Description.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         ShowLinks(profile.Links);
         Counts.Text = Texts.ProfileCounts(profile.Followers, profile.Follows, profile.Posts);
@@ -89,7 +90,7 @@ public sealed partial class ProfileView : Page
             }
             var hyperlink = new Hyperlink { UnderlineStyle = UnderlineStyle.None };
             // Geschützte Leerzeichen, damit ein Titel nicht umbrochen wird.
-            hyperlink.Inlines.Add(new Run { Text = link.Title.Replace(' ', '\u00A0') });
+            hyperlink.Inlines.AddText(link.Title.Replace(' ', '\u00A0'));
             hyperlink.Click += async (_, _) => await App.OpenAsync(link.Uri);
             // Den Titel wählt der Inhaber frei, deshalb zeigt der Hinweis die echte Adresse.
             ToolTipService.SetToolTip(hyperlink, link.Uri.ToString());

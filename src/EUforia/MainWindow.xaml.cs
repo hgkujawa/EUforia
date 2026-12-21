@@ -193,7 +193,8 @@ public sealed partial class MainWindow : Window
         AccountName.Visibility = session is null ? Visibility.Collapsed : Visibility.Visible;
         if (session is null) return;
         if (await App.TryGetProfileAsync() is not { } profile || App.Account.Session?.Did != session.Did) return;
-        Avatar.DisplayName = AccountName.Text = profile.Name;
+        Avatar.DisplayName = profile.Name;
+        AccountName.ShowText(profile.Name);
         if (profile.Avatar is not null) Avatar.ProfilePicture = new BitmapImage(profile.Avatar) { DecodePixelWidth = 80 };
     }
 

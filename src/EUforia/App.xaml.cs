@@ -31,6 +31,15 @@ public partial class App : Application
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         window = new MainWindow();
+#if DEBUG
+        // Für automatische Prüfungen: hinter allen Fenstern und ohne den Tastaturfokus zu nehmen.
+        if (Source.Demo && Environment.GetCommandLineArgs().Contains("--background"))
+        {
+            window.AppWindow.Show(activateWindow: false);
+            window.AppWindow.MoveInZOrderAtBottom();
+            return;
+        }
+#endif
         window.Activate();
     }
 

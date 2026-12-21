@@ -66,6 +66,13 @@ public class FeedTests
     }
 
     [TestMethod]
+    [DataRow("Przedsiębiorca, student. 🇵🇱🇪🇺🇺🇦", "Przedsiębiorca, student. |[🇵🇱🇪🇺🇺🇦]")]
+    [DataRow("🏴󠁧󠁢󠁳󠁣󠁴󠁿 a 🏴 b 😀 🇵", "[🏴󠁧󠁢󠁳󠁣󠁴󠁿]| a 🏴 b 😀 🇵")]
+    [DataRow("", "")]
+    public void FlagsAreFound(string text, string expected) =>
+        Assert.AreEqual(expected, string.Join('|', Flags.Split(text).Select(p => p.IsFlag ? $"[{p.Text}]" : p.Text)));
+
+    [TestMethod]
     public void ProfileIsParsed()
     {
         var profile = FeedParser.ParseProfile(JsonDocument.Parse("""
