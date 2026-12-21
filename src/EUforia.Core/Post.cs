@@ -4,7 +4,8 @@ using System.Text.Json;
 
 namespace EUforia.Core;
 
-public sealed record TextSegment(string Text, Uri? Link = null);
+public sealed record TextSegment(string Text, Uri? Link = null, string? MentionedDid = null);
+public sealed record Person(string Did, string Name);
 public sealed record PostImage(Uri Thumb, Uri Fullsize, string Alt);
 public sealed record LinkCard(Uri Uri, string Title, string Description);
 public sealed record QuotedPost(string AuthorName, string AuthorHandle, string Text, Uri WebUri);
@@ -12,14 +13,15 @@ public sealed record QuotedPost(string AuthorName, string AuthorHandle, string T
 public sealed record Post
 {
     public required string AtUri { get; init; }
+    public required string AuthorDid { get; init; }
     public required string AuthorName { get; init; }
     public required string AuthorHandle { get; init; }
     public Uri? Avatar { get; init; }
     public required DateTimeOffset CreatedAt { get; init; }
     public required IReadOnlyList<TextSegment> Text { get; init; }
     public required IReadOnlyList<string> Languages { get; init; }
-    public string? RepostedBy { get; init; }
-    public string? ReplyTo { get; init; }
+    public Person? RepostedBy { get; init; }
+    public Person? ReplyTo { get; init; }
     public IReadOnlyList<PostImage> Images { get; init; } = [];
     public LinkCard? Card { get; init; }
     public QuotedPost? Quote { get; init; }
@@ -28,7 +30,14 @@ public sealed record Post
     public required Uri WebUri { get; init; }
 }
 
-public sealed record Profile(string Name, string Handle, Uri? Avatar);
+public sealed record Profile(string Name, string Handle, Uri? Avatar)
+{
+    public Uri? Banner { get; init; }
+    public string Description { get; init; } = "";
+    public long Followers { get; init; }
+    public long Follows { get; init; }
+    public long Posts { get; init; }
+}
 
 public sealed record TimelinePage(IReadOnlyList<Post> Posts, string? Cursor);
 
@@ -52,7 +61,14 @@ public static class FeedParser
     }
 
     public static Profile ParseProfile(JsonElement profile) =>
-        new(DisplayName(profile), Str(profile, "handle") ?? "", Web(Str(profile, "avatar")));
+        new(DisplayName(profile), Str(profile, "handle") ?? "", Web(Str(profile, "avatar")))
+        {
+            Banner = Web(Str(profile, "banner")),
+            Description = (Str(profile, "description") ?? "").Trim(),
+            Followers = Number(profile, "followersCount"),
+            Follows = Number(profile, "followsCount"),
+            Posts = Number(profile, "postsCount"),
+        };
 
     private static Post ParseItem(JsonElement item, JsonElement post)
     {
@@ -63,6 +79,7 @@ public static class FeedParser
         var result = new Post
         {
             AtUri = uri,
+            AuthorDid = author.GetProperty("did").GetString()!,
             AuthorName = DisplayName(author),
             AuthorHandle = author.GetProperty("handle").GetString()!,
             Avatar = Web(Str(author, "avatar")),
@@ -70,10 +87,9 @@ public static class FeedParser
                 CultureInfo.InvariantCulture, out var created) ? created : DateTimeOffset.UtcNow,
             Text = Segments(Str(record, "text") ?? "", record),
             Languages = [.. Items(record, "langs").Where(l => l.ValueKind == JsonValueKind.String).Select(l => l.GetString()!)],
-            RepostedBy = Prop(item, "reason") is { } reason && Prop(reason, "by") is { } by ? DisplayName(by) : null,
+            RepostedBy = Prop(item, "reason") is { } reason && Prop(reason, "by") is { } by ? ParsePerson(by) : null,
             ReplyTo = Prop(item, "reply") is { } reply && Prop(reply, "parent") is { } parent
-                && Prop(parent, "author") is { } parentAuthor && Str(parentAuthor, "handle") is not null
-                    ? DisplayName(parentAuthor) : null,
+                && Prop(parent, "author") is { } parentAuthor ? ParsePerson(parentAuthor) : null,
             HasSensitiveMedia = Items(post, "labels").Any(l => SensitiveLabels.Contains(Str(l, "val") ?? "")),
             WebUri = WebLink(author.GetProperty("did").GetString()!, uri),
         };
@@ -129,24 +145,24 @@ public static class FeedParser
     private static List<TextSegment> Segments(string text, JsonElement record)
     {
         var bytes = Encoding.UTF8.GetBytes(text);
-        var links = new List<(int Start, int End, Uri Link)>();
+        var links = new List<(int Start, int End, Uri Link, string? Did)>();
         foreach (var facet in Items(record, "facets"))
         {
             if (Prop(facet, "index") is not { } index
                 || !index.TryGetProperty("byteStart", out var s) || !s.TryGetInt32(out var start)
                 || !index.TryGetProperty("byteEnd", out var e) || !e.TryGetInt32(out var end)
                 || start < 0 || end <= start || end > bytes.Length) continue;
-            var link = Items(facet, "features").Select(FacetLink).FirstOrDefault(l => l is not null);
-            if (link is not null) links.Add((start, end, link));
+            var link = Items(facet, "features").Select(f => (Link: FacetLink(f), Did: Str(f, "did"))).FirstOrDefault(l => l.Link is not null);
+            if (link.Link is not null) links.Add((start, end, link.Link, link.Did));
         }
 
         var segments = new List<TextSegment>();
         var position = 0;
-        foreach (var (start, end, link) in links.OrderBy(l => l.Start))
+        foreach (var (start, end, link, did) in links.OrderBy(l => l.Start))
         {
             if (start < position) continue;
             if (start > position) segments.Add(new(Encoding.UTF8.GetString(bytes, position, start - position)));
-            segments.Add(new(Encoding.UTF8.GetString(bytes, start, end - start), link));
+            segments.Add(new(Encoding.UTF8.GetString(bytes, start, end - start), link, did));
             position = end;
         }
         if (position < bytes.Length) segments.Add(new(Encoding.UTF8.GetString(bytes, position, bytes.Length - position)));
@@ -164,6 +180,9 @@ public static class FeedParser
     private static Uri WebLink(string did, string atUri) =>
         new($"https://bsky.app/profile/{did}/post/{atUri[(atUri.LastIndexOf('/') + 1)..]}");
 
+    private static Person? ParsePerson(JsonElement person) =>
+        Str(person, "did") is { } did && Str(person, "handle") is not null ? new(did, DisplayName(person)) : null;
+
     private static string DisplayName(JsonElement author) =>
         Str(author, "displayName") is { } name && !string.IsNullOrWhiteSpace(name) ? name.Trim() : Str(author, "handle") ?? "?";
 
@@ -175,6 +194,9 @@ public static class FeedParser
 
     private static string? Str(JsonElement e, string name) =>
         e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+    private static long Number(JsonElement e, string name) =>
+        e.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out var number) ? number : 0;
 
     private static IEnumerable<JsonElement> Items(JsonElement e, string name) =>
         e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Array ? value.EnumerateArray() : [];

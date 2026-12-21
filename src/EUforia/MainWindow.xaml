@@ -36,7 +36,9 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <Grid ColumnSpacing="12" Padding="4,0">
+                <Button Click="OnOwnProfile" IsTabStop="False" Padding="4" BorderThickness="0" Background="Transparent" HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Stretch" AutomationProperties.Name="{x:Bind core:Texts.Profile}">
+                <Grid ColumnSpacing="12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
@@ -49,13 +51,14 @@
                                    TextTrimming="CharacterEllipsis" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                     </StackPanel>
                 </Grid>
+                </Button>
                 <ListView x:Name="SideMenu" Grid.Row="1" SelectionMode="Single" SelectionChanged="OnMenuSelected" IsItemClickEnabled="True" ItemClick="OnMenuClicked"
                           AutomationProperties.Name="{x:Bind core:Texts.Menu}" />
             </Grid>
 
             <Border Grid.Column="2" x:Name="CenterBorder" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
                     BorderThickness="1,0">
-                <Frame x:Name="ContentFrame" />
+                <Frame x:Name="ContentFrame" Navigated="OnNavigated" />
             </Border>
 
             <StackPanel x:Name="RightColumn" Grid.Column="3" Width="316" Padding="16,16,0,16" Spacing="16">

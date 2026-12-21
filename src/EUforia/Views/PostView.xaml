@@ -9,7 +9,10 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
-            <PersonPicture x:Name="Avatar" Width="44" Height="44" VerticalAlignment="Top" />
+            <Button x:Name="AvatarButton" Padding="0" BorderThickness="0" Background="Transparent" CornerRadius="22" VerticalAlignment="Top"
+                    IsTabStop="False" Click="OnOpenAuthor">
+                <PersonPicture x:Name="Avatar" Width="44" Height="44" />
+            </Button>
             <StackPanel Grid.Column="1" Spacing="8">
                 <StackPanel>
                     <TextBlock x:Name="Context" Style="{ThemeResource CaptionTextBlockStyle}"
@@ -20,8 +23,10 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBlock TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" VerticalAlignment="Center">
-                            <Run x:Name="AuthorName" FontWeight="SemiBold" />
-                            <Run x:Name="Handle" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <Hyperlink x:Name="Author" UnderlineStyle="None" Foreground="{ThemeResource TextFillColorPrimaryBrush}" Click="OnOpenAuthorLink">
+                                <Run x:Name="AuthorName" FontWeight="SemiBold" />
+                                <Run x:Name="Handle" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            </Hyperlink>
                         </TextBlock>
                         <HyperlinkButton x:Name="Time" Grid.Column="1" Padding="4,0" Click="OnOpenPost" />
                     </Grid>

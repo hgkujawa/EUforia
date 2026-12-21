@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.UI.Xaml.Media.Imaging;
+using Microsoft.UI.Xaml.Navigation;
 using Windows.Graphics;
 
 namespace EUforia;
@@ -23,6 +24,7 @@ public sealed partial class MainWindow : Window
     [
         (Texts.Home, "\uE80F", typeof(TimelineView)),
         (Texts.Explore, "\uE721", typeof(SearchView)),
+        (Texts.Profile, "\uE77B", typeof(ProfileView)),
         (Texts.Settings, "\uE713", typeof(SettingsView)),
     ];
 
@@ -56,12 +58,27 @@ public sealed partial class MainWindow : Window
         ContentFrame.Navigate(typeof(AccountSettingsView));
     }
 
+    /// <summary>Öffnet ein Profil als Unterseite, der Zurück-Knopf führt zur vorigen Seite.</summary>
+    public void ShowProfile(string did)
+    {
+        if (ContentFrame.Content is ProfileView shown && shown.Did == did) return;
+        ContentFrame.Navigate(typeof(ProfileView), did);
+    }
+
     public void GoBack()
     {
         if (ContentFrame.CanGoBack) ContentFrame.GoBack();
     }
 
-    private void Select(Type view) => SideMenu.SelectedIndex = Array.FindIndex(Pages, p => p.View == view);
+    private void Select(Type view)
+    {
+        var index = Array.FindIndex(Pages, p => p.View == view);
+        // Ist der Eintrag schon gewählt, meldet das Menü keine Änderung.
+        if (SideMenu.SelectedIndex == index) Open(view);
+        else SideMenu.SelectedIndex = index;
+    }
+
+    private void OnOwnProfile(object sender, RoutedEventArgs e) => Select(typeof(ProfileView));
 
     private ListViewItem MenuItem(string title, string glyph, bool withText)
     {
@@ -100,10 +117,12 @@ public sealed partial class MainWindow : Window
             Open(Pages[menu.SelectedIndex].View);
     }
 
+    // Auf der Suchseite steht das Suchfeld in der Mitte.
+    private void OnNavigated(object sender, NavigationEventArgs e) =>
+        SearchBox.Visibility = e.SourcePageType == typeof(SearchView) ? Visibility.Collapsed : Visibility.Visible;
+
     private void Open(Type view)
     {
-        // Auf der Suchseite steht das Suchfeld in der Mitte.
-        SearchBox.Visibility = view == typeof(SearchView) ? Visibility.Collapsed : Visibility.Visible;
         ContentFrame.Navigate(view, pendingSearch, new EntranceNavigationTransitionInfo());
         ContentFrame.BackStack.Clear();
         pendingSearch = null;

@@ -26,12 +26,29 @@ public static class Source
         ? DemoAsync($"app.bsky.feed.searchPosts?q={Uri.EscapeDataString(query)}", cursor, ct)
         : App.Account.SearchAsync(query, cursor, ct);
 
+    public static Task<TimelinePage> AuthorPostsAsync(string did, string? cursor, CancellationToken ct) => Demo
+        ? DemoAsync($"app.bsky.feed.getAuthorFeed?filter=posts_and_author_threads&actor={DemoActor(did)}", cursor, ct)
+        : App.Account.GetAuthorPostsAsync(did, cursor, ct);
+
+    public static async Task<Profile> ProfileAsync(string did, CancellationToken ct)
+    {
+        if (!Demo) return await App.Account.GetProfileAsync(did, ct);
+        using var json = await DemoJsonAsync($"app.bsky.actor.getProfile?actor={DemoActor(did)}", ct);
+        return FeedParser.ParseProfile(json.RootElement);
+    }
+
+    private static string DemoActor(string did) => did == DemoSession.Did ? "bsky.app" : did;
+
     private static async Task<TimelinePage> DemoAsync(string call, string? cursor, CancellationToken ct)
     {
-        using var http = new HttpClient { DefaultRequestHeaders = { { "Accept-Language", "de,pl" }, { "User-Agent", "EUforia/0.1" } } };
-        using var json = System.Text.Json.JsonDocument.Parse(await http.GetStringAsync(
-            $"https://api.bsky.app/xrpc/{call}&limit=50{(cursor is null ? "" : $"&cursor={Uri.EscapeDataString(cursor)}")}", ct));
+        using var json = await DemoJsonAsync($"{call}&limit=50{(cursor is null ? "" : $"&cursor={Uri.EscapeDataString(cursor)}")}", ct);
         return FeedParser.Parse(json.RootElement);
+    }
+
+    private static async Task<System.Text.Json.JsonDocument> DemoJsonAsync(string call, CancellationToken ct)
+    {
+        using var http = new HttpClient { DefaultRequestHeaders = { { "Accept-Language", "de,pl" }, { "User-Agent", "EUforia/0.1" } } };
+        return System.Text.Json.JsonDocument.Parse(await http.GetStringAsync($"https://api.bsky.app/xrpc/{call}", ct));
     }
 #else
     public const bool Demo = false;
@@ -43,5 +60,9 @@ public static class Source
     public static Task<TimelinePage> TimelineAsync(string? cursor, CancellationToken ct) => App.Account.GetTimelineAsync(cursor, ct);
 
     public static Task<TimelinePage> SearchAsync(string query, string? cursor, CancellationToken ct) => App.Account.SearchAsync(query, cursor, ct);
+
+    public static Task<TimelinePage> AuthorPostsAsync(string did, string? cursor, CancellationToken ct) => App.Account.GetAuthorPostsAsync(did, cursor, ct);
+
+    public static Task<Profile> ProfileAsync(string did, CancellationToken ct) => App.Account.GetProfileAsync(did, ct);
 #endif
 }

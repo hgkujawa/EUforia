@@ -15,6 +15,7 @@ public static class Texts
     public static string Home => "Strona główna";
     public static string Explore => "Odkrywaj";
     public static string Search => "Szukaj";
+    public static string Profile => "Profil";
     public static string Settings => "Ustawienia";
     public static string Refresh => "Odśwież";
     public static string RefreshHint => "Odśwież (F5)";
@@ -40,6 +41,12 @@ public static class Texts
     public static string Now => "teraz";
     public static string Minutes(int count) => $"{count} min";
     public static string Hours(int count) => $"{count} godz.";
+
+    // Profil
+    public static string OpenProfile(string name) => $"Otwórz profil: {name}";
+    public static string ProfileCounts(long followers, long follows, long posts) =>
+        string.Create(Culture, $"Obserwujący: {followers:N0} · Obserwowani: {follows:N0} · Wpisy: {posts:N0}");
+    public static string ProfileNeedsSignIn => "Aby zobaczyć swój profil, zaloguj się.";
 
     // Suche
     public static string SearchPosts => "Szukaj wpisów";

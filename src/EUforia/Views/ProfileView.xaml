@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="EUforia.Views.ProfileView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:core="using:EUforia.Core"
+    xmlns:views="using:EUforia.Views">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <views:PageHeader x:Name="Header" Title="{x:Bind core:Texts.Profile}" />
+        <views:PostListView x:Name="Posts" Grid.Row="1">
+            <views:PostListView.Header>
+                <Border x:Name="Details" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,0,0,1" Visibility="Collapsed">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Border Height="160" Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                            <Image x:Name="Banner" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <!-- Das Bild ragt zur Hälfte in das Banner. -->
+                        <StackPanel Grid.Row="1" Padding="16,0,16,16" Margin="0,-44,0,0" Spacing="8">
+                            <Border Width="96" Height="96" CornerRadius="48" HorizontalAlignment="Left" Background="{ThemeResource SolidBackgroundFillColorBaseBrush}">
+                                <PersonPicture x:Name="Avatar" Width="88" Height="88" />
+                            </Border>
+                            <StackPanel>
+                                <TextBlock x:Name="DisplayName" Style="{ThemeResource SubtitleTextBlockStyle}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                                <TextBlock x:Name="Handle" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                            </StackPanel>
+                            <TextBlock x:Name="Description" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                            <TextBlock x:Name="Counts" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </views:PostListView.Header>
+        </views:PostListView>
+        <StackPanel x:Name="SignedOut" Grid.Row="1" VerticalAlignment="Center" Padding="24" Spacing="16" Visibility="Collapsed">
+            <TextBlock Text="{x:Bind core:Texts.ProfileNeedsSignIn}" TextWrapping="Wrap" HorizontalTextAlignment="Center" />
+            <Button Content="{x:Bind core:Texts.GoToSignIn}" Style="{ThemeResource AccentButtonStyle}" HorizontalAlignment="Center" Click="OnSignIn" />
+        </StackPanel>
+    </Grid>
+</Page>

@@ -19,7 +19,8 @@ public sealed partial class SearchView : Page
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
-        if (e.Parameter is string text) SearchBox.Text = query = text;
+        // Beim Zurückgehen gilt die zuletzt eingegebene Suche, nicht die ursprüngliche.
+        if (e.NavigationMode != NavigationMode.Back && e.Parameter is string text) SearchBox.Text = query = text;
         Update();
     }
 

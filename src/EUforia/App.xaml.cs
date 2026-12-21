@@ -40,12 +40,14 @@ public partial class App : Application
 
     public static void ShowSignIn() => window?.ShowSignIn();
 
+    public static void ShowProfile(string did) => window?.ShowProfile(did);
+
     public static void GoBack() => window?.GoBack();
 
     /// <summary>Name und Bild des Kontos. Ohne sie geht es auch, Verbindungsfehler meldet schon die Startseite.</summary>
     public static async Task<Profile?> TryGetProfileAsync()
     {
-        try { return await Account.GetProfileAsync(); }
+        try { return await Account.GetOwnProfileAsync(); }
         catch (Exception e) when (e is EUforiaException or HttpRequestException or OperationCanceledException or System.Text.Json.JsonException) { return null; }
     }
 

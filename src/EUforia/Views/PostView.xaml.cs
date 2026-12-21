@@ -11,8 +11,6 @@ namespace EUforia.Views;
 
 public sealed partial class PostView : UserControl
 {
-
-
     public static readonly DependencyProperty PostProperty = DependencyProperty.Register(
         nameof(Post), typeof(object), typeof(PostView), new(null, (d, e) => ((PostView)d).Show(e.NewValue as Post)));
 
@@ -32,15 +30,15 @@ public sealed partial class PostView : UserControl
 
         Avatar.DisplayName = post.AuthorName;
         Avatar.ProfilePicture = post.Avatar is null ? null : new BitmapImage(post.Avatar) { DecodePixelWidth = 88 };
+        AutomationProperties.SetName(AvatarButton, Texts.OpenProfile(post.AuthorName));
         AuthorName.Text = post.AuthorName;
         Handle.Text = "@" + post.AuthorHandle;
         Time.Content = Ago(post.CreatedAt);
         ToolTipService.SetToolTip(Time, post.CreatedAt.ToLocalTime().ToString("f", Texts.Culture) + " – " + Texts.OpenInBrowser);
-        SetText(Context, string.Join(" · ", new[]
-        {
-            post.RepostedBy is null ? null : Texts.RepostedBy(post.RepostedBy),
-            post.ReplyTo is null ? null : Texts.ReplyTo(post.ReplyTo),
-        }.OfType<string>()));
+        Context.Inlines.Clear();
+        if (post.RepostedBy is { } reposter) AddContext(Texts.RepostedBy(reposter.Name), reposter.Did);
+        if (post.ReplyTo is { } parent) AddContext(Texts.ReplyTo(parent.Name), parent.Did);
+        Context.Visibility = Context.Inlines.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
 
         Body.Blocks.Clear();
         Body.Visibility = post.Text.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
@@ -51,8 +49,12 @@ public sealed partial class PostView : UserControl
             if (segment.Link is not { } link) { paragraph.Inlines.Add(run); continue; }
             var hyperlink = new Hyperlink();
             hyperlink.Inlines.Add(run);
-            hyperlink.Click += async (_, _) => await App.OpenAsync(link);
-            ToolTipService.SetToolTip(hyperlink, link.ToString());
+            if (segment.MentionedDid is { } did) hyperlink.Click += (_, _) => App.ShowProfile(did);
+            else
+            {
+                hyperlink.Click += async (_, _) => await App.OpenAsync(link);
+                ToolTipService.SetToolTip(hyperlink, link.ToString());
+            }
             paragraph.Inlines.Add(hyperlink);
         }
         Body.Blocks.Add(paragraph);
@@ -67,6 +69,15 @@ public sealed partial class PostView : UserControl
         Quote.Visibility = post.Quote is null ? Visibility.Collapsed : Visibility.Visible;
         QuoteAuthor.Text = post.Quote is { } quote ? $"{quote.AuthorName} @{quote.AuthorHandle}" : "";
         SetText(QuoteText, post.Quote?.Text ?? "");
+    }
+
+    private void AddContext(string text, string did)
+    {
+        if (Context.Inlines.Count > 0) Context.Inlines.Add(new Run { Text = " · " });
+        var link = new Hyperlink { UnderlineStyle = UnderlineStyle.None, Foreground = Context.Foreground };
+        link.Inlines.Add(new Run { Text = text });
+        link.Click += (_, _) => App.ShowProfile(did);
+        Context.Inlines.Add(link);
     }
 
     private void ShowImages(Post post)
@@ -120,6 +131,12 @@ public sealed partial class PostView : UserControl
         { TotalDays: < 1 } span => Texts.Hours((int)span.TotalHours),
         _ => time.ToLocalTime().ToString("d", Texts.Culture),
     };
+
+    private void OnOpenAuthor(object sender, RoutedEventArgs e) => OpenAuthor();
+
+    private void OnOpenAuthorLink(Hyperlink sender, HyperlinkClickEventArgs e) => OpenAuthor();
+
+    private void OpenAuthor() { if (Post is Post post) App.ShowProfile(post.AuthorDid); }
 
     private async void OnOpenPost(object sender, RoutedEventArgs e) { if (Post is Post post) await App.OpenAsync(post.WebUri); }
 

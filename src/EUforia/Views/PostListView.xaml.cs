@@ -5,7 +5,7 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace EUforia.Views;
 
-/// <summary>Liste von Beiträgen mit Sprachfilter und Nachladen, für Startseite und Suche.</summary>
+/// <summary>Liste von Beiträgen mit Sprachfilter und Nachladen, für Startseite, Suche und Profile.</summary>
 public sealed partial class PostListView : UserControl
 {
     private readonly ObservableCollection<Post> posts = [];
@@ -18,8 +18,11 @@ public sealed partial class PostListView : UserControl
         PostList.ItemsSource = posts;
     }
 
+    /// <summary>Steht über den Beiträgen und rollt mit.</summary>
+    public object? Header { get => PostList.Header; set => PostList.Header = value; }
+
     /// <summary>Beginnt von vorn. Ohne <paramref name="load"/> wird die Liste nur geleert.</summary>
-    public async void Start(Func<string?, CancellationToken, Task<TimelinePage>>? load)
+    public async void Start(Func<string?, CancellationToken, Task<TimelinePage>>? load, bool filter = true)
     {
         loading.Cancel();
         loading = new();
@@ -28,7 +31,7 @@ public sealed partial class PostListView : UserControl
         Progress.IsActive = false;
         FooterText.Text = "";
         MoreButton.Visibility = Visibility.Collapsed;
-        timeline = load is null ? null : new(load, App.Store.Settings);
+        timeline = load is null ? null : new(load, filter ? App.Store.Settings : null);
         await LoadAsync();
     }
 

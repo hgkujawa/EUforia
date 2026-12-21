@@ -62,12 +62,22 @@ public sealed class Account
     public Task<TimelinePage> SearchAsync(string query, string? cursor, CancellationToken ct = default) =>
         GetPostsAsync($"app.bsky.feed.searchPosts?limit=50&q={Uri.EscapeDataString(query)}", cursor, ct);
 
-    public async Task<Profile> GetProfileAsync(CancellationToken ct = default)
+    /// <summary>Eigene Beiträge eines Kontos samt Antworten auf sich selbst und Weitergegebenem.</summary>
+    public Task<TimelinePage> GetAuthorPostsAsync(string did, string? cursor, CancellationToken ct = default) =>
+        GetPostsAsync($"app.bsky.feed.getAuthorFeed?limit=50&filter=posts_and_author_threads&actor={Uri.EscapeDataString(did)}", cursor, ct);
+
+    public async Task<Profile> GetProfileAsync(string did, CancellationToken ct = default)
+    {
+        using var json = await GetAsync($"/xrpc/app.bsky.actor.getProfile?actor={Uri.EscapeDataString(did)}", ct);
+        return FeedParser.ParseProfile(json.RootElement);
+    }
+
+    /// <summary>Das eigene Profil für die Menüspalte, wird nur einmal geladen.</summary>
+    public async Task<Profile> GetOwnProfileAsync(CancellationToken ct = default)
     {
         var did = Session?.Did ?? throw new SessionExpiredException();
         if (knownProfile is { } known && known.Did == did) return known.Profile;
-        using var json = await GetAsync($"/xrpc/app.bsky.actor.getProfile?actor={Uri.EscapeDataString(did)}", ct);
-        var profile = FeedParser.ParseProfile(json.RootElement);
+        var profile = await GetProfileAsync(did, ct);
         knownProfile = (did, profile);
         return profile;
     }

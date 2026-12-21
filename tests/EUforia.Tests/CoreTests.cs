@@ -46,6 +46,37 @@ public class FeedTests
     }
 
     [TestMethod]
+    public void ProfileIsParsed()
+    {
+        var profile = FeedParser.ParseProfile(JsonDocument.Parse("""
+            {"did":"did:plc:abc","handle":"ola.eurosky.social","displayName":" ","banner":"https://cdn.test/b","description":" Hej ","followersCount":36294927,"postsCount":3}
+            """).RootElement);
+        Assert.AreEqual(new Profile("ola.eurosky.social", "ola.eurosky.social", null)
+            { Banner = new("https://cdn.test/b"), Description = "Hej", Followers = 36294927, Posts = 3 }, profile);
+    }
+
+    [TestMethod]
+    public void MentionsAndRepostersLeadToProfiles()
+    {
+        var post = FeedParser.Parse(JsonDocument.Parse("""
+            {"feed":[{"post":{"uri":"at://did:plc:abc/app.bsky.feed.post/3k","author":{"did":"did:plc:abc","handle":"ola.eurosky.social"},
+            "record":{"text":"@jan","facets":[{"index":{"byteStart":0,"byteEnd":4},"features":[{"$type":"app.bsky.richtext.facet#mention","did":"did:plc:jan"}]}]}},
+            "reason":{"by":{"did":"did:plc:ewa","handle":"ewa.test","displayName":"Ewa"}}}]}
+            """).RootElement).Posts.Single();
+        Assert.AreEqual("did:plc:abc", post.AuthorDid);
+        Assert.AreEqual("did:plc:jan", post.Text.Single().MentionedDid);
+        Assert.AreEqual(new Person("did:plc:ewa", "Ewa"), post.RepostedBy);
+    }
+
+    [TestMethod]
+    public async Task WithoutSettingsNothingIsFiltered()
+    {
+        var timeline = new FilteredTimeline((_, _) => Task.FromResult(new TimelinePage([Parse("""{"text":"x","langs":["en"]}""")], null)), null);
+        Assert.HasCount(1, await timeline.NextAsync());
+        Assert.AreEqual(0, timeline.Hidden);
+    }
+
+    [TestMethod]
     public void BrokenPostDoesNotBreakTimeline()
     {
         var page = FeedParser.Parse(JsonDocument.Parse("""{"feed":[{"post":{}},{"post":5}],"cursor":"c"}""").RootElement);
