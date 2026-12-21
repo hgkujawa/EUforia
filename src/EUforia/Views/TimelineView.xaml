@@ -11,9 +11,20 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <Grid Padding="16,12" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,0,0,1">
-            <TextBlock Text="{x:Bind core:Texts.Home}" Style="{ThemeResource SubtitleTextBlockStyle}" VerticalAlignment="Center" />
-            <Button x:Name="RefreshButton" HorizontalAlignment="Right" Click="OnRefresh"
+        <Grid Padding="16,8,16,0" MinHeight="56" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,0,0,1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Image Source="ms-appx:///Assets/EUforia.png" Width="36" Height="36" HorizontalAlignment="Center"
+                   AutomationProperties.Name="{x:Bind core:Texts.Home}" />
+            <!-- Rollt seitlich, wenn viele Feeds angeheftet sind. -->
+            <ScrollViewer x:Name="FeedBar" Grid.Row="1" HorizontalScrollMode="Auto" HorizontalScrollBarVisibility="Hidden"
+                          VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
+                <SelectorBar x:Name="Feeds" HorizontalAlignment="Center" SelectionChanged="OnFeedSelected"
+                             AutomationProperties.Name="{x:Bind core:Texts.Feeds}" />
+            </ScrollViewer>
+            <Button x:Name="RefreshButton" HorizontalAlignment="Right" VerticalAlignment="Center" Click="OnRefresh"
                     AutomationProperties.Name="{x:Bind core:Texts.Refresh}" ToolTipService.ToolTip="{x:Bind core:Texts.RefreshHint}">
                 <Button.KeyboardAccelerators>
                     <KeyboardAccelerator Key="F5" />
@@ -21,7 +32,7 @@
                 <FontIcon Glyph="&#xE72C;" FontSize="16" />
             </Button>
         </Grid>
-        <views:PostListView x:Name="Posts" Grid.Row="1" />
+        <Grid x:Name="Lists" Grid.Row="1" />
         <StackPanel x:Name="Welcome" Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center"
                     MaxWidth="400" Padding="24" Spacing="16" Visibility="Collapsed">
             <Image Source="ms-appx:///Assets/EUforia.png" Width="128" Height="128" />

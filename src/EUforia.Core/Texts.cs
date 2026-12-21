@@ -26,6 +26,21 @@ public static class Texts
     public static string WelcomeAgain => "EUforia ma nowe funkcje i potrzebuje na nie Twojej zgody. Zaloguj się jeszcze raz.";
     public static string GoToSignIn => "Przejdź do logowania";
 
+    // Feeds
+    public static string Following => "Obserwowani";
+    public static string Feeds => "Kanały";
+    public static string PinnedFeeds => "Przypięte kanały";
+    public static string FindFeeds => "Odkryj nowe kanały";
+    public static string FindFeedsHint => "Szukaj kanałów";
+    public static string FeedsInfo => "Kanał to lista wpisów, którą według własnych reguł układa jego autor. Przypięte kanały są na stronie głównej. Twój wybór dotyczy tylko EUforii.";
+    public static string FollowingInfo => "Wpisy osób, które obserwujesz. Zawsze na pierwszym miejscu.";
+    public static string FeedBy(string handle) => $"Autor: @{handle}";
+    public static string Pin => "Przypnij";
+    public static string Unpin => "Odepnij";
+    public static string PinFeed(string name) => $"Przypnij kanał: {name}";
+    public static string UnpinFeed(string name) => $"Odepnij kanał: {name}";
+    public static string NoFeeds => "Nie znaleziono kanałów.";
+
     // Beiträge
     public static string LoadMore => "Wczytaj więcej";
     public static string NoPosts => "Nie znaleziono pasujących wpisów.";

@@ -22,6 +22,17 @@ public static class Source
         ? DemoAsync("app.bsky.feed.getFeed?feed=at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.generator/whats-hot", cursor, ct)
         : App.Account.GetTimelineAsync(cursor, ct);
 
+    public static Task<TimelinePage> FeedAsync(string uri, string? cursor, CancellationToken ct) => Demo
+        ? DemoAsync($"app.bsky.feed.getFeed?feed={Uri.EscapeDataString(uri)}", cursor, ct)
+        : App.Account.GetFeedAsync(uri, App.Store.Settings.Languages, cursor, ct);
+
+    public static async Task<IReadOnlyList<FeedInfo>> FindFeedsAsync(string query, CancellationToken ct)
+    {
+        if (!Demo) return await App.Account.FindFeedsAsync(query, ct);
+        using var json = await DemoJsonAsync($"app.bsky.unspecced.getPopularFeedGenerators?limit=30&query={Uri.EscapeDataString(query)}", ct);
+        return FeedParser.ParseFeeds(json.RootElement);
+    }
+
     public static Task<TimelinePage> SearchAsync(string query, string? cursor, CancellationToken ct) => Demo
         ? DemoAsync($"app.bsky.feed.searchPosts?q={Uri.EscapeDataString(query)}", cursor, ct)
         : App.Account.SearchAsync(query, cursor, ct);
@@ -58,6 +69,11 @@ public static class Source
     public static string? CurrentDid => App.Account.Session?.Did;
 
     public static Task<TimelinePage> TimelineAsync(string? cursor, CancellationToken ct) => App.Account.GetTimelineAsync(cursor, ct);
+
+    public static Task<TimelinePage> FeedAsync(string uri, string? cursor, CancellationToken ct) =>
+        App.Account.GetFeedAsync(uri, App.Store.Settings.Languages, cursor, ct);
+
+    public static Task<IReadOnlyList<FeedInfo>> FindFeedsAsync(string query, CancellationToken ct) => App.Account.FindFeedsAsync(query, ct);
 
     public static Task<TimelinePage> SearchAsync(string query, string? cursor, CancellationToken ct) => App.Account.SearchAsync(query, cursor, ct);
 

@@ -39,6 +39,9 @@ public sealed record Profile(string Name, string Handle, Uri? Avatar)
     public long Posts { get; init; }
 }
 
+/// <summary>Ein Feed aus der Suche. Feeds sind Beitragslisten, die andere Betreiber nach eigenen Regeln zusammenstellen.</summary>
+public sealed record FeedInfo(PinnedFeed Feed, string CreatorHandle, string Description);
+
 public sealed record TimelinePage(IReadOnlyList<Post> Posts, string? Cursor);
 
 /// <summary>Übersetzt die Antworten von app.bsky.feed.* in das schlanke Modell der App.</summary>
@@ -70,6 +73,16 @@ public static class FeedParser
             Posts = Number(profile, "postsCount"),
         };
 
+    public static IReadOnlyList<FeedInfo> ParseFeeds(JsonElement response) =>
+        [.. Items(response, "feeds")
+            .Where(f => Str(f, "uri") is not null && !IsSensitive(f) && !(Prop(f, "creator") is { } creator && IsSensitive(creator)))
+            .Select(f => new FeedInfo(
+                new(Str(f, "uri")!, Str(f, "displayName") is { } name && !string.IsNullOrWhiteSpace(name) ? name.Trim() : "?", Web(Str(f, "avatar"))),
+                Prop(f, "creator") is { } by ? Str(by, "handle") ?? "" : "",
+                (Str(f, "description") ?? "").Trim()))];
+
+    private static bool IsSensitive(JsonElement e) => Items(e, "labels").Any(l => SensitiveLabels.Contains(Str(l, "val") ?? ""));
+
     private static Post ParseItem(JsonElement item, JsonElement post)
     {
         var record = post.GetProperty("record");
@@ -90,7 +103,7 @@ public static class FeedParser
             RepostedBy = Prop(item, "reason") is { } reason && Prop(reason, "by") is { } by ? ParsePerson(by) : null,
             ReplyTo = Prop(item, "reply") is { } reply && Prop(reply, "parent") is { } parent
                 && Prop(parent, "author") is { } parentAuthor ? ParsePerson(parentAuthor) : null,
-            HasSensitiveMedia = Items(post, "labels").Any(l => SensitiveLabels.Contains(Str(l, "val") ?? "")),
+            HasSensitiveMedia = IsSensitive(post),
             WebUri = WebLink(author.GetProperty("did").GetString()!, uri),
         };
         return Prop(post, "embed") is { } embed ? WithEmbed(result, embed) : result;

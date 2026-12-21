@@ -5,10 +5,14 @@ using Microsoft.UI.Xaml.Navigation;
 
 namespace EUforia.Views;
 
+/// <summary>Startseite: "Folge ich" und die angehefteten Feeds, jeder mit eigener Liste und Leseposition.</summary>
 public sealed partial class TimelineView : Page
 {
-    private AppSettings? shownSettings;
-    private string? shownDid;
+    private const string Following = "";
+    private readonly Dictionary<string, PostListView> lists = [];
+    private IReadOnlyList<PinnedFeed>? shownFeeds;
+    private (string? Did, string Filter) shown;
+    private bool updating;
 
     public TimelineView()
     {
@@ -17,29 +21,76 @@ public sealed partial class TimelineView : Page
         App.Store.SettingsChanged += Update;
     }
 
+    private string SelectedFeed => Feeds.SelectedItem?.Tag as string ?? Following;
+
     protected override void OnNavigatedTo(NavigationEventArgs e) => Update();
 
     private void Update()
     {
+        var settings = App.Store.Settings;
         var did = Source.CurrentDid;
         Welcome.Visibility = did is null ? Visibility.Visible : Visibility.Collapsed;
-        Posts.Visibility = RefreshButton.Visibility = did is null ? Visibility.Collapsed : Visibility.Visible;
+        Lists.Visibility = FeedBar.Visibility = RefreshButton.Visibility = did is null ? Visibility.Collapsed : Visibility.Visible;
         WelcomeText.Text = App.Account.PreviousHandle is null
             ? Texts.WelcomeText
             : Texts.WelcomeAgain;
 
         // Nur neu laden, wenn sich Konto oder Filter geändert haben, sonst bleibt die Leseposition erhalten.
-        if (did != shownDid || !ReferenceEquals(shownSettings, App.Store.Settings)) Restart();
+        var next = (did, $"{string.Join(',', settings.Languages)}|{settings.ShowPostsWithoutLanguage}");
+        if (next != shown)
+        {
+            shown = next;
+            foreach (var feed in lists.Keys.ToList()) Remove(feed);
+        }
+        ShowFeeds(settings.Feeds);
+        ShowSelected();
     }
 
-    private void Restart()
+    private void ShowFeeds(IReadOnlyList<PinnedFeed> feeds)
     {
-        shownDid = Source.CurrentDid;
-        shownSettings = App.Store.Settings;
-        Posts.Start(shownDid is null ? null : Source.TimelineAsync);
+        if (shownFeeds is not null && shownFeeds.SequenceEqual(feeds)) return;
+        shownFeeds = [.. feeds];
+        var selected = SelectedFeed;
+        updating = true;
+        Feeds.Items.Clear();
+        Feeds.Items.Add(new() { Text = Texts.Following, Tag = Following });
+        foreach (var feed in feeds) Feeds.Items.Add(new() { Text = feed.Name, Tag = feed.Uri });
+        Feeds.SelectedItem = Feeds.Items.FirstOrDefault(i => (string)i.Tag == selected) ?? Feeds.Items[0];
+        updating = false;
+        foreach (var gone in lists.Keys.Where(f => f != Following && feeds.All(p => p.Uri != f)).ToList()) Remove(gone);
     }
 
-    private void OnRefresh(object sender, RoutedEventArgs e) => Restart();
+    private void ShowSelected()
+    {
+        if (shown.Did is null) return;
+        var selected = SelectedFeed;
+        if (!lists.ContainsKey(selected))
+        {
+            var list = lists[selected] = new();
+            Lists.Children.Add(list);
+            Load(selected);
+        }
+        foreach (var (feed, list) in lists) list.Visibility = feed == selected ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void Load(string feed) =>
+        lists[feed].Start(feed == Following ? Source.TimelineAsync : (cursor, ct) => Source.FeedAsync(feed, cursor, ct));
+
+    private void Remove(string feed)
+    {
+        lists.Remove(feed, out var list);
+        list!.Start(null);
+        Lists.Children.Remove(list);
+    }
+
+    private void OnFeedSelected(SelectorBar sender, SelectorBarSelectionChangedEventArgs e)
+    {
+        if (updating) return;
+        ShowSelected();
+        sender.SelectedItem?.StartBringIntoView();
+    }
+
+    private void OnRefresh(object sender, RoutedEventArgs e) { if (lists.ContainsKey(SelectedFeed)) Load(SelectedFeed); }
 
     private void OnSignIn(object sender, RoutedEventArgs e) => App.ShowSignIn();
 }

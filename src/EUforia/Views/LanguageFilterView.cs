@@ -43,7 +43,7 @@ public sealed partial class LanguageFilterView : UserControl
     private void Save(object sender, RoutedEventArgs e)
     {
         if (updating) return;
-        App.Store.SaveSettings(new()
+        App.Store.SaveSettings(App.Store.Settings with
         {
             Languages = [.. boxes.Where(b => b.IsChecked == true).Select(b => (string)b.Tag)],
             ShowPostsWithoutLanguage = unlabelled.IsOn,

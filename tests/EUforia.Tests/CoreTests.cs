@@ -46,6 +46,26 @@ public class FeedTests
     }
 
     [TestMethod]
+    public void FeedsAreParsedWithoutSensitiveOnes()
+    {
+        var feeds = FeedParser.ParseFeeds(JsonDocument.Parse("""
+            {"feeds":[{"uri":"at://a/app.bsky.feed.generator/x","displayName":"Nauka","creator":{"handle":"ola.test"},"description":"Opis\n"},
+            {"uri":"at://b/app.bsky.feed.generator/y","displayName":"Y","creator":{"handle":"b.test","labels":[{"val":"porn"}]}},{}]}
+            """).RootElement);
+        Assert.AreEqual(new FeedInfo(new("at://a/app.bsky.feed.generator/x", "Nauka", null), "ola.test", "Opis"), feeds.Single());
+    }
+
+    [TestMethod]
+    public void OldSettingsGetForYouAndPinsSurviveSaving()
+    {
+        var old = JsonSerializer.Deserialize<AppSettings>("""{"Languages":["pl"],"ShowPostsWithoutLanguage":true}""")!;
+        Assert.AreEqual(PinnedFeed.ForYou, old.Feeds.Single());
+        var none = JsonSerializer.Deserialize<AppSettings>(JsonSerializer.Serialize(old with { Feeds = [] }))!;
+        Assert.IsEmpty(none.Feeds);
+        Assert.AreEqual("pl", none.Languages.Single());
+    }
+
+    [TestMethod]
     public void ProfileIsParsed()
     {
         var profile = FeedParser.ParseProfile(JsonDocument.Parse("""

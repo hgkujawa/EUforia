@@ -59,6 +59,18 @@ public sealed class Account
     public Task<TimelinePage> GetTimelineAsync(string? cursor, CancellationToken ct = default) =>
         GetPostsAsync("app.bsky.feed.getTimeline?limit=50", cursor, ct);
 
+    /// <summary>Beiträge eines Feeds. Manche Feeds richten sich nach den übergebenen Sprachen.</summary>
+    public Task<TimelinePage> GetFeedAsync(string uri, IReadOnlyList<string> languages, string? cursor, CancellationToken ct = default) =>
+        GetPostsAsync($"app.bsky.feed.getFeed?limit=50&feed={Uri.EscapeDataString(uri)}", cursor, ct, languages);
+
+    /// <summary>Beliebte Feeds, mit Suchtext die passenden.</summary>
+    public async Task<IReadOnlyList<FeedInfo>> FindFeedsAsync(string query, CancellationToken ct = default)
+    {
+        using var json = await GetAsync("/xrpc/app.bsky.unspecced.getPopularFeedGenerators?limit=30"
+            + (query.Length == 0 ? "" : $"&query={Uri.EscapeDataString(query)}"), ct);
+        return FeedParser.ParseFeeds(json.RootElement);
+    }
+
     public Task<TimelinePage> SearchAsync(string query, string? cursor, CancellationToken ct = default) =>
         GetPostsAsync($"app.bsky.feed.searchPosts?limit=50&q={Uri.EscapeDataString(query)}", cursor, ct);
 
@@ -82,13 +94,13 @@ public sealed class Account
         return profile;
     }
 
-    private async Task<TimelinePage> GetPostsAsync(string call, string? cursor, CancellationToken ct)
+    private async Task<TimelinePage> GetPostsAsync(string call, string? cursor, CancellationToken ct, IReadOnlyList<string>? languages = null)
     {
-        using var json = await GetAsync($"/xrpc/{call}" + (cursor is null ? "" : $"&cursor={Uri.EscapeDataString(cursor)}"), ct);
+        using var json = await GetAsync($"/xrpc/{call}" + (cursor is null ? "" : $"&cursor={Uri.EscapeDataString(cursor)}"), ct, languages);
         return FeedParser.Parse(json.RootElement);
     }
 
-    private async Task<JsonDocument> GetAsync(string path, CancellationToken ct)
+    private async Task<JsonDocument> GetAsync(string path, CancellationToken ct, IReadOnlyList<string>? languages = null)
     {
         // Refresh-Tokens gelten nur einmal, deshalb darf immer nur ein Aufruf gleichzeitig laufen.
         await gate.WaitAsync(ct);
@@ -111,6 +123,7 @@ public sealed class Account
                 using var request = new HttpRequestMessage(HttpMethod.Get, uri);
                 request.Headers.TryAddWithoutValidation("Authorization", $"DPoP {session.AccessToken}");
                 request.Headers.Add("DPoP", key.CreateProof(HttpMethod.Get, uri, nonce, session.AccessToken));
+                if (languages is { Count: > 0 }) request.Headers.TryAddWithoutValidation("Accept-Language", string.Join(',', languages));
                 using var response = await http.SendAsync(request, ct);
                 if (response.Headers.TryGetValues("DPoP-Nonce", out var values)) nonce = values.First();
 

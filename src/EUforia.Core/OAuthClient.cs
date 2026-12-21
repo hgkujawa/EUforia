@@ -28,7 +28,8 @@ public interface ICallbackListener : IDisposable
 public sealed class OAuthClient(HttpClient http)
 {
     // Nur lesen: Timeline, Suche und Profil. Für neue Funktionen hier erweitern, danach ist eine neue Anmeldung nötig.
-    public const string Scope = "atproto rpc?lxm=app.bsky.feed.getTimeline&lxm=app.bsky.feed.searchPosts&lxm=app.bsky.feed.getAuthorFeed&lxm=app.bsky.actor.getProfile&aud=*";
+    // getFeedSkeleton verlangt der Server zusätzlich, weil er damit in unserem Namen den Betreiber des Feeds fragt.
+    public const string Scope = "atproto rpc?lxm=app.bsky.feed.getTimeline&lxm=app.bsky.feed.getFeed&lxm=app.bsky.feed.getFeedSkeleton&lxm=app.bsky.unspecced.getPopularFeedGenerators&lxm=app.bsky.feed.searchPosts&lxm=app.bsky.feed.getAuthorFeed&lxm=app.bsky.actor.getProfile&aud=*";
 
     // Entwicklungs-Client ohne veröffentlichte Metadaten. Vor einer Weitergabe der App durch die
     // https-Adresse einer client-metadata.json ersetzen.
