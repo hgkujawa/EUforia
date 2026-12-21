@@ -14,6 +14,7 @@ public sealed partial class SettingsView : Page
         (Texts.LanguagesTitle, "\uE774", typeof(LanguageSettingsView)),
         (Texts.Feeds, "\uE8FD", typeof(FeedSettingsView)),
         (Texts.MediaAndContent, "\uE8B9", typeof(MediaSettingsView)),
+        (Texts.Appearance, "\uE790", typeof(AppearanceView)),
         (Texts.About, "\uE946", typeof(AboutView)),
     ];
 

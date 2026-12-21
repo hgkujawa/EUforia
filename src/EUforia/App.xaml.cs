@@ -27,11 +27,23 @@ public partial class App : Application
     {
         // Auch eingebaute Texte wie "Schließen" in der Sprache der App statt der von Windows.
         Microsoft.Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride = Texts.Culture.Name;
+        // Design und Akzentfarbe gelten für die ganze App und lassen sich nur beim Start festlegen.
+#if DEBUG
+        // Für Oberflächentests: --theme light|dark und --accent #RRGGBB.
+        var args = Environment.GetCommandLineArgs();
+        string? Arg(string name) => args.Zip(args.Skip(1)).FirstOrDefault(p => p.First == name).Second;
+        if (Source.Demo && (Arg("--theme") is not null || Arg("--accent") is not null))
+            Store.SaveSettings(Store.Settings with { Theme = Arg("--theme"), Accent = Arg("--accent") });
+#endif
+        if (Store.Settings.Theme == "light") RequestedTheme = ApplicationTheme.Light;
+        if (Store.Settings.Theme == "dark") RequestedTheme = ApplicationTheme.Dark;
         InitializeComponent();
     }
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
+        // Erst hier sind die Ressourcen der App verfügbar, und noch vor dem ersten Fenster.
+        Appearance.ApplyAccent(Resources, Store.Settings.Accent);
         window = new MainWindow();
 #if DEBUG
         // Für automatische Prüfungen: hinter allen Fenstern und ohne den Tastaturfokus zu nehmen.
@@ -76,6 +88,17 @@ public partial class App : Application
         window?.ShowAction(message, action, () => { run(); return Task.CompletedTask; });
 
     public static nint WindowHandle => window is null ? 0 : WinRT.Interop.WindowNative.GetWindowHandle(window);
+
+    /// <summary>Startet EUforia neu, etwa nach einer Änderung des Designs.</summary>
+    public static void Restart()
+    {
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!)
+        {
+            Arguments = string.Join(' ', Environment.GetCommandLineArgs().Skip(1).Select(a => $"\"{a}\"")),
+            UseShellExecute = false,
+        });
+        window?.Close();
+    }
 
     public static void ShowCompose(bool pickImages = false) => window?.ShowCompose(pickImages);
 

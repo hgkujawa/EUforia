@@ -43,6 +43,12 @@ public sealed record AppSettings
     /// <summary>Lage und Größe des Fensters beim letzten Schließen, in Bildschirmpixeln.</summary>
     public WindowBounds? Window { get; init; }
 
+    /// <summary>"light" oder "dark", null wie in Windows.</summary>
+    public string? Theme { get; init; }
+
+    /// <summary>Akzentfarbe als #RRGGBB, null wie in Windows.</summary>
+    public string? Accent { get; init; }
+
     public bool CanPlay(PlayerService service) => !BlockedPlayers.Contains(service.Id);
 
     public AppSettings AllowPlayer(PlayerService service, bool allow)
