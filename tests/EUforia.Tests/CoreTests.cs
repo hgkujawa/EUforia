@@ -56,6 +56,15 @@ public class FeedTests
     }
 
     [TestMethod]
+    public void WindowBoundsSurviveSaving()
+    {
+        var old = JsonSerializer.Deserialize<AppSettings>("""{"Languages":["pl"]}""")!;
+        Assert.IsNull(old.Window);
+        var saved = JsonSerializer.Deserialize<AppSettings>(JsonSerializer.Serialize(old with { Window = new(-1900, 40, 1240, 900, true) }))!;
+        Assert.AreEqual(new WindowBounds(-1900, 40, 1240, 900, true), saved.Window);
+    }
+
+    [TestMethod]
     public void OldSettingsGetForYouAndPinsSurviveSaving()
     {
         var old = JsonSerializer.Deserialize<AppSettings>("""{"Languages":["pl"],"ShowPostsWithoutLanguage":true}""")!;

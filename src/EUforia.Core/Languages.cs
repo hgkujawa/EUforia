@@ -20,6 +20,9 @@ public sealed record PinnedFeed(string Uri, string Name, Uri? Avatar)
         new("https://cdn.bsky.app/img/avatar/plain/did:plc:3guzzweuqraryl3rdkimjamk/bafkreiff5zhxmc7fbx3a5snadgq2zrd6eoisoq4ewroh7wnjp6sd5eejsq"));
 }
 
+/// <summary>Fenster in nicht maximierter Größe, dazu ob es maximiert war.</summary>
+public sealed record WindowBounds(int X, int Y, int Width, int Height, bool Maximized);
+
 public sealed record AppSettings
 {
     public List<string> Languages { get; init; } = [.. PostLanguages.Available.Select(l => l.Code)];
@@ -33,6 +36,9 @@ public sealed record AppSettings
 
     /// <summary>Dienste, deren Medien nur im Browser geöffnet werden. Neue Dienste sind so von selbst erlaubt.</summary>
     public List<string> BlockedPlayers { get; init; } = [];
+
+    /// <summary>Lage und Größe des Fensters beim letzten Schließen, in Bildschirmpixeln.</summary>
+    public WindowBounds? Window { get; init; }
 
     public bool CanPlay(PlayerService service) => !BlockedPlayers.Contains(service.Id);
 

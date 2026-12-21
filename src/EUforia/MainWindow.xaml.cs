@@ -267,13 +267,43 @@ public sealed partial class MainWindow : Window
         var scale = GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this)) / 96.0;
         var area = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Nearest).WorkArea;
         var size = new SizeInt32(Math.Min((int)(1240 * scale), area.Width), Math.Min((int)(900 * scale), area.Height));
-        AppWindow.MoveAndResize(new(area.X + (area.Width - size.Width) / 2, area.Y + (area.Height - size.Height) / 2, size.Width, size.Height));
-        if (AppWindow.Presenter is OverlappedPresenter presenter)
+        var presenter = AppWindow.Presenter as OverlappedPresenter;
+        if (presenter is not null)
         {
             presenter.PreferredMinimumWidth = (int)(380 * scale);
             presenter.PreferredMinimumHeight = (int)(480 * scale);
         }
+
+        // Zuletzt benutzte Lage, solange sie noch auf einem angeschlossenen Bildschirm liegt.
+        var saved = Source.Demo ? null : App.Store.Settings.Window;
+        if (saved is { Width: > 0, Height: > 0 }
+            && DisplayArea.GetFromRect(new(saved.X, saved.Y, saved.Width, saved.Height), DisplayAreaFallback.None) is not null)
+        {
+            AppWindow.MoveAndResize(new(saved.X, saved.Y, saved.Width, saved.Height));
+            if (saved.Maximized) presenter?.Maximize();
+        }
+        else
+        {
+            AppWindow.MoveAndResize(new(area.X + (area.Width - size.Width) / 2, area.Y + (area.Height - size.Height) / 2, size.Width, size.Height));
+        }
+
+        normalBounds = new(AppWindow.Position.X, AppWindow.Position.Y, AppWindow.Size.Width, AppWindow.Size.Height);
+        if (Source.Demo) return;
+        AppWindow.Changed += (_, change) =>
+        {
+            if ((change.DidPositionChange || change.DidSizeChange) && presenter?.State == OverlappedPresenterState.Restored)
+                normalBounds = new(AppWindow.Position.X, AppWindow.Position.Y, AppWindow.Size.Width, AppWindow.Size.Height);
+        };
+        AppWindow.Closing += (_, _) =>
+        {
+            var bounds = new WindowBounds(normalBounds.X, normalBounds.Y, normalBounds.Width, normalBounds.Height,
+                presenter?.State == OverlappedPresenterState.Maximized);
+            if (bounds != App.Store.Settings.Window) App.Store.SaveSettings(App.Store.Settings with { Window = bounds });
+        };
     }
+
+    // Größe vor dem Maximieren, damit das Fenster danach wieder so erscheint.
+    private Windows.Graphics.RectInt32 normalBounds;
 
     [DllImport("user32.dll")]
     private static extern uint GetDpiForWindow(nint window);
