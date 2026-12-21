@@ -1,5 +1,7 @@
 using System.Net;
+using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace EUforia.Core;
 
@@ -11,7 +13,7 @@ public interface ISessionStore
 }
 
 /// <summary>Hält die Anmeldung und ruft damit den Server des Kontos auf.</summary>
-public sealed class Account
+public sealed class Account : IRecordWriter
 {
     private readonly HttpClient http;
     private readonly ISessionStore store;
@@ -76,7 +78,48 @@ public sealed class Account
 
     /// <summary>Eigene Beiträge eines Kontos samt Antworten auf sich selbst und Weitergegebenem.</summary>
     public Task<TimelinePage> GetAuthorPostsAsync(string did, string? cursor, CancellationToken ct = default) =>
-        GetPostsAsync($"app.bsky.feed.getAuthorFeed?limit=50&filter=posts_and_author_threads&actor={Uri.EscapeDataString(did)}", cursor, ct);
+        GetPostsAsync($"app.bsky.feed.getAuthorFeed?limit=50&filter=posts_and_author_threads&includePins=true&actor={Uri.EscapeDataString(did)}", cursor, ct);
+
+    public async Task<PostThread> GetThreadAsync(string uri, CancellationToken ct = default)
+    {
+        using var json = await GetAsync($"/xrpc/app.bsky.feed.getPostThread?depth=1&parentHeight=20&uri={Uri.EscapeDataString(uri)}", ct);
+        return FeedParser.ParseThread(json.RootElement);
+    }
+
+    public async Task<PostRef> CreateAsync(string collection, JsonObject record)
+    {
+        record["$type"] = collection;
+        record["createdAt"] = DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", System.Globalization.CultureInfo.InvariantCulture);
+        using var json = await PostAsync("com.atproto.repo.createRecord", new() { ["collection"] = collection, ["record"] = record.DeepClone() });
+        return new(json.RootElement.GetProperty("uri").GetString()!, json.RootElement.GetProperty("cid").GetString()!);
+    }
+
+    public async Task DeleteAsync(string uri)
+    {
+        // at://DID/Sammlung/Schlüssel
+        var parts = uri.Split('/');
+        (await PostAsync("com.atproto.repo.deleteRecord", new() { ["collection"] = parts[3], ["rkey"] = parts[4] })).Dispose();
+    }
+
+    public async Task MuteAsync(string did, bool mute) =>
+        (await SendAsync(HttpMethod.Post, mute ? "/xrpc/app.bsky.graph.muteActor" : "/xrpc/app.bsky.graph.unmuteActor",
+            new JsonObject { ["actor"] = did }.ToJsonString(), CancellationToken.None)).Dispose();
+
+    public async Task PinAsync(PostRef? post)
+    {
+        const string collection = "app.bsky.actor.profile";
+        var did = Session?.Did ?? throw new SessionExpiredException();
+        using var json = await GetAsync($"/xrpc/com.atproto.repo.getRecord?repo={Uri.EscapeDataString(did)}&collection={collection}&rkey=self", CancellationToken.None);
+        // Alle anderen Angaben bleiben unverändert, auch solche, die EUforia nicht kennt.
+        var profile = JsonNode.Parse(json.RootElement.GetProperty("value").GetRawText())!.AsObject();
+        if (post is null) profile.Remove("pinnedPost");
+        else profile["pinnedPost"] = new JsonObject { ["uri"] = post.Uri, ["cid"] = post.Cid };
+        // swapRecord: Hat eine andere App das Profil inzwischen geändert, lehnt der Server ab, statt es zu überschreiben.
+        (await PostAsync("com.atproto.repo.putRecord", new()
+        {
+            ["collection"] = collection, ["rkey"] = "self", ["record"] = profile, ["swapRecord"] = json.RootElement.GetProperty("cid").GetString(),
+        })).Dispose();
+    }
 
     public async Task<Profile> GetProfileAsync(string did, CancellationToken ct = default)
     {
@@ -100,7 +143,16 @@ public sealed class Account
         return FeedParser.Parse(json.RootElement);
     }
 
-    private async Task<JsonDocument> GetAsync(string path, CancellationToken ct, IReadOnlyList<string>? languages = null)
+    private Task<JsonDocument> GetAsync(string path, CancellationToken ct, IReadOnlyList<string>? languages = null) =>
+        SendAsync(HttpMethod.Get, path, null, ct, languages);
+
+    private Task<JsonDocument> PostAsync(string method, JsonObject body)
+    {
+        body["repo"] = Session?.Did ?? throw new SessionExpiredException();
+        return SendAsync(HttpMethod.Post, $"/xrpc/{method}", body.ToJsonString(), CancellationToken.None);
+    }
+
+    private async Task<JsonDocument> SendAsync(HttpMethod method, string path, string? content, CancellationToken ct, IReadOnlyList<string>? languages = null)
     {
         // Refresh-Tokens gelten nur einmal, deshalb darf immer nur ein Aufruf gleichzeitig laufen.
         await gate.WaitAsync(ct);
@@ -120,15 +172,16 @@ public sealed class Account
 
                 var uri = new Uri(session.Pds, path);
                 using var key = new DpopKey(session.DpopKey);
-                using var request = new HttpRequestMessage(HttpMethod.Get, uri);
+                using var request = new HttpRequestMessage(method, uri);
+                if (content is not null) request.Content = new StringContent(content, Encoding.UTF8, "application/json");
                 request.Headers.TryAddWithoutValidation("Authorization", $"DPoP {session.AccessToken}");
-                request.Headers.Add("DPoP", key.CreateProof(HttpMethod.Get, uri, nonce, session.AccessToken));
+                request.Headers.Add("DPoP", key.CreateProof(method, uri, nonce, session.AccessToken));
                 if (languages is { Count: > 0 }) request.Headers.TryAddWithoutValidation("Accept-Language", string.Join(',', languages));
                 using var response = await http.SendAsync(request, ct);
                 if (response.Headers.TryGetValues("DPoP-Nonce", out var values)) nonce = values.First();
 
                 var body = await response.Content.ReadAsStringAsync(ct);
-                if (response.IsSuccessStatusCode) return JsonDocument.Parse(body);
+                if (response.IsSuccessStatusCode) return JsonDocument.Parse(body.Length == 0 ? "{}" : body);
 
                 var error = OAuthClient.ErrorCode(body);
                 if (response.StatusCode == HttpStatusCode.Unauthorized)

@@ -58,7 +58,10 @@
 
             <Border Grid.Column="2" x:Name="CenterBorder" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
                     BorderThickness="1,0">
-                <Frame x:Name="ContentFrame" Navigated="OnNavigated" />
+                <Grid>
+                    <Frame x:Name="ContentFrame" Navigated="OnNavigated" />
+                    <InfoBar x:Name="NoticeBar" VerticalAlignment="Bottom" Margin="16" />
+                </Grid>
             </Border>
 
             <StackPanel x:Name="RightColumn" Grid.Column="3" Width="316" Padding="16,16,0,16" Spacing="16">

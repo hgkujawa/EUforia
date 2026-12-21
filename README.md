@@ -4,10 +4,11 @@ Ein schlanker Client für Eurosky/Bluesky (AT Protocol) unter Windows 11.
 
 ## Funktionen
 
-- Zweistufige Einstellungen: Konto, Sprachen, Info. Anmeldung im Browser direkt beim eigenen Anbieter (OAuth, nur Leserechte)
+- Zweistufige Einstellungen: Konto, Sprachen, Info. Anmeldung im Browser direkt beim eigenen Anbieter (OAuth, nur die nötigen Rechte)
 - Timeline lesen und Beiträge durchsuchen, mit Bildern, Links und zitierten Beiträgen
 - Startseite mit "Folge ich" und angehefteten Feeds, Auswahl der Feeds in den Einstellungen (nur auf diesem PC gespeichert)
 - Eigenes Profil und Profile anderer mit Banner, Beschreibung, Pronomen, Links und Beiträgen
+- Unterhaltungen lesen, kommentieren, liken und weitergeben, eigene Beiträge löschen und anheften, fremde ausblenden und Konten stummschalten
 - Drei Spalten, die sich bei schmalem Fenster stufenweise auf die mittlere reduzieren
 - Oberfläche auf Polnisch, alle Texte stehen in `src/EUforia.Core/Texts.cs` (Deutsch und Englisch folgen später)
 - Auswahl der Sprachen für Beiträge (nur EU-Sprachen, zunächst Deutsch und Polnisch)
@@ -20,7 +21,7 @@ Voraussetzung ist das .NET 10 SDK, `EUforia.slnx` lässt sich auch in Visual Stu
 dotnet run --project src\EUforia
 ```
 
-Mit `-- --demo` zeigt die Debug-Version einen öffentlichen Feed, ganz ohne Konto.
+Mit `-- --demo` zeigt die Debug-Version einen öffentlichen Feed, ganz ohne Konto. Aktionen wirken dort nur in der Anzeige. Mit `--background` öffnet sich das Fenster hinter allen anderen.
 
 ```powershell
 dotnet test tests\EUforia.Tests

@@ -49,6 +49,7 @@ public sealed partial class MainWindow : Window
             BottomMenu.Items.Add(MenuItem(title, glyph, withText: false));
         }
         App.Account.Changed += () => DispatcherQueue.TryEnqueue(ShowAccount);
+        App.Account.Changed += App.Actions.Clear;
         ShowAccount();
         SideMenu.SelectedIndex = 0;
     }
@@ -66,6 +67,39 @@ public sealed partial class MainWindow : Window
     {
         if (ContentFrame.Content is ProfileView shown && shown.Did == did) return;
         ContentFrame.Navigate(typeof(ProfileView), did);
+    }
+
+    public void ShowThread(string uri, bool reply)
+    {
+        if (ContentFrame.Content is ThreadView shown && shown.Uri == uri)
+        {
+            if (reply) shown.FocusReply();
+            return;
+        }
+        ContentFrame.Navigate(typeof(ThreadView), new ThreadRequest(uri, reply));
+    }
+
+    public void ShowError(string message)
+    {
+        NoticeBar.Severity = InfoBarSeverity.Error;
+        NoticeBar.Message = message;
+        NoticeBar.ActionButton = null;
+        NoticeBar.IsOpen = true;
+    }
+
+    public void ShowUndo(string message, Func<Task> undo)
+    {
+        var button = new Button { Content = Texts.Undo };
+        button.Click += async (_, _) =>
+        {
+            NoticeBar.IsOpen = false;
+            try { await undo(); }
+            catch (Exception e) { App.ShowError(e); }
+        };
+        NoticeBar.Severity = InfoBarSeverity.Informational;
+        NoticeBar.Message = message;
+        NoticeBar.ActionButton = button;
+        NoticeBar.IsOpen = true;
     }
 
     public bool CanGoBack => ContentFrame.CanGoBack;
@@ -127,6 +161,7 @@ public sealed partial class MainWindow : Window
 
     private void OnNavigated(object sender, NavigationEventArgs e)
     {
+        NoticeBar.IsOpen = false;
         if (e.NavigationMode == NavigationMode.Back && menuHistory.TryPop(out var previous))
         {
             shownMenu = previous;

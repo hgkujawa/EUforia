@@ -163,6 +163,114 @@ public class FeedTests
 }
 
 [TestClass]
+public class ActionTests
+{
+    private static readonly Post Post = FeedParser.ParsePost(JsonDocument.Parse("""
+        {"uri":"at://did:plc:abc/app.bsky.feed.post/3k","cid":"c1","author":{"did":"did:plc:abc","handle":"ola.test"},"likeCount":4,
+        "viewer":{"repost":"at://did:plc:me/app.bsky.feed.repost/r"},"repostCount":2,
+        "record":{"text":"Hej","reply":{"root":{"uri":"at://root","cid":"c0"},"parent":{"uri":"at://p","cid":"cp"}}}}
+        """).RootElement);
+
+    [TestMethod]
+    public async Task LikeAndUnlike()
+    {
+        var writer = new FakeWriter();
+        var actions = new PostActions(writer);
+        var state = actions.StateOf(Post);
+        await actions.ToggleLikeAsync(Post);
+        Assert.AreEqual((5L, "at://did:plc:me/app.bsky.feed.like/1"), (state.Likes, state.LikeUri));
+        Assert.AreEqual("""{"subject":{"uri":"at://did:plc:abc/app.bsky.feed.post/3k","cid":"c1"}}""", writer.Record);
+        actions.Refresh(Post); // Server kennt das Like noch nicht
+        Assert.AreEqual(5, state.Likes);
+        await actions.ToggleLikeAsync(Post);
+        Assert.AreEqual((4L, (string?)null), (state.Likes, state.LikeUri));
+        await actions.ToggleRepostAsync(Post);
+        Assert.AreEqual("at://did:plc:me/app.bsky.feed.repost/r", writer.Deleted);
+        Assert.AreEqual(1, state.Reposts);
+    }
+
+    [TestMethod]
+    public async Task FailedLikeIsReverted()
+    {
+        var actions = new PostActions(new FakeWriter { Fail = true });
+        await Assert.ThrowsExactlyAsync<HttpRequestException>(() => actions.ToggleLikeAsync(Post));
+        Assert.AreEqual((4L, (string?)null), (actions.StateOf(Post).Likes, actions.StateOf(Post).LikeUri));
+    }
+
+    [TestMethod]
+    public async Task ReplyRefersToRootAndParent()
+    {
+        var writer = new FakeWriter();
+        var reply = await new PostActions(writer).ReplyAsync(Post, " Zażółć #Łódź, https://euforia.eu/a. ", "pl", new("Ja", "ja.test", null), "did:plc:me");
+        var record = JsonDocument.Parse(writer.Record!).RootElement;
+        Assert.AreEqual("at://root", record.GetProperty("reply").GetProperty("root").GetProperty("uri").GetString());
+        Assert.AreEqual(Post.AtUri, record.GetProperty("reply").GetProperty("parent").GetProperty("uri").GetString());
+        Assert.AreEqual("Zażółć |#Łódź|, |https://euforia.eu/a|.", string.Join('|', reply.Text.Select(t => t.Text)));
+        Assert.AreEqual("did:plc:me", reply.AuthorDid);
+        Assert.AreEqual("pl", reply.Languages.Single());
+    }
+
+    [TestMethod]
+    public void ThreadIsParsed()
+    {
+        const string post = """{"uri":"at://did:plc:abc/app.bsky.feed.post/X","cid":"c","author":{"did":"did:plc:abc","handle":"ola.test"},"record":{"text":"X"}}""";
+        var thread = FeedParser.ParseThread(JsonDocument.Parse($$"""
+            {"thread":{"post":{{post.Replace("X", "3")}},"parent":{"post":{{post.Replace("X", "2")}},"parent":{"post":{{post.Replace("X", "1")}} } },
+            "replies":[{"post":{{post.Replace("X", "4")}}},{"notFound":true,"uri":"at://x"}]} }
+            """).RootElement);
+        Assert.AreEqual("1,2", string.Join(',', thread.Parents.Select(p => p.Text[0].Text)));
+        Assert.AreEqual("3", thread.Post.Text[0].Text);
+        Assert.AreEqual("4", thread.Replies.Single().Text[0].Text);
+        Assert.ThrowsExactly<EUforiaException>(() => FeedParser.ParseThread(JsonDocument.Parse("""{"thread":{"notFound":true}}""").RootElement));
+    }
+
+    [TestMethod]
+    public async Task MuteHidesLoadedPostsOfAccount()
+    {
+        var actions = new PostActions(new FakeWriter());
+        var other = Post with { AtUri = "at://did:plc:xyz/app.bsky.feed.post/1", AuthorDid = "did:plc:xyz" };
+        var (state, otherState) = (actions.StateOf(Post), actions.StateOf(other));
+        await actions.MuteAsync(Post, true);
+        Assert.IsTrue(state.IsHidden && actions.IsMuted(Post) && !otherState.IsHidden && !actions.IsMuted(other));
+        await actions.MuteAsync(Post, false);
+        Assert.IsFalse(state.IsHidden || actions.IsMuted(Post));
+    }
+
+    [TestMethod]
+    public async Task HiddenPostsStayHidden()
+    {
+        var settings = new AppSettings { ShowPostsWithoutLanguage = true }.Hide(Post.AtUri, true);
+        var timeline = new FilteredTimeline((_, _) => Task.FromResult(new TimelinePage([Post], null)), settings);
+        Assert.IsEmpty(await timeline.NextAsync());
+        Assert.AreEqual(0, timeline.Hidden);
+        Assert.IsEmpty(settings.Hide(Post.AtUri, false).HiddenPosts);
+    }
+
+    [TestMethod]
+    public async Task PinnedPostIgnoresLanguageFilter()
+    {
+        var timeline = new FilteredTimeline((_, _) => Task.FromResult(new TimelinePage([Post with { IsPinned = true, Languages = ["en"] }], null)), new AppSettings());
+        Assert.HasCount(1, await timeline.NextAsync());
+    }
+
+    private sealed class FakeWriter : IRecordWriter
+    {
+        public bool Fail { get; init; }
+        public string? Record { get; private set; }
+        public string? Deleted { get; private set; }
+        public Task<PostRef> CreateAsync(string collection, System.Text.Json.Nodes.JsonObject record)
+        {
+            if (Fail) throw new HttpRequestException();
+            Record = record.ToJsonString();
+            return Task.FromResult(new PostRef($"at://did:plc:me/{collection}/1", "c2"));
+        }
+        public Task DeleteAsync(string uri) { Deleted = uri; return Task.CompletedTask; }
+        public Task PinAsync(PostRef? post) => Task.CompletedTask;
+        public Task MuteAsync(string did, bool mute) => Task.CompletedTask;
+    }
+}
+
+[TestClass]
 public class SignInTests
 {
     private const string Did = "did:plc:abcdefghijklmnopqrstuvwx";
@@ -188,6 +296,25 @@ public class SignInTests
         await account.SignOutAsync();
         Assert.IsNull(store.Session);
         Assert.IsTrue(server.Revoked);
+    }
+
+    [TestMethod]
+    public async Task PinKeepsRestOfProfile()
+    {
+        var server = new FakeServer();
+        var account = new Account(new HttpClient(server), new MemoryStore());
+        var listener = new FakeListener();
+        await account.SignInAsync("ola.eurosky.social", listener, uri => listener.Approve(server, uri));
+
+        await account.PinAsync(new("at://p", "cp"));
+        var body = JsonDocument.Parse(server.Written!).RootElement;
+        Assert.AreEqual("c-old", body.GetProperty("swapRecord").GetString());
+        Assert.AreEqual(Did, body.GetProperty("repo").GetString());
+        Assert.AreEqual("""{"displayName":"Ola","avatar":{"$type":"blob","ref":{"$link":"b"}},"neu":[1],"pinnedPost":{"uri":"at://p","cid":"cp"}}""",
+            body.GetProperty("record").GetRawText());
+
+        await account.DeleteAsync($"at://{Did}/app.bsky.feed.like/3abc");
+        Assert.AreEqual($$"""{"collection":"app.bsky.feed.like","rkey":"3abc","repo":"{{Did}}"}""", server.Written);
     }
 
     [TestMethod]
@@ -292,12 +419,14 @@ public class SignInTests
         public string TokenSubject { get; init; } = Did;
         public bool RejectRefresh { get; set; }
         public bool Revoked { get; private set; }
+        public string? Written { get; private set; }
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             Requests++;
             var uri = request.RequestUri!;
-            var form = request.Content is null ? [] : HttpUtility.ParseQueryString(await request.Content.ReadAsStringAsync(ct));
+            var isJson = request.Content?.Headers.ContentType?.MediaType == "application/json";
+            var form = request.Content is null || isJson ? [] : HttpUtility.ParseQueryString(await request.Content.ReadAsStringAsync(ct));
             if (request.Headers.TryGetValues("DPoP", out var proofs))
             {
                 var payload = JsonDocument.Parse(Base64Url.DecodeFromChars(proofs.Single().Split('.')[1])).RootElement;
@@ -335,6 +464,11 @@ public class SignInTests
                 case "/oauth/token":
                     return RejectRefresh || form["refresh_token"] != "refresh-1"
                         ? Reply(HttpStatusCode.BadRequest, """{"error":"invalid_grant"}""") : Token(2);
+                case "/xrpc/com.atproto.repo.getRecord":
+                    return Reply(HttpStatusCode.OK, """{"uri":"at://x","cid":"c-old","value":{"displayName":"Ola","avatar":{"$type":"blob","ref":{"$link":"b"}},"neu":[1]}}""");
+                case "/xrpc/com.atproto.repo.putRecord" or "/xrpc/com.atproto.repo.deleteRecord":
+                    Written = await request.Content!.ReadAsStringAsync(ct);
+                    return Reply(HttpStatusCode.OK, "{}");
                 case "/xrpc/app.bsky.feed.getTimeline":
                     return request.Headers.GetValues("Authorization").Single() == $"DPoP {AcceptedToken}"
                         ? Reply(HttpStatusCode.OK, $$$"""

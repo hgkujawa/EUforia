@@ -11,7 +11,7 @@ public static class Source
 
     public static Session DemoSession => new()
     {
-        Did = "did:plc:demo", Handle = "demo.eurosky.social", Scope = OAuthClient.Scope, Pds = new("https://eurosky.invalid"),
+        Did = "did:plc:ooensn4mr5mhznzypvxelfa3", Handle = "demo.eurosky.social", Scope = OAuthClient.Scope, Pds = new("https://eurosky.invalid"),
         TokenEndpoint = new("https://eurosky.invalid"), DpopKey = new DpopKey().Export(), AccessToken = "", RefreshToken = "",
         ExpiresAt = DateTimeOffset.MaxValue,
     };
@@ -38,17 +38,36 @@ public static class Source
         : App.Account.SearchAsync(query, cursor, ct);
 
     public static Task<TimelinePage> AuthorPostsAsync(string did, string? cursor, CancellationToken ct) => Demo
-        ? DemoAsync($"app.bsky.feed.getAuthorFeed?filter=posts_and_author_threads&actor={DemoActor(did)}", cursor, ct)
+        ? DemoAsync($"app.bsky.feed.getAuthorFeed?filter=posts_and_author_threads&includePins=true&actor={did}", cursor, ct)
         : App.Account.GetAuthorPostsAsync(did, cursor, ct);
 
     public static async Task<Profile> ProfileAsync(string did, CancellationToken ct)
     {
         if (!Demo) return await App.Account.GetProfileAsync(did, ct);
-        using var json = await DemoJsonAsync($"app.bsky.actor.getProfile?actor={DemoActor(did)}", ct);
+        using var json = await DemoJsonAsync($"app.bsky.actor.getProfile?actor={did}", ct);
         return FeedParser.ParseProfile(json.RootElement);
     }
 
-    private static string DemoActor(string did) => did == DemoSession.Did ? "eurosky.social" : did;
+    public static Task<Profile> OwnProfileAsync() => Demo ? ProfileAsync(DemoSession.Did, default) : App.Account.GetOwnProfileAsync();
+
+    public static async Task<PostThread> ThreadAsync(string uri, CancellationToken ct)
+    {
+        if (!Demo) return await App.Account.GetThreadAsync(uri, ct);
+        using var json = await DemoJsonAsync($"app.bsky.feed.getPostThread?depth=1&parentHeight=20&uri={Uri.EscapeDataString(uri)}", ct);
+        return FeedParser.ParseThread(json.RootElement);
+    }
+
+    public static IRecordWriter Writer => Demo ? new DemoWriter() : App.Account;
+
+    // Im Demo-Modus wird nichts veröffentlicht.
+    private sealed class DemoWriter : IRecordWriter
+    {
+        public Task<PostRef> CreateAsync(string collection, System.Text.Json.Nodes.JsonObject record) =>
+            Task.FromResult(new PostRef($"at://{DemoSession.Did}/{collection}/{Guid.NewGuid():N}", "demo"));
+        public Task DeleteAsync(string uri) => Task.CompletedTask;
+        public Task PinAsync(PostRef? post) => Task.CompletedTask;
+        public Task MuteAsync(string did, bool mute) => Task.CompletedTask;
+    }
 
     private static async Task<TimelinePage> DemoAsync(string call, string? cursor, CancellationToken ct)
     {
@@ -80,5 +99,11 @@ public static class Source
     public static Task<TimelinePage> AuthorPostsAsync(string did, string? cursor, CancellationToken ct) => App.Account.GetAuthorPostsAsync(did, cursor, ct);
 
     public static Task<Profile> ProfileAsync(string did, CancellationToken ct) => App.Account.GetProfileAsync(did, ct);
+
+    public static Task<Profile> OwnProfileAsync() => App.Account.GetOwnProfileAsync();
+
+    public static Task<PostThread> ThreadAsync(string uri, CancellationToken ct) => App.Account.GetThreadAsync(uri, ct);
+
+    public static IRecordWriter Writer => App.Account;
 #endif
 }

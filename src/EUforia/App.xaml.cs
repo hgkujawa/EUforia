@@ -21,6 +21,8 @@ public partial class App : Application
         DefaultRequestHeaders = { { "User-Agent", "EUforia/0.1" } },
     }, Store);
 
+    public static PostActions Actions { get; } = new(Source.Writer);
+
     public App()
     {
         // Auch eingebaute Texte wie "Schließen" in der Sprache der App statt der von Windows.
@@ -50,6 +52,14 @@ public partial class App : Application
     public static void ShowSignIn() => window?.ShowSignIn();
 
     public static void ShowProfile(string did) => window?.ShowProfile(did);
+
+    /// <summary>Öffnet die Unterhaltung zu einem Beitrag, auf Wunsch gleich im Eingabefeld.</summary>
+    public static void ShowThread(string uri, bool reply = false) => window?.ShowThread(uri, reply);
+
+    public static void ShowError(Exception e) => window?.ShowError(Describe(e));
+
+    /// <summary>Hinweis mit der Möglichkeit, das Geschehene zurückzunehmen.</summary>
+    public static void ShowUndo(string message, Func<Task> undo) => window?.ShowUndo(message, undo);
 
     public static bool CanGoBack => window?.CanGoBack == true;
 

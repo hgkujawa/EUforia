@@ -57,6 +57,44 @@ public static class Texts
     public static string Minutes(int count) => $"{count} min";
     public static string Hours(int count) => $"{count} godz.";
 
+    // Aktionen
+    public static string Post => "Wpis";
+    public static string OpenPost => "otwórz wpis";
+    public static string PostNotFound => "Ten wpis nie jest dostępny.";
+    public static string PinnedPost => "Przypięty wpis";
+    public static string Comment(long count) => $"Komentarze: {count}";
+    public static string Like(long count) => $"Polub (polubienia: {count})";
+    public static string Unlike(long count) => $"Cofnij polubienie (polubienia: {count})";
+    public static string Repost(long count) => $"Podaj dalej (podane dalej: {count})";
+    public static string UndoRepost(long count) => $"Cofnij podanie dalej (podane dalej: {count})";
+    public static string Count(long count) => count switch
+    {
+        0 => "",
+        < 10_000 => count.ToString("N0", Culture),
+        < 1_000_000 => (count / 1000).ToString("N0", Culture) + " tys.",
+        _ => (count / 1_000_000.0).ToString("0.#", Culture) + " mln",
+    };
+    public static string More => "Więcej";
+    public static string CopyText => "Kopiuj tekst";
+    public static string CopyLink => "Kopiuj link";
+    public static string OpenInBrowserMenu => "Otwórz w przeglądarce";
+    public static string HidePost => "Ukryj ten wpis";
+    public static string PostHidden => "Wpis został ukryty.";
+    public static string MuteAccount => "Wycisz konto";
+    public static string UnmuteAccount => "Wyłącz wyciszenie konta";
+    public static string AccountMuted(string name) => $"Wyciszono konto: {name}.";
+    public static string Undo => "Cofnij";
+    public static string PinToProfile => "Przypnij do profilu";
+    public static string UnpinFromProfile => "Odepnij od profilu";
+    public static string DeletePost => "Usuń wpis";
+    public static string DeleteQuestion => "Czy na pewno usunąć ten wpis? Tego nie można cofnąć.";
+    public static string Delete => "Usuń";
+    public static string WriteReply => "Napisz komentarz";
+    public static string SendReply => "Odpowiedz";
+    public static string ReplyLanguage => "Język komentarza";
+    public static string RepliesDisabled => "Autor ograniczył możliwość komentowania.";
+    public static string NoReplies => "Nie ma jeszcze komentarzy.";
+
     // Profil
     public static string OpenProfile(string name) => $"Otwórz profil: {name}";
     public static string ProfileCounts(long followers, long follows, long posts) =>
@@ -72,7 +110,7 @@ public static class Texts
     public static string Account => "Konto";
     public static string Handle => "Nazwa użytkownika";
     public static string HandleExample => "nazwa.eurosky.social lub nazwa.bsky.social";
-    public static string SignInInfo => "Logujesz się w przeglądarce bezpośrednio u swojego dostawcy. EUforia nie widzi Twojego hasła i może tylko czytać.";
+    public static string SignInInfo => "Logujesz się w przeglądarce bezpośrednio u swojego dostawcy. EUforia nie widzi Twojego hasła. Może czytać wpisy oraz, gdy tego chcesz, polubić je, podawać dalej, komentować, wyciszać konta oraz usuwać Twoje wpisy i przypinać je do profilu.";
     public static string LanguagesTitle => "Języki";
     public static string About => "O aplikacji";
     public static string AboutText => "Lekki klient Eurosky i Bluesky";

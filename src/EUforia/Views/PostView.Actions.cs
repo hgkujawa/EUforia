@@ -1,0 +1,129 @@
+using EUforia.Core;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+using Windows.ApplicationModel.DataTransfer;
+
+namespace EUforia.Views;
+
+/// <summary>Die Zeile unter dem Beitrag: Kommentare, Weitergeben, Like und Menü.</summary>
+public sealed partial class PostView
+{
+    private PostState? state;
+
+    // Nur solange die Ansicht im Fenster ist, sonst hielte der gemeinsame Stand sie im Speicher.
+    private void Watch(PostState? next)
+    {
+        if (state is not null) state.Changed -= ShowState;
+        state = next;
+        if (state is null) return;
+        state.Changed += ShowState;
+        ShowState();
+    }
+
+    private void ShowState()
+    {
+        if (state is null) return;
+        Visibility = state.IsDeleted || state.IsHidden ? Visibility.Collapsed : Visibility.Visible;
+        var liked = state.LikeUri is not null;
+        var reposted = state.RepostUri is not null;
+        ShowButton(CommentButton, CommentCount, state.Replies, Texts.Comment(state.Replies));
+        ShowButton(RepostButton, RepostCount, state.Reposts, reposted ? Texts.UndoRepost(state.Reposts) : Texts.Repost(state.Reposts));
+        ShowButton(LikeButton, LikeCount, state.Likes, liked ? Texts.Unlike(state.Likes) : Texts.Like(state.Likes));
+        LikeIcon.Glyph = liked ? "\uEB52" : "\uEB51";
+        Highlight(LikeButton, liked, "SystemFillColorCriticalBrush");
+        Highlight(RepostButton, reposted, "SystemFillColorSuccessBrush");
+    }
+
+    private static void ShowButton(Button button, TextBlock text, long count, string name)
+    {
+        text.Text = Texts.Count(count);
+        AutomationProperties.SetName(button, name);
+        ToolTipService.SetToolTip(button, name);
+    }
+
+    private static void Highlight(Button button, bool on, string brush) =>
+        button.Foreground = (Brush)Application.Current.Resources[on ? brush : "TextFillColorSecondaryBrush"];
+
+    private void OnComment(object sender, RoutedEventArgs e) { if (Post is Post post) App.ShowThread(post.AtUri, reply: true); }
+
+    private void OnRepost(object sender, RoutedEventArgs e) => Run(App.Actions.ToggleRepostAsync);
+
+    private void OnLike(object sender, RoutedEventArgs e) => Run(App.Actions.ToggleLikeAsync);
+
+    private async void Run(Func<Post, Task> action)
+    {
+        if (Post is not Post post) return;
+        try { await action(post); }
+        catch (Exception e) { App.ShowError(e); }
+    }
+
+    private void OnMenu(object sender, RoutedEventArgs e)
+    {
+        if (Post is not Post post) return;
+        var menu = new MenuFlyout();
+        if (post.Text.Count > 0) Add(Texts.CopyText, "\uE8C8", () => Copy(string.Concat(post.Text.Select(t => t.Text))));
+        Add(Texts.CopyLink, "\uE71B", () => Copy(post.WebUri.ToString()));
+        Add(Texts.OpenInBrowserMenu, "\uE8A7", async () => await App.OpenAsync(post.WebUri));
+        if (post.AuthorDid == Source.CurrentDid)
+        {
+            menu.Items.Add(new MenuFlyoutSeparator());
+            var pinned = App.Actions.StateOf(post).IsPinned;
+            Add(pinned ? Texts.UnpinFromProfile : Texts.PinToProfile, pinned ? "\uE77A" : "\uE718", () => Run(App.Actions.TogglePinAsync));
+            Add(Texts.DeletePost, "\uE74D", () => ConfirmDelete(post));
+        }
+        else
+        {
+            menu.Items.Add(new MenuFlyoutSeparator());
+            Add(Texts.HidePost, "\uED1A", () => Hide(post));
+            var muted = App.Actions.IsMuted(post);
+            Add(muted ? Texts.UnmuteAccount : Texts.MuteAccount, muted ? "\uE767" : "\uE74F", () => Run(p => Mute(p, !muted)));
+        }
+        menu.ShowAt(MenuButton, new Microsoft.UI.Xaml.Controls.Primitives.FlyoutShowOptions { Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.BottomEdgeAlignedRight });
+
+        void Add(string text, string glyph, Action action)
+        {
+            var item = new MenuFlyoutItem { Text = text, Icon = new FontIcon { Glyph = glyph } };
+            item.Click += (_, _) => action();
+            menu.Items.Add(item);
+        }
+    }
+
+    private static void Hide(Post post)
+    {
+        Set(true);
+        App.ShowUndo(Texts.PostHidden, () => { Set(false); return Task.CompletedTask; });
+
+        void Set(bool hide)
+        {
+            App.Store.SaveSettings(App.Store.Settings.Hide(post.AtUri, hide));
+            App.Actions.Hide(post, hide);
+        }
+    }
+
+    private static async Task Mute(Post post, bool mute)
+    {
+        await App.Actions.MuteAsync(post, mute);
+        if (mute) App.ShowUndo(Texts.AccountMuted(post.AuthorName), () => App.Actions.MuteAsync(post, false));
+    }
+
+    private async void ConfirmDelete(Post post)
+    {
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot, RequestedTheme = ActualTheme, Title = Texts.DeletePost, Content = Texts.DeleteQuestion,
+            PrimaryButtonText = Texts.Delete, CloseButtonText = Texts.Cancel, DefaultButton = ContentDialogButton.Close,
+        };
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+        try { await App.Actions.DeleteAsync(post); }
+        catch (Exception e) { App.ShowError(e); }
+    }
+
+    private static void Copy(string text)
+    {
+        var data = new DataPackage();
+        data.SetText(text);
+        Clipboard.SetContent(data);
+    }
+}

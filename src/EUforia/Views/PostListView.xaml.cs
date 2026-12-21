@@ -47,7 +47,11 @@ public sealed partial class PostListView : UserControl
         {
             var next = await current.NextAsync(ct);
             if (ct.IsCancellationRequested) return;
-            foreach (var post in next) posts.Add(post);
+            foreach (var post in next)
+            {
+                App.Actions.Refresh(post);
+                posts.Add(post);
+            }
             FooterText.Text = ((current.AtEnd ? posts.Count == 0 ? Texts.NoPosts : Texts.EndOfList
                     : posts.Count == 0 ? Texts.NoPostsYet : "")
                 + (current.Hidden > 0 ? " " + Texts.HiddenByFilter(current.Hidden) : "")).Trim();

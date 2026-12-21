@@ -1,0 +1,179 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace EUforia.Core;
+
+/// <summary>Schreibt Einträge in das eigene Konto.</summary>
+public interface IRecordWriter
+{
+    Task<PostRef> CreateAsync(string collection, JsonObject record);
+    Task DeleteAsync(string uri);
+    /// <summary>Heftet einen Beitrag ans eigene Profil an, null löst ihn.</summary>
+    Task PinAsync(PostRef? post);
+    Task MuteAsync(string did, bool mute);
+}
+
+/// <summary>Was sich an einem Beitrag durch eigene Aktionen ändert. Alle Ansichten desselben Beitrags teilen sich ein Objekt.</summary>
+public sealed class PostState
+{
+    public string? LikeUri { get; internal set; }
+    public string? RepostUri { get; internal set; }
+    public long Likes { get; internal set; }
+    public long Reposts { get; internal set; }
+    public long Replies { get; internal set; }
+    public bool IsPinned { get; internal set; }
+    public bool IsDeleted { get; internal set; }
+    /// <summary>In den schon geladenen Listen ausgeblendet.</summary>
+    public bool IsHidden { get; internal set; }
+    internal bool Busy { get; set; }
+    internal DateTimeOffset ChangedAt { get; set; }
+
+    public event Action? Changed;
+
+    internal void Notify() => Changed?.Invoke();
+}
+
+/// <summary>Likes, Reposts, Antworten und die Aktionen für eigene Beiträge.</summary>
+public sealed class PostActions(IRecordWriter writer)
+{
+    public const int MaxLength = 300;
+    // So lange kann der Server nach einer Aktion noch den alten Stand liefern.
+    private static readonly TimeSpan ServerDelay = TimeSpan.FromSeconds(30);
+    private readonly Dictionary<string, PostState> states = [];
+    private readonly Dictionary<string, bool> muted = [];
+
+    public PostState StateOf(Post post)
+    {
+        if (!states.ContainsKey(post.AtUri)) Refresh(post);
+        return states[post.AtUri];
+    }
+
+    /// <summary>Übernimmt den Stand eines frisch geladenen Beitrags.</summary>
+    public void Refresh(Post post)
+    {
+        if (!states.TryGetValue(post.AtUri, out var state)) state = states[post.AtUri] = new();
+        else if (state.Busy || state.ChangedAt + ServerDelay > DateTimeOffset.UtcNow) return;
+        (state.LikeUri, state.RepostUri) = (post.LikeUri, post.RepostUri);
+        (state.Likes, state.Reposts, state.Replies) = (post.Likes, post.Reposts, post.Replies);
+        if (post.IsPinned) state.IsPinned = true;
+        state.IsHidden = false;
+        state.Notify();
+    }
+
+    public void Clear()
+    {
+        states.Clear();
+        muted.Clear();
+    }
+
+    public Task ToggleLikeAsync(Post post) => ToggleAsync(post, "app.bsky.feed.like", s => s.LikeUri,
+        (s, uri, change) => { s.LikeUri = uri; s.Likes += change; });
+
+    public Task ToggleRepostAsync(Post post) => ToggleAsync(post, "app.bsky.feed.repost", s => s.RepostUri,
+        (s, uri, change) => { s.RepostUri = uri; s.Reposts += change; });
+
+    // Die Anzeige wechselt sofort und kehrt bei einem Fehler zurück.
+    private async Task ToggleAsync(Post post, string collection, Func<PostState, string?> get, Action<PostState, string?, int> set)
+    {
+        var state = StateOf(post);
+        if (state.Busy) return;
+        state.Busy = true;
+        var old = get(state);
+        set(state, old is null ? "" : null, old is null ? 1 : -1);
+        state.Notify();
+        try
+        {
+            if (old is null) set(state, (await writer.CreateAsync(collection, new() { ["subject"] = Json(post.Ref) })).Uri, 0);
+            else await writer.DeleteAsync(old);
+        }
+        catch
+        {
+            set(state, old, old is null ? -1 : 1);
+            throw;
+        }
+        finally { Done(state); }
+    }
+
+    /// <summary>Veröffentlicht eine Antwort und liefert sie so, wie sie der Server später zurückgibt.</summary>
+    public async Task<Post> ReplyAsync(Post parent, string text, string language, Profile author, string authorDid)
+    {
+        text = text.Trim();
+        var record = new JsonObject
+        {
+            ["text"] = text,
+            ["langs"] = new JsonArray(language),
+            ["reply"] = new JsonObject { ["root"] = Json(parent.Root ?? parent.Ref), ["parent"] = Json(parent.Ref) },
+        };
+        if (Facets.Detect(text) is { Count: > 0 } facets) record["facets"] = facets;
+        var created = await writer.CreateAsync("app.bsky.feed.post", record);
+
+        var state = StateOf(parent);
+        state.Replies++;
+        Done(state);
+        return FeedParser.ParsePost(JsonSerializer.SerializeToElement(new JsonObject
+        {
+            ["uri"] = created.Uri,
+            ["cid"] = created.Cid,
+            ["author"] = new JsonObject
+            {
+                ["did"] = authorDid, ["handle"] = author.Handle, ["displayName"] = author.Name, ["avatar"] = author.Avatar?.ToString(),
+            },
+            ["record"] = record.DeepClone(),
+        }));
+    }
+
+    public async Task DeleteAsync(Post post)
+    {
+        await writer.DeleteAsync(post.AtUri);
+        var state = StateOf(post);
+        state.IsDeleted = true;
+        Done(state);
+    }
+
+    public async Task TogglePinAsync(Post post)
+    {
+        var state = StateOf(post);
+        if (state.Busy) return;
+        state.Busy = true;
+        try
+        {
+            var pin = !state.IsPinned;
+            await writer.PinAsync(pin ? post.Ref : null);
+            // Es gibt immer nur einen angehefteten Beitrag im eigenen Profil.
+            foreach (var (uri, other) in states) if (uri.StartsWith($"at://{post.AuthorDid}/", StringComparison.Ordinal)) other.IsPinned = false;
+            state.IsPinned = pin;
+        }
+        finally { Done(state); }
+    }
+
+    public void Hide(Post post, bool hide)
+    {
+        var state = StateOf(post);
+        state.IsHidden = hide;
+        state.Notify();
+    }
+
+    /// <summary>Stummgeschaltete Konten lässt der Server aus den Listen weg, die geladenen Beiträge blendet die App selbst aus.</summary>
+    public async Task MuteAsync(Post post, bool mute)
+    {
+        await writer.MuteAsync(post.AuthorDid, mute);
+        muted[post.AuthorDid] = mute;
+        foreach (var (uri, state) in states)
+        {
+            if (!uri.StartsWith($"at://{post.AuthorDid}/", StringComparison.Ordinal)) continue;
+            state.IsHidden = mute;
+            state.Notify();
+        }
+    }
+
+    public bool IsMuted(Post post) => muted.GetValueOrDefault(post.AuthorDid, post.AuthorIsMuted);
+
+    private static void Done(PostState state)
+    {
+        state.Busy = false;
+        state.ChangedAt = DateTimeOffset.UtcNow;
+        state.Notify();
+    }
+
+    private static JsonObject Json(PostRef post) => new() { ["uri"] = post.Uri, ["cid"] = post.Cid };
+}

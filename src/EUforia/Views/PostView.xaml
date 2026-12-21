@@ -2,7 +2,8 @@
 <UserControl
     x:Class="EUforia.Views.PostView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:core="using:EUforia.Core">
     <Border Padding="16,12" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,0,0,1">
         <Grid ColumnSpacing="12">
             <Grid.ColumnDefinitions>
@@ -47,6 +48,46 @@
                         <TextBlock x:Name="QuoteText" TextWrapping="Wrap" MaxLines="8" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                 </Button>
+                <Grid Margin="-8,0,0,-4">
+                    <Grid.Resources>
+                        <Style x:Key="ActionButton" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+                            <Setter Property="Background" Value="Transparent" />
+                            <Setter Property="BorderThickness" Value="0" />
+                            <Setter Property="Padding" Value="8,6" />
+                            <Setter Property="MinWidth" Value="48" />
+                            <Setter Property="HorizontalContentAlignment" Value="Left" />
+                        </Style>
+                    </Grid.Resources>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Button x:Name="CommentButton" Style="{StaticResource ActionButton}" Click="OnComment" Foreground="{ThemeResource TextFillColorSecondaryBrush}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon Glyph="&#xE8BD;" FontSize="16" />
+                            <TextBlock x:Name="CommentCount" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="RepostButton" Grid.Column="1" Style="{StaticResource ActionButton}" Click="OnRepost">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon Glyph="&#xE8EE;" FontSize="16" />
+                            <TextBlock x:Name="RepostCount" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="LikeButton" Grid.Column="2" Style="{StaticResource ActionButton}" Click="OnLike">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon x:Name="LikeIcon" FontSize="16" />
+                            <TextBlock x:Name="LikeCount" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="MenuButton" Grid.Column="3" Style="{StaticResource ActionButton}" Click="OnMenu" MinWidth="0"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            AutomationProperties.Name="{x:Bind core:Texts.More}" ToolTipService.ToolTip="{x:Bind core:Texts.More}">
+                        <FontIcon Glyph="&#xE712;" FontSize="16" />
+                    </Button>
+                </Grid>
             </StackPanel>
         </Grid>
     </Border>

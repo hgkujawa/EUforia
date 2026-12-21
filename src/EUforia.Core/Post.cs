@@ -8,11 +8,25 @@ public sealed record TextSegment(string Text, Uri? Link = null, string? Mentione
 public sealed record Person(string Did, string Name);
 public sealed record PostImage(Uri Thumb, Uri Fullsize, string Alt);
 public sealed record LinkCard(Uri Uri, string Title, string Description);
-public sealed record QuotedPost(string AuthorName, string AuthorHandle, string Text, Uri WebUri);
+public sealed record QuotedPost(string AuthorName, string AuthorHandle, string Text, string AtUri);
+/// <summary>Verweist auf genau eine Fassung eines Eintrags.</summary>
+public sealed record PostRef(string Uri, string Cid);
 
 public sealed record Post
 {
     public required string AtUri { get; init; }
+    public required string Cid { get; init; }
+    public PostRef Ref => new(AtUri, Cid);
+    /// <summary>Bei Antworten der erste Beitrag der Unterhaltung.</summary>
+    public PostRef? Root { get; init; }
+    public string? LikeUri { get; init; }
+    public string? RepostUri { get; init; }
+    public long Likes { get; init; }
+    public long Reposts { get; init; }
+    public long Replies { get; init; }
+    public bool CanReply { get; init; } = true;
+    public bool IsPinned { get; init; }
+    public bool AuthorIsMuted { get; init; }
     public required string AuthorDid { get; init; }
     public required string AuthorName { get; init; }
     public required string AuthorHandle { get; init; }
@@ -45,6 +59,9 @@ public sealed record Profile(string Name, string Handle, Uri? Avatar)
 
 /// <summary>Ein Feed aus der Suche. Feeds sind Beitragslisten, die andere Betreiber nach eigenen Regeln zusammenstellen.</summary>
 public sealed record FeedInfo(PinnedFeed Feed, string CreatorHandle, string Description);
+
+/// <summary>Ein Beitrag mit den Beiträgen, auf die er antwortet, und den direkten Antworten.</summary>
+public sealed record PostThread(IReadOnlyList<Post> Parents, Post Post, IReadOnlyList<Post> Replies);
 
 public sealed record TimelinePage(IReadOnlyList<Post> Posts, string? Cursor);
 
@@ -101,14 +118,45 @@ public static class FeedParser
 
     private static bool IsSensitive(JsonElement e) => Items(e, "labels").Any(l => SensitiveLabels.Contains(Str(l, "val") ?? ""));
 
+    public static PostThread ParseThread(JsonElement response)
+    {
+        if (Prop(response, "thread") is not { } thread || Prop(thread, "post") is not { } main) throw new EUforiaException(Texts.PostNotFound);
+        var parents = new List<Post>();
+        for (var parent = Prop(thread, "parent"); parent is { } p && Prop(p, "post") is { } view; parent = Prop(p, "parent")) parents.Insert(0, ParsePost(view));
+        var replies = new List<Post>();
+        foreach (var reply in Items(thread, "replies"))
+        {
+            // Gelöschte und blockierte Antworten haben keinen Beitrag.
+            try { if (Prop(reply, "post") is { } view) replies.Add(ParsePost(view)); }
+            catch (Exception e) when (e is InvalidOperationException or KeyNotFoundException or FormatException) { }
+        }
+        return new(parents, ParsePost(main), replies);
+    }
+
+    public static Post ParsePost(JsonElement view) => ParseItem(view, view);
+
+    private static PostRef? ParseRef(JsonElement e) => Str(e, "uri") is { } uri && Str(e, "cid") is { } cid ? new(uri, cid) : null;
+
     private static Post ParseItem(JsonElement item, JsonElement post)
     {
         var record = post.GetProperty("record");
         var author = post.GetProperty("author");
         var uri = post.GetProperty("uri").GetString()!;
 
+        var viewer = Prop(post, "viewer") ?? default;
+
         var result = new Post
         {
+            Cid = Str(post, "cid") ?? "",
+            Root = Prop(record, "reply") is { } thread && Prop(thread, "root") is { } root ? ParseRef(root) : null,
+            LikeUri = Str(viewer, "like"),
+            RepostUri = Str(viewer, "repost"),
+            Likes = Number(post, "likeCount"),
+            Reposts = Number(post, "repostCount"),
+            Replies = Number(post, "replyCount"),
+            CanReply = !IsTrue(viewer, "replyDisabled"),
+            AuthorIsMuted = Prop(author, "viewer") is { } relation && IsTrue(relation, "muted"),
+            IsPinned = Prop(item, "reason") is { } why && Str(why, "$type") == "app.bsky.feed.defs#reasonPin",
             AtUri = uri,
             AuthorDid = author.GetProperty("did").GetString()!,
             AuthorName = DisplayName(author),
@@ -169,7 +217,7 @@ public static class FeedParser
         var author = quoted.GetProperty("author");
         return new(DisplayName(author), author.GetProperty("handle").GetString()!,
             Prop(quoted, "value") is { } value ? Str(value, "text") ?? "" : "",
-            WebLink(author.GetProperty("did").GetString()!, quoted.GetProperty("uri").GetString()!));
+            quoted.GetProperty("uri").GetString()!);
     }
 
     /// <summary>Zerlegt den Text anhand der Facets. Deren Positionen sind UTF-8-Bytes, nicht Zeichen.</summary>
@@ -225,6 +273,9 @@ public static class FeedParser
 
     private static string? Str(JsonElement e, string name) =>
         e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+    private static bool IsTrue(JsonElement e, string name) =>
+        e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.True;
 
     private static long Number(JsonElement e, string name) =>
         e.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out var number) ? number : 0;

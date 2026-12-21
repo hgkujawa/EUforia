@@ -36,7 +36,7 @@ public sealed partial class TimelineView : Page
             : Texts.WelcomeAgain;
 
         // Nur neu laden, wenn sich Konto oder Filter geändert haben, sonst bleibt die Leseposition erhalten.
-        var next = (did, $"{string.Join(',', settings.Languages)}|{settings.ShowPostsWithoutLanguage}");
+        var next = (did, settings.LanguageFilter);
         if (next != shown)
         {
             shown = next;

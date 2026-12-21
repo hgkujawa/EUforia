@@ -15,7 +15,12 @@ public sealed partial class PostView : UserControl
     public static readonly DependencyProperty PostProperty = DependencyProperty.Register(
         nameof(Post), typeof(object), typeof(PostView), new(null, (d, e) => ((PostView)d).Show(e.NewValue as Post)));
 
-    public PostView() => InitializeComponent();
+    public PostView()
+    {
+        InitializeComponent();
+        Loaded += (_, _) => Watch(Post is Post post ? App.Actions.StateOf(post) : null);
+        Unloaded += (_, _) => Watch(null);
+    }
 
     // "object", weil der XAML-Compiler Typen mit required-Eigenschaften nicht erzeugen kann.
     public object? Post
@@ -27,7 +32,8 @@ public sealed partial class PostView : UserControl
     // Die Liste verwendet diese Ansicht für andere Beiträge wieder, deshalb wird immer alles gesetzt.
     private void Show(Post? post)
     {
-        if (post is null) return;
+        if (post is null) { Watch(null); return; }
+        if (IsLoaded) Watch(App.Actions.StateOf(post));
 
         Avatar.DisplayName = post.AuthorName;
         Avatar.ProfilePicture = post.Avatar is null ? null : new BitmapImage(post.Avatar) { DecodePixelWidth = 88 };
@@ -36,8 +42,9 @@ public sealed partial class PostView : UserControl
         Author.Inlines.AddText(post.AuthorName, run => run.FontWeight = FontWeights.SemiBold);
         Author.Inlines.Add(new Run { Text = " @" + post.AuthorHandle, Foreground = Context.Foreground });
         Time.Content = Ago(post.CreatedAt);
-        ToolTipService.SetToolTip(Time, post.CreatedAt.ToLocalTime().ToString("f", Texts.Culture) + " – " + Texts.OpenInBrowser);
+        ToolTipService.SetToolTip(Time, post.CreatedAt.ToLocalTime().ToString("f", Texts.Culture) + " – " + Texts.OpenPost);
         Context.Inlines.Clear();
+        if (post.IsPinned) Context.Inlines.Add(new Run { Text = Texts.PinnedPost });
         if (post.RepostedBy is { } reposter) AddContext(Texts.RepostedBy(reposter.Name), reposter.Did);
         if (post.ReplyTo is { } parent) AddContext(Texts.ReplyTo(parent.Name), parent.Did);
         Context.Visibility = Context.Inlines.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
@@ -139,9 +146,9 @@ public sealed partial class PostView : UserControl
 
     private void OpenAuthor() { if (Post is Post post) App.ShowProfile(post.AuthorDid); }
 
-    private async void OnOpenPost(object sender, RoutedEventArgs e) { if (Post is Post post) await App.OpenAsync(post.WebUri); }
+    private void OnOpenPost(object sender, RoutedEventArgs e) { if (Post is Post post) App.ShowThread(post.AtUri); }
 
     private async void OnOpenCard(object sender, RoutedEventArgs e) { if ((Post as Post)?.Card is { } card) await App.OpenAsync(card.Uri); }
 
-    private async void OnOpenQuote(object sender, RoutedEventArgs e) { if ((Post as Post)?.Quote is { } quote) await App.OpenAsync(quote.WebUri); }
+    private void OnOpenQuote(object sender, RoutedEventArgs e) { if ((Post as Post)?.Quote is { } quote) App.ShowThread(quote.AtUri); }
 }

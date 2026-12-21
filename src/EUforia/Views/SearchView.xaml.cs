@@ -8,7 +8,7 @@ namespace EUforia.Views;
 public sealed partial class SearchView : Page
 {
     private string query = "";
-    private (string Query, string? Did, AppSettings? Settings) shown = ("", null, null);
+    private (string Query, string? Did, string? Filter) shown = ("", null, null);
 
     public SearchView()
     {
@@ -33,7 +33,7 @@ public sealed partial class SearchView : Page
 
     private void Update()
     {
-        var next = (query, Source.CurrentDid, App.Store.Settings);
+        var next = (query, Source.CurrentDid, App.Store.Settings.LanguageFilter);
         var canSearch = next.CurrentDid is not null && query.Length > 0;
         Hint.Text = next.CurrentDid is null ? Texts.SearchNeedsSignIn
             : Texts.SearchHint;

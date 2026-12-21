@@ -28,6 +28,22 @@ public sealed record AppSettings
     /// <summary>Feeds neben "Folge ich", das immer als Erstes kommt.</summary>
     public List<PinnedFeed> Feeds { get; init; } = [PinnedFeed.ForYou];
 
+    /// <summary>Sprache, mit der eigene Antworten gekennzeichnet werden: die zuletzt gewählte.</summary>
+    public string ReplyLanguage { get; init; } = "pl";
+
+    /// <summary>Einzeln ausgeblendete Beiträge, die neuesten zuletzt.</summary>
+    public List<string> HiddenPosts { get; init; } = [];
+
+    public AppSettings Hide(string uri, bool hide)
+    {
+        var others = HiddenPosts.Where(u => u != uri);
+        return this with { HiddenPosts = [.. (hide ? others.Append(uri) : others).TakeLast(1000)] };
+    }
+
+    /// <summary>Ändert sich nur, wenn Listen wegen des Sprachfilters neu geladen werden müssen.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string LanguageFilter => $"{string.Join(',', Languages)}|{ShowPostsWithoutLanguage}";
+
     /// <summary>Prüft die Sprachangabe des Beitrags; "de-AT" zählt als "de".</summary>
     public bool Accepts(Post post) => post.Languages.Count == 0
         ? ShowPostsWithoutLanguage
