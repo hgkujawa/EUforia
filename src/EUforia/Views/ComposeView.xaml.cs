@@ -48,9 +48,20 @@ public sealed partial class ComposeView : UserControl
         Remaining.Text = (PostActions.MaxLength - length).ToString(Texts.Culture);
         Remaining.Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources[
             length > PostActions.MaxLength ? "SystemFillColorCriticalBrush" : "TextFillColorSecondaryBrush"];
+        ShowLength(length);
         SendButton.IsEnabled = !sending && (length > 0 || images.Count > 0) && length <= PostActions.MaxLength;
         ImageButton.IsEnabled = !sending && images.Count < PostActions.MaxImages;
     }
+
+    private void ShowLength(int length)
+    {
+        var over = length > PostActions.MaxLength;
+        LengthBar.Width = ToolBar.ActualWidth * Math.Min(1.0, (double)length / PostActions.MaxLength);
+        LengthBar.Background = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources[
+            over ? "SystemFillColorCriticalBrush" : "SystemFillColorSuccessBrush"];
+    }
+
+    private void OnToolBarSize(object sender, SizeChangedEventArgs e) => ShowLength(Facets.Length(PostBox.Text));
 
     /// <summary>Fragt nach, wenn schon etwas geschrieben ist. Auch für Esc.</summary>
     public async void Discard()

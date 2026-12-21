@@ -46,7 +46,10 @@
                                Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 </StackPanel>
             </Grid>
-            <Grid Grid.Row="2" Padding="8,6,16,6" ColumnSpacing="4" BorderThickness="0,1,0,0" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
+            <!-- Wächst mit dem Text von links nach rechts, rot über der Höchstlänge. -->
+            <Border x:Name="LengthBar" Grid.Row="2" Height="3" HorizontalAlignment="Left" VerticalAlignment="Top" Width="0" Margin="0,1,0,0"
+                    Background="{ThemeResource SystemFillColorSuccessBrush}" CornerRadius="0,2,2,0" />
+            <Grid x:Name="ToolBar" Grid.Row="2" Padding="8,6,16,6" SizeChanged="OnToolBarSize" ColumnSpacing="4" BorderThickness="0,1,0,0" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
