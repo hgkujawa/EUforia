@@ -59,6 +59,17 @@ public static class Texts
     public static string Minutes(int count) => $"{count} min";
     public static string Hours(int count) => $"{count} godz.";
 
+    // Neuer Beitrag
+    public static string NewPost => "Nowy wpis";
+    public static string WritePost => "Napisz wpis";
+    public static string WhatsUp => "Co słychać?";
+    public static string Publish => "Opublikuj";
+    public static string PublishHint => "Opublikuj (Ctrl+Enter)";
+    public static string PostLanguage => "Język wpisu";
+    public static string PostLanguageHint => "Język pomaga innym znaleźć Twój wpis i działa w filtrach języka.";
+    public static string Published => "Wpis został opublikowany.";
+    public static string ShowPost => "Pokaż";
+
     // Medien
     public static string MediaAndContent => "Multimedia i treści";
     public static string ExternalMedia => "Multimedia zewnętrzne";

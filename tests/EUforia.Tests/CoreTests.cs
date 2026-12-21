@@ -271,6 +271,15 @@ public class ActionTests
     }
 
     [TestMethod]
+    public async Task NewPostHasNoReply()
+    {
+        var writer = new FakeWriter();
+        var post = await new PostActions(writer).PublishAsync("Dzień dobry!\n", "de", null, new("Ja", "ja.test", null), "did:plc:me");
+        Assert.AreEqual("""{"text":"Dzie\u0144 dobry!","langs":["de"]}""", writer.Record);
+        Assert.AreEqual(("Dzień dobry!", (PostRef?)null), (post.Text.Single().Text, post.Root));
+    }
+
+    [TestMethod]
     public void ThreadIsParsed()
     {
         const string post = """{"uri":"at://did:plc:abc/app.bsky.feed.post/X","cid":"c","author":{"did":"did:plc:abc","handle":"ola.test"},"record":{"text":"X"}}""";

@@ -38,6 +38,8 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        // Ein Fenster aktualisiert x:Bind sonst erst beim Aktivieren, im Testmodus also nie.
+        Bindings.Update();
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "EUforia.ico"));
@@ -87,20 +89,32 @@ public sealed partial class MainWindow : Window
         NoticeBar.IsOpen = true;
     }
 
-    public void ShowUndo(string message, Func<Task> undo)
+    public void ShowAction(string message, string action, Func<Task> run)
     {
-        var button = new Button { Content = Texts.Undo };
+        var button = new Button { Content = action };
         button.Click += async (_, _) =>
         {
             NoticeBar.IsOpen = false;
-            try { await undo(); }
+            try { await run(); }
             catch (Exception e) { App.ShowError(e); }
         };
-        NoticeBar.Severity = InfoBarSeverity.Informational;
-        NoticeBar.Message = message;
-        NoticeBar.ActionButton = button;
-        NoticeBar.IsOpen = true;
+        // Nach einem Seitenwechsel, sonst schließt ihn der Wechsel gleich wieder.
+        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+        {
+            NoticeBar.Severity = InfoBarSeverity.Informational;
+            NoticeBar.Message = message;
+            NoticeBar.ActionButton = button;
+            NoticeBar.IsOpen = true;
+        });
     }
+
+    public void ShowCompose()
+    {
+        if (App.Account.Session is null) { ShowSignIn(); return; }
+        if (ContentFrame.Content is not ComposeView) ContentFrame.Navigate(typeof(ComposeView));
+    }
+
+    private void OnCompose(object sender, RoutedEventArgs e) => ShowCompose();
 
     public bool CanGoBack => ContentFrame.CanGoBack;
 
@@ -207,7 +221,8 @@ public sealed partial class MainWindow : Window
 
         LeftColumn.Visibility = Show(left);
         LeftColumn.Width = fullMenu ? 224 : 64;
-        AccountText.Visibility = Show(fullMenu);
+        AccountText.Visibility = ComposeText.Visibility = Show(fullMenu);
+        ComposeButton.HorizontalAlignment = fullMenu ? HorizontalAlignment.Stretch : HorizontalAlignment.Center;
         foreach (var text in menuTexts) text.Visibility = Show(fullMenu);
         RightColumn.Visibility = Show(width >= RightColumnFrom);
         BottomBar.Visibility = Show(!left);
@@ -225,7 +240,7 @@ public sealed partial class MainWindow : Window
         Avatar.ProfilePicture = null;
         Avatar.DisplayName = AccountName.Text = session?.Handle ?? "";
         AccountHandle.Text = session is null ? Texts.NotSignedIn : "@" + session.Handle;
-        AccountName.Visibility = session is null ? Visibility.Collapsed : Visibility.Visible;
+        AccountName.Visibility = ComposeButton.Visibility = BottomCompose.Visibility = session is null ? Visibility.Collapsed : Visibility.Visible;
         if (session is null) return;
         if (await App.TryGetProfileAsync() is not { } profile || App.Account.Session?.Did != session.Did) return;
         Avatar.DisplayName = profile.Name;

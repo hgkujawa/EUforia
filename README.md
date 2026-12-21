@@ -8,6 +8,7 @@ Ein schlanker Client für Eurosky/Bluesky (AT Protocol) unter Windows 11.
 - Timeline lesen und Beiträge durchsuchen, mit Bildern, Links und zitierten Beiträgen
 - Startseite mit "Folge ich" und angehefteten Feeds, Auswahl der Feeds in den Einstellungen (nur auf diesem PC gespeichert)
 - Eigenes Profil und Profile anderer mit Banner, Beschreibung, Pronomen, Links und Beiträgen
+- Neue Beiträge schreiben (Text mit Links und Hashtags)
 - Unterhaltungen lesen, kommentieren, liken und weitergeben, eigene Beiträge löschen und anheften, fremde ausblenden und Konten stummschalten
 - YouTube, Spotify und andere externe Medien auf Klick im Beitrag abspielen, je Dienst abschaltbar
 - Drei Spalten, die sich bei schmalem Fenster stufenweise auf die mittlere reduzieren

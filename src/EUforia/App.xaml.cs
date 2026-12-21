@@ -70,7 +70,12 @@ public partial class App : Application
     public static void ShowError(Exception e) => window?.ShowError(Describe(e));
 
     /// <summary>Hinweis mit der Möglichkeit, das Geschehene zurückzunehmen.</summary>
-    public static void ShowUndo(string message, Func<Task> undo) => window?.ShowUndo(message, undo);
+    public static void ShowUndo(string message, Func<Task> undo) => window?.ShowAction(message, Texts.Undo, undo);
+
+    public static void ShowNotice(string message, string action, Action run) =>
+        window?.ShowAction(message, action, () => { run(); return Task.CompletedTask; });
+
+    public static void ShowCompose() => window?.ShowCompose();
 
     public static bool CanGoBack => window?.CanGoBack == true;
 

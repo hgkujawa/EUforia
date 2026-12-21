@@ -95,21 +95,24 @@ public sealed class PostActions(IRecordWriter writer)
     }
 
     /// <summary>Veröffentlicht eine Antwort und liefert sie so, wie sie der Server später zurückgibt.</summary>
-    public async Task<Post> ReplyAsync(Post parent, string text, string language, Profile author, string authorDid)
+    public Task<Post> ReplyAsync(Post parent, string text, string language, Profile author, string authorDid) =>
+        PublishAsync(text, language, parent, author, authorDid);
+
+    /// <summary>Veröffentlicht einen Beitrag oder, mit parent, eine Antwort.</summary>
+    public async Task<Post> PublishAsync(string text, string language, Post? parent, Profile author, string authorDid)
     {
         text = text.Trim();
-        var record = new JsonObject
-        {
-            ["text"] = text,
-            ["langs"] = new JsonArray(language),
-            ["reply"] = new JsonObject { ["root"] = Json(parent.Root ?? parent.Ref), ["parent"] = Json(parent.Ref) },
-        };
+        var record = new JsonObject { ["text"] = text, ["langs"] = new JsonArray(language) };
+        if (parent is not null) record["reply"] = new JsonObject { ["root"] = Json(parent.Root ?? parent.Ref), ["parent"] = Json(parent.Ref) };
         if (Facets.Detect(text) is { Count: > 0 } facets) record["facets"] = facets;
         var created = await writer.CreateAsync("app.bsky.feed.post", record);
 
-        var state = StateOf(parent);
-        state.Replies++;
-        Done(state);
+        if (parent is not null)
+        {
+            var state = StateOf(parent);
+            state.Replies++;
+            Done(state);
+        }
         return FeedParser.ParsePost(JsonSerializer.SerializeToElement(new JsonObject
         {
             ["uri"] = created.Uri,
