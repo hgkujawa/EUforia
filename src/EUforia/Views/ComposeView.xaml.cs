@@ -57,9 +57,11 @@ public sealed partial class ComposeView : UserControl
     {
         var over = length > PostActions.MaxLength;
         LengthBar.Width = ToolBar.ActualWidth * Math.Min(1.0, (double)length / PostActions.MaxLength);
-        LengthBar.Background = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources[
-            over ? "SystemFillColorCriticalBrush" : "SystemFillColorSuccessBrush"];
+        LengthBar.Background = over ? TooLong : (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["SystemFillColorSuccessBrush"];
     }
+
+    // Kräftiges Rot statt des hellen Systemtons im dunklen Design.
+    private static readonly Microsoft.UI.Xaml.Media.SolidColorBrush TooLong = new(Windows.UI.Color.FromArgb(255, 0xC4, 0x2B, 0x1C));
 
     private void OnToolBarSize(object sender, SizeChangedEventArgs e) => ShowLength(Facets.Length(PostBox.Text));
 
