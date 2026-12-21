@@ -41,5 +41,5 @@ public sealed partial class TimelineView : Page
 
     private void OnRefresh(object sender, RoutedEventArgs e) => Restart();
 
-    private void OnSignIn(object sender, RoutedEventArgs e) => App.ShowSettings();
+    private void OnSignIn(object sender, RoutedEventArgs e) => App.ShowSignIn();
 }

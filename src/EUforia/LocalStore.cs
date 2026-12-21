@@ -19,7 +19,7 @@ public sealed class LocalStore : ISessionStore
     public void SaveSettings(AppSettings settings)
     {
         Settings = settings;
-        Write(SettingsFile, JsonSerializer.SerializeToUtf8Bytes(settings));
+        if (!Source.Demo) Write(SettingsFile, JsonSerializer.SerializeToUtf8Bytes(settings));
         SettingsChanged?.Invoke();
     }
 
@@ -27,7 +27,8 @@ public sealed class LocalStore : ISessionStore
     {
         try
         {
-            if (Source.Demo || !File.Exists(SessionFile)) return null;
+            if (Source.Demo) return Source.DemoSession;
+            if (!File.Exists(SessionFile)) return null;
             return JsonSerializer.Deserialize<Session>(
                 ProtectedData.Unprotect(File.ReadAllBytes(SessionFile), null, DataProtectionScope.CurrentUser));
         }
@@ -35,10 +36,16 @@ public sealed class LocalStore : ISessionStore
     }
 
     // Verschlüsselt mit dem Windows-Benutzerkonto: Andere Benutzer können die Datei nicht lesen.
-    public void Save(Session session) => Write(SessionFile,
-        ProtectedData.Protect(JsonSerializer.SerializeToUtf8Bytes(session), null, DataProtectionScope.CurrentUser));
+    public void Save(Session session)
+    {
+        if (Source.Demo) return;
+        Write(SessionFile, ProtectedData.Protect(JsonSerializer.SerializeToUtf8Bytes(session), null, DataProtectionScope.CurrentUser));
+    }
 
-    public void Clear() => File.Delete(SessionFile);
+    public void Clear()
+    {
+        if (!Source.Demo) File.Delete(SessionFile);
+    }
 
     private static AppSettings LoadSettings()
     {

@@ -1,83 +1,74 @@
 using EUforia.Core;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Input;
-using Microsoft.UI.Xaml.Navigation;
-using Windows.System;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Imaging;
 
 namespace EUforia.Views;
 
+/// <summary>Erste Ebene der Einstellungen: Konto oben, darunter die Bereiche.</summary>
 public sealed partial class SettingsView : Page
 {
-    private CancellationTokenSource? signIn;
+    private static readonly (string Title, string Glyph, Type View)[] Sections =
+    [
+        (Texts.Account, "\uE77B", typeof(AccountSettingsView)),
+        (Texts.LanguagesTitle, "\uE774", typeof(LanguageSettingsView)),
+        (Texts.About, "\uE946", typeof(AboutView)),
+    ];
 
     public SettingsView()
     {
         InitializeComponent();
-        HandleBox.Text = App.Account.PreviousHandle ?? "";
-        ShowAccount();
+        foreach (var (title, glyph, view) in Sections) Entries.Children.Add(Entry(title, glyph, view));
+        ShowProfile();
     }
 
-    protected override void OnNavigatedFrom(NavigationEventArgs e) => signIn?.Cancel();
+    private Button Entry(string title, string glyph, Type view)
+    {
+        var content = new Grid { ColumnSpacing = 16 };
+        content.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
+        content.ColumnDefinitions.Add(new());
+        content.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
+        var text = new TextBlock { Text = title, VerticalAlignment = VerticalAlignment.Center };
+        var chevron = new FontIcon { Glyph = "\uE76C", FontSize = 12 };
+        Grid.SetColumn(text, 1);
+        Grid.SetColumn(chevron, 2);
+        content.Children.Add(new FontIcon { Glyph = glyph, FontSize = 20 });
+        content.Children.Add(text);
+        content.Children.Add(chevron);
 
-    private void ShowAccount()
+        var button = new Button
+        {
+            Content = content,
+            Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
+            BorderThickness = new(0),
+            MinHeight = 48,
+            Padding = new(12, 0, 12, 0),
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+        };
+        AutomationProperties.SetName(button, title);
+        button.Click += (_, _) => Frame.Navigate(view);
+        return button;
+    }
+
+    private async void ShowProfile()
     {
         var session = App.Account.Session;
-        SignedOut.Visibility = session is null ? Visibility.Visible : Visibility.Collapsed;
-        SignedIn.Visibility = session is null ? Visibility.Collapsed : Visibility.Visible;
-        AccountHandle.Text = "@" + session?.Handle;
-        AccountServer.Text = Texts.SignedInVia(session?.Pds.Host ?? "");
+        ProfilePanel.Visibility = SignOutPanel.Visibility = session is null ? Visibility.Collapsed : Visibility.Visible;
+        if (session is null) return;
+        Avatar.DisplayName = ProfileName.Text = session.Handle;
+        ProfileHandle.Text = "@" + session.Handle;
+        if (await App.TryGetProfileAsync() is not { } profile) return;
+        Avatar.DisplayName = ProfileName.Text = profile.Name;
+        if (profile.Avatar is not null) Avatar.ProfilePicture = new BitmapImage(profile.Avatar) { DecodePixelWidth = 160 };
     }
-
-    private void OnHandleKeyDown(object sender, KeyRoutedEventArgs e)
-    {
-        if (e.Key == VirtualKey.Enter && signIn is null) OnSignIn(sender, e);
-    }
-
-    private async void OnSignIn(object sender, RoutedEventArgs e)
-    {
-        using var cancel = signIn = new CancellationTokenSource(TimeSpan.FromMinutes(5));
-        ShowProgress(Texts.LookingUpAccount);
-        try
-        {
-            using var callback = new BrowserCallback();
-            await App.Account.SignInAsync(HandleBox.Text, callback, async uri =>
-            {
-                ProgressText.Text = Texts.ContinueInBrowser;
-                await App.OpenAsync(uri);
-            }, cancel.Token);
-            App.BringToFront();
-        }
-        catch (OperationCanceledException) when (cancel.IsCancellationRequested) { }
-        catch (Exception ex)
-        {
-            ErrorBar.Message = App.Describe(ex);
-            ErrorBar.IsOpen = true;
-        }
-        finally
-        {
-            signIn = null;
-            ShowProgress(null);
-            ShowAccount();
-        }
-    }
-
-    private void ShowProgress(string? text)
-    {
-        var busy = text is not null;
-        if (busy) ErrorBar.IsOpen = false;
-        Progress.IsActive = busy;
-        ProgressText.Text = text ?? "";
-        SignInButton.IsEnabled = HandleBox.IsEnabled = !busy;
-        CancelButton.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
-    }
-
-    private void OnCancel(object sender, RoutedEventArgs e) => signIn?.Cancel();
 
     private async void OnSignOut(object sender, RoutedEventArgs e)
     {
         var done = App.Account.SignOutAsync();
-        ShowAccount();
+        ShowProfile();
         await done;
     }
 }

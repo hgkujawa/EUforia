@@ -36,7 +36,18 @@ public partial class App : Application
 
     public static void BringToFront() => window?.Activate();
 
-    public static void ShowSettings() => window?.ShowSettings();
+    public static void ShowHome() => window?.ShowHome();
+
+    public static void ShowSignIn() => window?.ShowSignIn();
+
+    public static void GoBack() => window?.GoBack();
+
+    /// <summary>Name und Bild des Kontos. Ohne sie geht es auch, Verbindungsfehler meldet schon die Startseite.</summary>
+    public static async Task<Profile?> TryGetProfileAsync()
+    {
+        try { return await Account.GetProfileAsync(); }
+        catch (Exception e) when (e is EUforiaException or HttpRequestException or OperationCanceledException or System.Text.Json.JsonException) { return null; }
+    }
 
     /// <summary>Öffnet nur Webadressen: Links in Beiträgen stammen von Fremden.</summary>
     public static async Task OpenAsync(Uri uri)

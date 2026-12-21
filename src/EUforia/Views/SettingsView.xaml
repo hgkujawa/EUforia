@@ -5,46 +5,29 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:core="using:EUforia.Core"
     xmlns:views="using:EUforia.Views">
-    <ScrollViewer>
-        <StackPanel MaxWidth="680" Padding="16" Spacing="12">
-            <TextBlock Text="{x:Bind core:Texts.Settings}" Style="{ThemeResource SubtitleTextBlockStyle}" />
-
-            <TextBlock Text="{x:Bind core:Texts.Account}" Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,12,0,0" />
-            <Border Style="{StaticResource Card}">
-                <StackPanel Spacing="12">
-                    <InfoBar x:Name="ErrorBar" Severity="Error" />
-                    <StackPanel x:Name="SignedOut" Spacing="12">
-                        <TextBox x:Name="HandleBox" Header="{x:Bind core:Texts.Handle}" PlaceholderText="{x:Bind core:Texts.HandleExample}"
-                                 IsSpellCheckEnabled="False" KeyDown="OnHandleKeyDown" />
-                        <TextBlock TextWrapping="Wrap" Style="{ThemeResource CaptionTextBlockStyle}"
-                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                   Text="{x:Bind core:Texts.SignInInfo}" />
-                        <StackPanel Orientation="Horizontal" Spacing="12">
-                            <Button x:Name="SignInButton" Content="{x:Bind core:Texts.SignIn}" Style="{ThemeResource AccentButtonStyle}" Click="OnSignIn" />
-                            <Button x:Name="CancelButton" Content="{x:Bind core:Texts.Cancel}" Click="OnCancel" Visibility="Collapsed" />
-                            <ProgressRing x:Name="Progress" IsActive="False" Width="24" Height="24" />
-                            <TextBlock x:Name="ProgressText" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </StackPanel>
-                    <Grid x:Name="SignedIn" ColumnSpacing="12">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel>
-                            <TextBlock x:Name="AccountHandle" Style="{ThemeResource BodyStrongTextBlockStyle}" />
-                            <TextBlock x:Name="AccountServer" Style="{ThemeResource CaptionTextBlockStyle}"
-                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        </StackPanel>
-                        <Button Grid.Column="1" Content="{x:Bind core:Texts.SignOut}" Click="OnSignOut" />
-                    </Grid>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <views:PageHeader Title="{x:Bind core:Texts.Settings}" />
+        <ScrollViewer Grid.Row="1">
+            <StackPanel>
+                <StackPanel x:Name="ProfilePanel" Padding="16,24" Spacing="4" BorderThickness="0,0,0,1"
+                            BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
+                    <PersonPicture x:Name="Avatar" Width="80" Height="80" Margin="0,0,0,8" />
+                    <TextBlock x:Name="ProfileName" Style="{ThemeResource SubtitleTextBlockStyle}" HorizontalTextAlignment="Center" />
+                    <TextBlock x:Name="ProfileHandle" HorizontalTextAlignment="Center"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 </StackPanel>
-            </Border>
-
-            <TextBlock Text="{x:Bind core:Texts.PostLanguagesTitle}" Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,12,0,0" />
-            <Border Style="{StaticResource Card}">
-                <views:LanguageFilterView />
-            </Border>
-        </StackPanel>
-    </ScrollViewer>
+                <StackPanel x:Name="Entries" Padding="8" />
+                <Border x:Name="SignOutPanel" Padding="8" BorderThickness="0,1,0,0"
+                        BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
+                    <Button Content="{x:Bind core:Texts.SignOut}" Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                            Background="Transparent" BorderThickness="0" MinHeight="48" Padding="12,0"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Click="OnSignOut" />
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
 </Page>

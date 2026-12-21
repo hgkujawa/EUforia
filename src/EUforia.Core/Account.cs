@@ -18,6 +18,7 @@ public sealed class Account
     private readonly OAuthClient oauth;
     private readonly SemaphoreSlim gate = new(1, 1);
     private string? nonce;
+    private (string Did, Profile Profile)? knownProfile;
 
     public Account(HttpClient http, ISessionStore store)
     {
@@ -64,8 +65,11 @@ public sealed class Account
     public async Task<Profile> GetProfileAsync(CancellationToken ct = default)
     {
         var did = Session?.Did ?? throw new SessionExpiredException();
+        if (knownProfile is { } known && known.Did == did) return known.Profile;
         using var json = await GetAsync($"/xrpc/app.bsky.actor.getProfile?actor={Uri.EscapeDataString(did)}", ct);
-        return FeedParser.ParseProfile(json.RootElement);
+        var profile = FeedParser.ParseProfile(json.RootElement);
+        knownProfile = (did, profile);
+        return profile;
     }
 
     private async Task<TimelinePage> GetPostsAsync(string call, string? cursor, CancellationToken ct)

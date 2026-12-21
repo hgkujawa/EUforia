@@ -9,7 +9,14 @@ public static class Source
     // "EUforia.exe --demo" zeigt öffentliche Beiträge, um die Oberfläche ohne Konto zu prüfen.
     public static readonly bool Demo = Environment.GetCommandLineArgs().Contains("--demo");
 
-    public static string? CurrentDid => Demo ? "demo" : App.Account.Session?.Did;
+    public static Session DemoSession => new()
+    {
+        Did = "did:plc:demo", Handle = "demo.eurosky.social", Scope = OAuthClient.Scope, Pds = new("https://eurosky.invalid"),
+        TokenEndpoint = new("https://eurosky.invalid"), DpopKey = new DpopKey().Export(), AccessToken = "", RefreshToken = "",
+        ExpiresAt = DateTimeOffset.MaxValue,
+    };
+
+    public static string? CurrentDid => App.Account.Session?.Did;
 
     public static Task<TimelinePage> TimelineAsync(string? cursor, CancellationToken ct) => Demo
         ? DemoAsync("app.bsky.feed.getFeed?feed=at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.generator/whats-hot", cursor, ct)
@@ -28,6 +35,8 @@ public static class Source
     }
 #else
     public const bool Demo = false;
+
+    public static Session? DemoSession => null;
 
     public static string? CurrentDid => App.Account.Session?.Did;
 

@@ -4,7 +4,7 @@ Ein schlanker Client für Eurosky/Bluesky (AT Protocol) unter Windows 11.
 
 ## Funktionen
 
-- Anmeldung in den Einstellungen, im Browser direkt beim eigenen Anbieter (OAuth, nur Leserechte)
+- Zweistufige Einstellungen: Konto, Sprachen, Info. Anmeldung im Browser direkt beim eigenen Anbieter (OAuth, nur Leserechte)
 - Timeline lesen und Beiträge durchsuchen, mit Bildern, Links und zitierten Beiträgen
 - Drei Spalten, die sich bei schmalem Fenster stufenweise auf die mittlere reduzieren
 - Oberfläche auf Polnisch, alle Texte stehen in `src/EUforia.Core/Texts.cs` (Deutsch und Englisch folgen später)

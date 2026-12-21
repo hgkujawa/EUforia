@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="EUforia.Views.AccountSettingsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:core="using:EUforia.Core"
+    xmlns:views="using:EUforia.Views">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <views:PageHeader Title="{x:Bind core:Texts.Account}" CanGoBack="True" />
+        <ScrollViewer Grid.Row="1">
+            <StackPanel Padding="16" Spacing="12">
+                <InfoBar x:Name="ErrorBar" Severity="Error" />
+                <StackPanel x:Name="SignedOut" Spacing="12">
+                    <TextBox x:Name="HandleBox" Header="{x:Bind core:Texts.Handle}" PlaceholderText="{x:Bind core:Texts.HandleExample}"
+                             IsSpellCheckEnabled="False" KeyDown="OnHandleKeyDown" />
+                    <TextBlock TextWrapping="Wrap" Style="{ThemeResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind core:Texts.SignInInfo}" />
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <Button x:Name="SignInButton" Content="{x:Bind core:Texts.SignIn}" Style="{ThemeResource AccentButtonStyle}" Click="OnSignIn" />
+                        <Button x:Name="CancelButton" Content="{x:Bind core:Texts.Cancel}" Click="OnCancel" Visibility="Collapsed" />
+                        <ProgressRing x:Name="Progress" IsActive="False" Width="24" Height="24" />
+                        <TextBlock x:Name="ProgressText" VerticalAlignment="Center" />
+                    </StackPanel>
+                </StackPanel>
+                <StackPanel x:Name="SignedIn" Spacing="4">
+                    <TextBlock x:Name="AccountHandle" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                    <TextBlock x:Name="AccountServer" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Page>

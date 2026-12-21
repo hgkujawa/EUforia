@@ -48,7 +48,20 @@ public sealed partial class MainWindow : Window
         SideMenu.SelectedIndex = 0;
     }
 
-    public void ShowSettings() => SideMenu.SelectedIndex = Array.FindIndex(Pages, p => p.View == typeof(SettingsView));
+    public void ShowHome() => Select(typeof(TimelineView));
+
+    public void ShowSignIn()
+    {
+        Select(typeof(SettingsView));
+        ContentFrame.Navigate(typeof(AccountSettingsView));
+    }
+
+    public void GoBack()
+    {
+        if (ContentFrame.CanGoBack) ContentFrame.GoBack();
+    }
+
+    private void Select(Type view) => SideMenu.SelectedIndex = Array.FindIndex(Pages, p => p.View == view);
 
     private ListViewItem MenuItem(string title, string glyph, bool withText)
     {
@@ -75,7 +88,20 @@ public sealed partial class MainWindow : Window
         SideMenu.SelectedIndex = BottomMenu.SelectedIndex = index;
         syncing = false;
 
-        var view = Pages[index].View;
+        Open(Pages[index].View);
+    }
+
+    // Ein Klick auf den schon gewählten Eintrag führt von einer Unterseite zurück zur ersten Ebene.
+    private void OnMenuClicked(object sender, ItemClickEventArgs e)
+    {
+        var content = e.ClickedItem is ListViewItem item ? item.Content : e.ClickedItem;
+        var menu = (ListView)sender;
+        if (menu.SelectedItem is ListViewItem selected && ReferenceEquals(selected.Content, content) && ContentFrame.CanGoBack)
+            Open(Pages[menu.SelectedIndex].View);
+    }
+
+    private void Open(Type view)
+    {
         // Auf der Suchseite steht das Suchfeld in der Mitte.
         SearchBox.Visibility = view == typeof(SearchView) ? Visibility.Collapsed : Visibility.Visible;
         ContentFrame.Navigate(view, pendingSearch, new EntranceNavigationTransitionInfo());
@@ -88,7 +114,7 @@ public sealed partial class MainWindow : Window
         if (string.IsNullOrWhiteSpace(args.QueryText)) return;
         pendingSearch = args.QueryText.Trim();
         sender.Text = "";
-        SideMenu.SelectedIndex = Array.FindIndex(Pages, p => p.View == typeof(SearchView));
+        Select(typeof(SearchView));
     }
 
     private void OnSizeChanged(object sender, SizeChangedEventArgs e) => ApplyLayout(e.NewSize.Width);
@@ -120,15 +146,9 @@ public sealed partial class MainWindow : Window
         AccountHandle.Text = session is null ? Texts.NotSignedIn : "@" + session.Handle;
         AccountName.Visibility = session is null ? Visibility.Collapsed : Visibility.Visible;
         if (session is null) return;
-        try
-        {
-            var profile = await App.Account.GetProfileAsync();
-            if (App.Account.Session?.Did != session.Did) return;
-            Avatar.DisplayName = AccountName.Text = profile.Name;
-            if (profile.Avatar is not null) Avatar.ProfilePicture = new BitmapImage(profile.Avatar) { DecodePixelWidth = 80 };
-        }
-        // Ohne Profilbild geht es auch; Verbindungsfehler meldet schon die Timeline.
-        catch (Exception e) when (e is EUforiaException or HttpRequestException or OperationCanceledException or System.Text.Json.JsonException) { }
+        if (await App.TryGetProfileAsync() is not { } profile || App.Account.Session?.Did != session.Did) return;
+        Avatar.DisplayName = AccountName.Text = profile.Name;
+        if (profile.Avatar is not null) Avatar.ProfilePicture = new BitmapImage(profile.Avatar) { DecodePixelWidth = 80 };
     }
 
     private void SetInitialSize()

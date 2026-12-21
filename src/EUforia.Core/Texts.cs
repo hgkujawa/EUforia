@@ -50,6 +50,12 @@ public static class Texts
     public static string Handle => "Nazwa użytkownika";
     public static string HandleExample => "nazwa.eurosky.social lub nazwa.bsky.social";
     public static string SignInInfo => "Logujesz się w przeglądarce bezpośrednio u swojego dostawcy. EUforia nie widzi Twojego hasła i może tylko czytać.";
+    public static string LanguagesTitle => "Języki";
+    public static string About => "O aplikacji";
+    public static string AboutText => "Lekki klient Eurosky i Bluesky";
+    public static string Version(string number) => $"Wersja {number}";
+    public static string Back => "Wstecz";
+    public static string BackHint => "Wstecz (Alt+←)";
     public static string SignIn => "Zaloguj się";
     public static string SignOut => "Wyloguj się";
     public static string Cancel => "Anuluj";
