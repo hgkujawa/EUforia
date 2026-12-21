@@ -31,6 +31,17 @@ public sealed record AppSettings
     /// <summary>Sprache, mit der eigene Antworten gekennzeichnet werden: die zuletzt gewählte.</summary>
     public string ReplyLanguage { get; init; } = "pl";
 
+    /// <summary>Dienste, deren Medien nur im Browser geöffnet werden. Neue Dienste sind so von selbst erlaubt.</summary>
+    public List<string> BlockedPlayers { get; init; } = [];
+
+    public bool CanPlay(PlayerService service) => !BlockedPlayers.Contains(service.Id);
+
+    public AppSettings AllowPlayer(PlayerService service, bool allow)
+    {
+        var others = BlockedPlayers.Where(id => id != service.Id);
+        return this with { BlockedPlayers = [.. allow ? others : others.Append(service.Id)] };
+    }
+
     /// <summary>Einzeln ausgeblendete Beiträge, die neuesten zuletzt.</summary>
     public List<string> HiddenPosts { get; init; } = [];
 

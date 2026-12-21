@@ -57,6 +57,13 @@ public static class Texts
     public static string Minutes(int count) => $"{count} min";
     public static string Hours(int count) => $"{count} godz.";
 
+    // Medien
+    public static string MediaAndContent => "Multimedia i treści";
+    public static string ExternalMedia => "Multimedia zewnętrzne";
+    public static string ExternalMediaInfo => "Multimedia zewnętrzne mogą umożliwiać innym serwisom zbieranie informacji o Tobie i Twoim urządzeniu. Odtwarzacz łączy się z serwisem dopiero po naciśnięciu przycisku odtwarzania.";
+    public static string EnablePlayersFor => "Włącz odtwarzacz dla";
+    public static string Play(string service) => $"Odtwórz: {service}";
+
     // Aktionen
     public static string Post => "Wpis";
     public static string OpenPost => "otwórz wpis";

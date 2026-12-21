@@ -9,6 +9,8 @@ public sealed class LocalStore : ISessionStore
 {
     private static readonly string Folder =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EUforia");
+    /// <summary>Arbeitsordner der WebView2 für externe Medien.</summary>
+    public static string WebFolder { get; } = Path.Combine(Source.Demo ? Path.GetTempPath() : Folder, "EUforia.WebView2");
     private static readonly string SessionFile = Path.Combine(Folder, "session.bin");
     private static readonly string SettingsFile = Path.Combine(Folder, "settings.json");
 

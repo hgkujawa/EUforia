@@ -19,7 +19,12 @@ public sealed partial class PostView : UserControl
     {
         InitializeComponent();
         Loaded += (_, _) => Watch(Post is Post post ? App.Actions.StateOf(post) : null);
-        Unloaded += (_, _) => Watch(null);
+        Unloaded += (_, _) =>
+        {
+            Watch(null);
+            Player.Stop();
+        };
+        Player.Stopped += () => ShowCardMedia(Post as Post);
     }
 
     // "object", weil der XAML-Compiler Typen mit required-Eigenschaften nicht erzeugen kann.
@@ -32,6 +37,7 @@ public sealed partial class PostView : UserControl
     // Die Liste verwendet diese Ansicht für andere Beiträge wieder, deshalb wird immer alles gesetzt.
     private void Show(Post? post)
     {
+        Player.Stop();
         if (post is null) { Watch(null); return; }
         if (IsLoaded) Watch(App.Actions.StateOf(post));
 
@@ -74,9 +80,32 @@ public sealed partial class PostView : UserControl
         SetText(CardDescription, post.Card?.Description ?? "");
         CardHost.Text = post.Card?.Uri.Host ?? "";
 
+        ShowCardMedia(post);
+
         Quote.Visibility = post.Quote is null ? Visibility.Collapsed : Visibility.Visible;
         QuoteAuthor.ShowText(post.Quote is { } quote ? $"{quote.AuthorName} @{quote.AuthorHandle}" : "");
         SetText(QuoteText, post.Quote?.Text ?? "");
+    }
+
+    private void ShowCardMedia(Post? post)
+    {
+        var card = post?.HasSensitiveMedia == false ? post.Card : null;
+        var player = card?.Player is { } found && App.Store.Settings.CanPlay(found.Service) ? found : null;
+        CardMedia.Visibility = card?.Thumb is null && player is null ? Visibility.Collapsed : Visibility.Visible;
+        // Das übliche Format der Vorschaubilder, bei Videos schon das des Players.
+        CardMedia.Ratio = player is { Height: null } ? 16.0 / 9 : card?.Thumb is null ? 4 : 1.91;
+        CardThumb.Source = card?.Thumb is { } thumb ? new BitmapImage(thumb) : null;
+        PlayIcon.Visibility = player is null ? Visibility.Collapsed : Visibility.Visible;
+        AutomationProperties.SetName(CardMediaButton, player is null ? Texts.OpenInBrowserMenu : Texts.Play(player.Service.Name));
+    }
+
+    private async void OnCardMedia(object sender, RoutedEventArgs e)
+    {
+        if ((Post as Post)?.Card is not { } card) return;
+        if (card.Player is not { } player || !App.Store.Settings.CanPlay(player.Service)) { await App.OpenAsync(card.Uri); return; }
+        CardMedia.Visibility = Visibility.Collapsed;
+        try { await Player.PlayAsync(player); }
+        catch (Exception ex) { App.ShowError(ex); }
     }
 
     private void AddContext(string text, string did)

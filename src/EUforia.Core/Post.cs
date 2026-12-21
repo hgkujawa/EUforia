@@ -11,7 +11,12 @@ public sealed record PostImage(Uri Thumb, Uri Fullsize, string Alt)
     /// <summary>Breite geteilt durch Höhe, null wenn der Beitrag sie nicht angibt.</summary>
     public double? Ratio { get; init; }
 }
-public sealed record LinkCard(Uri Uri, string Title, string Description);
+public sealed record LinkCard(Uri Uri, string Title, string Description)
+{
+    public Uri? Thumb { get; init; }
+    /// <summary>Gesetzt, wenn sich der Link direkt im Beitrag abspielen lässt.</summary>
+    public Player? Player { get; } = Players.Find(Uri);
+}
 public sealed record QuotedPost(string AuthorName, string AuthorHandle, string Text, string AtUri);
 /// <summary>Verweist auf genau eine Fassung eines Eintrags.</summary>
 public sealed record PostRef(string Uri, string Cid);
@@ -200,9 +205,11 @@ public static class FeedParser
                 };
             case "app.bsky.embed.external#view" when Prop(embed, "external") is { } ext && Web(Str(ext, "uri")) is { } target:
                 var title = Str(ext, "title");
+                if (Players.FindGif(target) is { } gif)
+                    return post with { Images = [new(gif.Image, target, title ?? "") { Ratio = gif.Ratio }] };
                 return post with
                 {
-                    Card = new(target, string.IsNullOrWhiteSpace(title) ? target.Host : title, Str(ext, "description") ?? ""),
+                    Card = new(target, string.IsNullOrWhiteSpace(title) ? target.Host : title, Str(ext, "description") ?? "") { Thumb = Web(Str(ext, "thumb")) },
                 };
             case "app.bsky.embed.record#view" when Prop(embed, "record") is { } quoted:
                 return post with { Quote = ParseQuote(quoted) };

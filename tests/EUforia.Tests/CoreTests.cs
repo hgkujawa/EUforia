@@ -163,6 +163,53 @@ public class FeedTests
 }
 
 [TestClass]
+public class PlayerTests
+{
+    [TestMethod]
+    [DataRow("https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=1m5s", "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&playsinline=1&rel=0&start=65")]
+    [DataRow("https://youtu.be/dQw4w9WgXcQ?si=abc", "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&playsinline=1&rel=0")]
+    [DataRow("https://youtube.com/shorts/abc_-1", "https://www.youtube-nocookie.com/embed/abc_-1?autoplay=1&playsinline=1&rel=0")]
+    [DataRow("https://vimeo.com/76979871/ab12", "https://player.vimeo.com/video/76979871?autoplay=1&h=ab12")]
+    [DataRow("https://www.twitch.tv/videos/123", "https://player.twitch.tv/?video=123&autoplay=true&parent=euforia.example")]
+    [DataRow("https://giphy.com/gifs/lustige-katze-Xy12", "https://giphy.com/embed/Xy12")]
+    [DataRow("https://media2.giphy.com/media/v1.abc/Xy12/giphy.gif", "https://giphy.com/embed/Xy12")]
+    [DataRow("https://open.spotify.com/intl-de/track/4uLU6?si=1", "https://open.spotify.com/embed/track/4uLU6")]
+    [DataRow("https://music.apple.com/pl/album/x/123?i=456", "https://embed.music.apple.com/pl/album/x/123?i=456")]
+    [DataRow("https://soundcloud.com/a/b?in=x", "https://w.soundcloud.com/player/?auto_play=true&visual=false&hide_related=true&url=https%3A%2F%2Fsoundcloud.com%2Fa%2Fb")]
+    [DataRow("https://www.flickr.com/photos/a/albums/721/", "https://embedr.flickr.com/photosets/721")]
+    [DataRow("https://band.bandcamp.com/album/x", "https://bandcamp.com/EmbeddedPlayer/url=https%3A%2F%2Fband.bandcamp.com%2Falbum%2Fx/size=large/bgcol=ffffff/linkcol=0687f5/minimal=true/transparent=true/")]
+    [DataRow("https://plyr.fm/track/12", "https://plyr.fm/embed/track/12")]
+    [DataRow("https://app.freemix.fm/track/did:plc:a/3abc", "https://app.freemix.fm/embed/did:plc:a/3abc")]
+    [DataRow("https://www.youtube.com/@kanal", null)]
+    [DataRow("https://www.youtube.com/watch?v=a%22b", null)]
+    [DataRow("https://youtube.com.evil.test/watch?v=a", null)]
+    [DataRow("https://open.spotify.com/user/x", null)]
+    [DataRow("https://music.apple.com/pl/browse", null)]
+    [DataRow("https://euforia.eu/album/x", null)]
+    public void FindsPlayer(string link, string? embed) => Assert.AreEqual(embed, Players.Find(new(link))?.Embed.OriginalString);
+
+    [TestMethod]
+    public void GifIsShownAsImage()
+    {
+        var post = FeedParser.ParsePost(JsonDocument.Parse("""
+            {"uri":"at://did:plc:abc/app.bsky.feed.post/3k","cid":"c","author":{"did":"did:plc:abc","handle":"ola.test"},"record":{"text":""},
+            "embed":{"$type":"app.bsky.embed.external#view","external":{"uri":"https://media.tenor.com/abAAAAC/kot.gif?hh=200&ww=400","title":"Kot","description":""} } }
+            """).RootElement);
+        Assert.IsNull(post.Card);
+        Assert.AreEqual(("https://t.gifs.bsky.app/abAAAAM/kot.gif", 2.0), (post.Images[0].Thumb.ToString(), post.Images[0].Ratio));
+    }
+
+    [TestMethod]
+    public void PlayersCanBeSwitchedOff()
+    {
+        var youTube = Players.Services[0];
+        var settings = new AppSettings().AllowPlayer(youTube, false);
+        Assert.IsTrue(!settings.CanPlay(youTube) && settings.CanPlay(Players.Services[1]));
+        Assert.IsTrue(settings.AllowPlayer(youTube, true).CanPlay(youTube));
+    }
+}
+
+[TestClass]
 public class ActionTests
 {
     private static readonly Post Post = FeedParser.ParsePost(JsonDocument.Parse("""
