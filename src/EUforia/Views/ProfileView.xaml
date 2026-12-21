@@ -32,6 +32,7 @@
                                 <TextBlock x:Name="Handle" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
                             </StackPanel>
                             <TextBlock x:Name="Description" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                            <RichTextBlock x:Name="Links" TextWrapping="Wrap" LineHeight="24" IsTextSelectionEnabled="False" />
                             <TextBlock x:Name="Counts" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         </StackPanel>
                     </Grid>

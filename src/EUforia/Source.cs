@@ -48,7 +48,7 @@ public static class Source
         return FeedParser.ParseProfile(json.RootElement);
     }
 
-    private static string DemoActor(string did) => did == DemoSession.Did ? "bsky.app" : did;
+    private static string DemoActor(string did) => did == DemoSession.Did ? "eurosky.social" : did;
 
     private static async Task<TimelinePage> DemoAsync(string call, string? cursor, CancellationToken ct)
     {

@@ -30,10 +30,14 @@ public sealed record Post
     public required Uri WebUri { get; init; }
 }
 
+public sealed record ProfileLink(Uri Uri, string Title, Uri? Icon);
+
 public sealed record Profile(string Name, string Handle, Uri? Avatar)
 {
     public Uri? Banner { get; init; }
     public string Description { get; init; } = "";
+    public string Pronouns { get; init; } = "";
+    public IReadOnlyList<ProfileLink> Links { get; init; } = [];
     public long Followers { get; init; }
     public long Follows { get; init; }
     public long Posts { get; init; }
@@ -68,10 +72,24 @@ public static class FeedParser
         {
             Banner = Web(Str(profile, "banner")),
             Description = (Str(profile, "description") ?? "").Trim(),
+            Pronouns = (Str(profile, "pronouns") ?? "").Trim(),
+            Links = ParseLinks(profile),
             Followers = Number(profile, "followersCount"),
             Follows = Number(profile, "followsCount"),
             Posts = Number(profile, "postsCount"),
         };
+
+    private static IReadOnlyList<ProfileLink> ParseLinks(JsonElement profile)
+    {
+        var links = Items(profile, "links").Where(l => !IsSensitive(l))
+            .Select(l => (Uri: Web(Str(l, "url")), Title: Str(l, "title")?.Trim(), Icon: Web(Str(l, "icon"))))
+            .Where(l => l.Uri is not null)
+            .Select(l => new ProfileLink(l.Uri!, string.IsNullOrEmpty(l.Title) ? l.Uri!.Host : l.Title, l.Icon))
+            .ToList();
+        // "website" ist der Vorgänger von "links" und steht noch in älteren Profilen.
+        if (links.Count == 0 && Web(Str(profile, "website")) is { } website) links.Add(new(website, website.Host, null));
+        return links;
+    }
 
     public static IReadOnlyList<FeedInfo> ParseFeeds(JsonElement response) =>
         [.. Items(response, "feeds")

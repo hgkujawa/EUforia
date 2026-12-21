@@ -1,6 +1,7 @@
 using EUforia.Core;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.UI.Xaml.Navigation;
 
@@ -65,11 +66,36 @@ public sealed partial class ProfileView : Page
         Banner.Source = profile.Banner is null ? null : new BitmapImage(profile.Banner);
         Avatar.DisplayName = DisplayName.Text = profile.Name;
         Avatar.ProfilePicture = profile.Avatar is null ? null : new BitmapImage(profile.Avatar) { DecodePixelWidth = 176 };
-        Handle.Text = "@" + profile.Handle;
+        Handle.Text = "@" + profile.Handle + (profile.Pronouns.Length > 0 ? " · " + profile.Pronouns : "");
         Description.Text = profile.Description;
         Description.Visibility = profile.Description.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        ShowLinks(profile.Links);
         Counts.Text = Texts.ProfileCounts(profile.Followers, profile.Follows, profile.Posts);
         Details.Visibility = Visibility.Visible;
+    }
+
+    private void ShowLinks(IReadOnlyList<ProfileLink> links)
+    {
+        Links.Blocks.Clear();
+        Links.Visibility = links.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        var paragraph = new Paragraph();
+        foreach (var link in links)
+        {
+            if (paragraph.Inlines.Count > 0) paragraph.Inlines.Add(new Run { Text = "    " });
+            if (link.Icon is not null)
+            {
+                var icon = new Image { Source = new BitmapImage(link.Icon) { DecodePixelWidth = 32 }, Width = 16, Height = 16, Margin = new(0, 0, 6, -3) };
+                paragraph.Inlines.Add(new InlineUIContainer { Child = icon });
+            }
+            var hyperlink = new Hyperlink { UnderlineStyle = UnderlineStyle.None };
+            // Geschützte Leerzeichen, damit ein Titel nicht umbrochen wird.
+            hyperlink.Inlines.Add(new Run { Text = link.Title.Replace(' ', '\u00A0') });
+            hyperlink.Click += async (_, _) => await App.OpenAsync(link.Uri);
+            // Den Titel wählt der Inhaber frei, deshalb zeigt der Hinweis die echte Adresse.
+            ToolTipService.SetToolTip(hyperlink, link.Uri.ToString());
+            paragraph.Inlines.Add(hyperlink);
+        }
+        Links.Blocks.Add(paragraph);
     }
 
     private void OnSignIn(object sender, RoutedEventArgs e) => App.ShowSignIn();

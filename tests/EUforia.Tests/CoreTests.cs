@@ -69,11 +69,18 @@ public class FeedTests
     public void ProfileIsParsed()
     {
         var profile = FeedParser.ParseProfile(JsonDocument.Parse("""
-            {"did":"did:plc:abc","handle":"ola.eurosky.social","displayName":" ","banner":"https://cdn.test/b","description":" Hej ","followersCount":36294927,"postsCount":3}
+            {"did":"did:plc:abc","handle":"ola.eurosky.social","displayName":" ","banner":"https://cdn.test/b","description":" Hej ","pronouns":"ona/jej","followersCount":36294927,"postsCount":3}
             """).RootElement);
         Assert.AreEqual(new Profile("ola.eurosky.social", "ola.eurosky.social", null)
-            { Banner = new("https://cdn.test/b"), Description = "Hej", Followers = 36294927, Posts = 3 }, profile);
+            { Banner = new("https://cdn.test/b"), Description = "Hej", Pronouns = "ona/jej", Links = profile.Links, Followers = 36294927, Posts = 3 }, profile);
+        Assert.IsEmpty(profile.Links);
     }
+
+    [TestMethod]
+    [DataRow("""{"links":[{"url":"https://a.test/x","title":"Blog"},{"url":"https://b.test/"},{"url":"file:///C:/x.exe"}],"website":"https://old.test"}""", "Blog,b.test")]
+    [DataRow("""{"links":[],"website":"https://old.test/"}""", "old.test")]
+    public void ProfileLinks(string profile, string expected) =>
+        Assert.AreEqual(expected, string.Join(',', FeedParser.ParseProfile(JsonDocument.Parse(profile).RootElement).Links.Select(l => l.Title)));
 
     [TestMethod]
     public void MentionsAndRepostersLeadToProfiles()
