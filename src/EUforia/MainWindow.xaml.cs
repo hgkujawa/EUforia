@@ -52,6 +52,8 @@ public sealed partial class MainWindow : Window
         }
         App.Account.Changed += () => DispatcherQueue.TryEnqueue(ShowAccount);
         App.Account.Changed += App.Actions.Clear;
+        Composer.Closed += OnComposerClosed;
+        ComposeLayer.KeyDown += OnComposeKey;
         ShowAccount();
         SideMenu.SelectedIndex = 0;
     }
@@ -111,7 +113,18 @@ public sealed partial class MainWindow : Window
     public void ShowCompose()
     {
         if (App.Account.Session is null) { ShowSignIn(); return; }
-        if (ContentFrame.Content is not ComposeView) ContentFrame.Navigate(typeof(ComposeView));
+        if (ComposeLayer.Visibility == Visibility.Visible) return;
+        ComposeLayer.Visibility = Visibility.Visible;
+        Composer.Open();
+    }
+
+    private void OnComposerClosed() => ComposeLayer.Visibility = Visibility.Collapsed;
+
+    private void OnComposeKey(object sender, Microsoft.UI.Xaml.Input.KeyRoutedEventArgs e)
+    {
+        if (e.Key != Windows.System.VirtualKey.Escape) return;
+        e.Handled = true;
+        Composer.Discard();
     }
 
     private void OnCompose(object sender, RoutedEventArgs e) => ShowCompose();

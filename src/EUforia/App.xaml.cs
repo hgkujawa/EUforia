@@ -75,6 +75,8 @@ public partial class App : Application
     public static void ShowNotice(string message, string action, Action run) =>
         window?.ShowAction(message, action, () => { run(); return Task.CompletedTask; });
 
+    public static nint WindowHandle => window is null ? 0 : WinRT.Interop.WindowNative.GetWindowHandle(window);
+
     public static void ShowCompose() => window?.ShowCompose();
 
     public static bool CanGoBack => window?.CanGoBack == true;

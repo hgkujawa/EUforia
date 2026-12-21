@@ -79,6 +79,11 @@
             </StackPanel>
         </Grid>
 
+        <!-- Editor für neue Beiträge über allem, der Rest ist abgedunkelt. -->
+        <Grid x:Name="ComposeLayer" Grid.Row="1" Grid.RowSpan="2" Background="#99000000" Visibility="Collapsed">
+            <views:ComposeView x:Name="Composer" VerticalAlignment="Top" Margin="16,48,16,16" MaxWidth="600" />
+        </Grid>
+
         <Border x:Name="BottomBar" Grid.Row="2" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0">
             <Grid>
             <ListView x:Name="BottomMenu" SelectionMode="Single" SelectionChanged="OnMenuSelected" IsItemClickEnabled="True" ItemClick="OnMenuClicked" HorizontalAlignment="Center"

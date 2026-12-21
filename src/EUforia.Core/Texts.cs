@@ -64,8 +64,11 @@ public static class Texts
     public static string WhatsUp => "Co leży Ci na sercu?";
     public static string Discard => "Odrzuć";
     public static string DiscardQuestion => "Odrzucić ten wpis? Tekst nie zostanie zapisany.";
-    public static string Media => "Zdjęcia i wideo";
-    public static string MediaSoon => "Zdjęcia i wideo: wkrótce";
+    public static string ImageSoon => "Dodaj zdjęcie (wkrótce)";
+    public static string VideoSoon => "Dodaj wideo (wkrótce)";
+    public static string GifSoon => "Dodaj GIF (wkrótce)";
+    public static string Emoji => "Emoji";
+    public static string EmojiHint => "Emoji (Win+.)";
     public static string Publish => "Opublikuj";
     public static string PublishHint => "Opublikuj (Ctrl+Enter)";
     public static string PostLanguage => "Język wpisu";
