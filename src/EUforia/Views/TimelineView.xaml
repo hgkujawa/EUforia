@@ -16,21 +16,34 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-            <Image Source="ms-appx:///Assets/EUforia.png" Width="36" Height="36" HorizontalAlignment="Center"
-                   AutomationProperties.Name="{x:Bind core:Texts.Home}" />
-            <!-- Rollt seitlich, wenn viele Feeds angeheftet sind. -->
-            <ScrollViewer x:Name="FeedBar" Grid.Row="1" HorizontalScrollMode="Auto" HorizontalScrollBarVisibility="Hidden"
-                          VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
-                <SelectorBar x:Name="Feeds" HorizontalAlignment="Center" SelectionChanged="OnFeedSelected"
-                             AutomationProperties.Name="{x:Bind core:Texts.Feeds}" />
-            </ScrollViewer>
-            <Button x:Name="RefreshButton" HorizontalAlignment="Right" VerticalAlignment="Center" Click="OnRefresh"
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Image Source="ms-appx:///Assets/EUforia.png" Width="36" Height="36" VerticalAlignment="Center"
+                       AutomationProperties.Name="{x:Bind core:Texts.Home}" />
+                <StackPanel x:Name="QuotePanel" Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock x:Name="QuoteText" Style="{ThemeResource CaptionTextBlockStyle}" FontStyle="Italic" TextWrapping="Wrap"
+                               MaxLines="2" TextTrimming="WordEllipsis" />
+                    <TextBlock x:Name="QuoteAuthor" Style="{ThemeResource CaptionTextBlockStyle}" TextTrimming="CharacterEllipsis"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+            <Button x:Name="RefreshButton" Grid.Column="2" VerticalAlignment="Center" Click="OnRefresh"
                     AutomationProperties.Name="{x:Bind core:Texts.Refresh}" ToolTipService.ToolTip="{x:Bind core:Texts.RefreshHint}">
                 <Button.KeyboardAccelerators>
                     <KeyboardAccelerator Key="F5" />
                 </Button.KeyboardAccelerators>
                 <FontIcon Glyph="&#xE72C;" FontSize="16" />
             </Button>
+            </Grid>
+            <!-- Rollt seitlich, wenn viele Feeds angeheftet sind. -->
+            <ScrollViewer x:Name="FeedBar" Grid.Row="1" HorizontalScrollMode="Auto" HorizontalScrollBarVisibility="Hidden"
+                          VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
+                <SelectorBar x:Name="Feeds" HorizontalAlignment="Center" SelectionChanged="OnFeedSelected"
+                             AutomationProperties.Name="{x:Bind core:Texts.Feeds}" />
+            </ScrollViewer>
         </Grid>
         <Grid x:Name="Lists" Grid.Row="1" />
         <StackPanel x:Name="Welcome" Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center"

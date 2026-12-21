@@ -163,6 +163,19 @@ public class FeedTests
 }
 
 [TestClass]
+public class QuoteTests
+{
+    [TestMethod]
+    public void EveryDayHasQuote()
+    {
+        Assert.AreEqual(Quotes.All.Count, Quotes.All.Select(q => q.Text).Distinct().Count());
+        var today = DateOnly.FromDateTime(DateTime.Now);
+        Assert.AreNotEqual(Quotes.ForDay(today), Quotes.ForDay(today.AddDays(1)));
+        Assert.IsTrue(Quotes.All.All(q => q.Text.Length <= 140 && q.Author.Length > 0 && q.Work.Length > 0));
+    }
+}
+
+[TestClass]
 public class PlayerTests
 {
     [TestMethod]

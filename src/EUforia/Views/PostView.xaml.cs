@@ -18,6 +18,8 @@ public sealed partial class PostView : UserControl
     public PostView()
     {
         InitializeComponent();
+        // Auch wenn der Text das Ereignis schon für die Auswahl verwendet hat.
+        Surface.AddHandler(TappedEvent, new Microsoft.UI.Xaml.Input.TappedEventHandler(OnTapped), handledEventsToo: true);
         Loaded += (_, _) => Watch(Post is Post post ? App.Actions.StateOf(post) : null);
         Unloaded += (_, _) =>
         {
@@ -63,6 +65,7 @@ public sealed partial class PostView : UserControl
             if (segment.Link is not { } link) { paragraph.Inlines.AddText(segment.Text); continue; }
             var hyperlink = new Hyperlink();
             hyperlink.Inlines.AddText(segment.Text);
+            hyperlink.Click += (_, _) => linkClicked = true;
             if (segment.MentionedDid is { } did) hyperlink.Click += (_, _) => App.ShowProfile(did);
             else
             {
@@ -113,7 +116,11 @@ public sealed partial class PostView : UserControl
         if (Context.Inlines.Count > 0) Context.Inlines.Add(new Run { Text = " · " });
         var link = new Hyperlink { UnderlineStyle = UnderlineStyle.None, Foreground = Context.Foreground };
         link.Inlines.AddText(text);
-        link.Click += (_, _) => App.ShowProfile(did);
+        link.Click += (_, _) =>
+        {
+            linkClicked = true;
+            App.ShowProfile(did);
+        };
         Context.Inlines.Add(link);
     }
 
@@ -177,9 +184,25 @@ public sealed partial class PostView : UserControl
 
     private void OnOpenAuthor(object sender, RoutedEventArgs e) => OpenAuthor();
 
-    private void OnOpenAuthorLink(Hyperlink sender, HyperlinkClickEventArgs e) => OpenAuthor();
+    private void OnOpenAuthorLink(Hyperlink sender, HyperlinkClickEventArgs e)
+    {
+        linkClicked = true;
+        OpenAuthor();
+    }
 
     private void OpenAuthor() { if (Post is Post post) App.ShowProfile(post.AuthorDid); }
+
+    private bool linkClicked;
+
+    // Klick irgendwo auf den Beitrag öffnet die Unterhaltung, außer auf Knöpfe und Links, die etwas Eigenes tun.
+    private void OnTapped(object sender, Microsoft.UI.Xaml.Input.TappedRoutedEventArgs e)
+    {
+        for (var element = e.OriginalSource as DependencyObject; element is not null && element != this; element = VisualTreeHelper.GetParent(element))
+            if (element is Microsoft.UI.Xaml.Controls.Primitives.ButtonBase or TextBox or PlayerHost) return;
+        linkClicked = false;
+        // Ein Link im Text meldet seinen Klick erst nach diesem Ereignis.
+        DispatcherQueue.TryEnqueue(() => { if (!linkClicked && Post is Post post) App.ShowThread(post.AtUri); });
+    }
 
     private void OnOpenPost(object sender, RoutedEventArgs e) { if (Post is Post post) App.ShowThread(post.AtUri); }
 

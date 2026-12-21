@@ -1,5 +1,6 @@
 using EUforia.Core;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
 
@@ -23,7 +24,21 @@ public sealed partial class TimelineView : Page
 
     private string SelectedFeed => Feeds.SelectedItem?.Tag as string ?? Following;
 
-    protected override void OnNavigatedTo(NavigationEventArgs e) => Update();
+    protected override void OnNavigatedTo(NavigationEventArgs e)
+    {
+        ShowQuote();
+        Update();
+    }
+
+    private void ShowQuote()
+    {
+        var quote = Quotes.ForDay(DateOnly.FromDateTime(DateTime.Now));
+        QuoteText.Text = $"„{quote.Text}”";
+        QuoteAuthor.Text = "– " + quote.Author;
+        var full = $"„{quote.Text}”\n– {quote.Author}, {quote.Work}";
+        ToolTipService.SetToolTip(QuotePanel, full);
+        AutomationProperties.SetName(QuotePanel, Texts.QuoteOfTheDay + ": " + full);
+    }
 
     private void Update()
     {

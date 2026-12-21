@@ -39,11 +39,22 @@ public partial class App : Application
         {
             window.AppWindow.Show(activateWindow: false);
             window.AppWindow.MoveInZOrderAtBottom();
+            // Tests dürfen nie den Fokus bekommen, sonst landen Eingaben des Benutzers im Testfenster.
+            var handle = (nint)window.AppWindow.Id.Value;
+            SetWindowLongPtr(handle, -20, GetWindowLongPtr(handle, -20) | 0x08000000); // WS_EX_NOACTIVATE
             return;
         }
 #endif
         window.Activate();
     }
+
+#if DEBUG
+    [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
+    private static extern nint GetWindowLongPtr(nint window, int index);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")]
+    private static extern nint SetWindowLongPtr(nint window, int index, nint value);
+#endif
 
     public static void BringToFront() => window?.Activate();
 

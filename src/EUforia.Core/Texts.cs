@@ -26,6 +26,8 @@ public static class Texts
     public static string WelcomeAgain => "EUforia ma nowe funkcje i potrzebuje na nie Twojej zgody. Zaloguj się jeszcze raz.";
     public static string GoToSignIn => "Przejdź do logowania";
 
+    public static string QuoteOfTheDay => "Myśl dnia";
+
     // Feeds
     public static string Following => "Obserwowani";
     public static string Feeds => "Kanały";
