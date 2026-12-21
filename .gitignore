@@ -1,0 +1,33 @@
+# Abhängigkeiten
+node_modules/
+
+# Build-Ausgaben
+dist/
+build/
+out/
+.cache/
+.vite/
+coverage/
+
+# Zugangsdaten und lokale Umgebung
+.env
+.env.*
+!.env.example
+*.local
+
+# Logs
+*.log
+
+# Synology
+@eaDir/
+.SynologyWorkingDirectory/
+\#recycle/
+*_Conflict.*
+
+# Betriebssystem und Editor
+Thumbs.db
+desktop.ini
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
