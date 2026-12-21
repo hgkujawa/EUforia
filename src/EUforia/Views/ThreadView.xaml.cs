@@ -19,8 +19,8 @@ public sealed partial class ThreadView : Page
     public ThreadView()
     {
         InitializeComponent();
-        LanguageBox.ItemsSource = PostLanguages.Available;
-        LanguageBox.SelectedItem = PostLanguages.Available.FirstOrDefault(l => l.Code == App.Store.Settings.ReplyLanguage) ?? PostLanguages.Available[0];
+        LanguageBox.ItemsSource = PostLanguages.ForWriting;
+        LanguageBox.SelectedItem = PostLanguages.ForWriting.FirstOrDefault(l => l.Code == App.Store.Settings.ReplyLanguage) ?? PostLanguages.ForWriting[0];
         OnReplyChanged(this, null);
     }
 

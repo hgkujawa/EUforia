@@ -10,6 +10,9 @@ public static class PostLanguages
         new("de", Texts.German),
         new("pl", Texts.Polish),
     ];
+
+    /// <summary>Für eigene Beiträge: die Sprachen und dazu "nicht festgelegt", dann ohne Sprachangabe.</summary>
+    public static IReadOnlyList<PostLanguage> ForWriting { get; } = [.. Available, new("", Texts.NoLanguage)];
 }
 
 /// <summary>Angehefteter Feed mit dem Namen und Bild vom Zeitpunkt des Anheftens.</summary>

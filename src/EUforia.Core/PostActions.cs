@@ -119,7 +119,8 @@ public sealed class PostActions(IRecordWriter writer)
         IReadOnlyList<ImageUpload>? images = null, VideoUpload? video = null, IProgress<int>? progress = null)
     {
         text = text.Trim();
-        var record = new JsonObject { ["text"] = text, ["langs"] = new JsonArray(language) };
+        var record = new JsonObject { ["text"] = text };
+        if (language.Length > 0) record["langs"] = new JsonArray(language);
         if (images is { Count: > 0 })
         {
             var list = new JsonArray();

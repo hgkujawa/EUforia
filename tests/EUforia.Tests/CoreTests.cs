@@ -300,6 +300,14 @@ public class ActionTests
     }
 
     [TestMethod]
+    public async Task PostWithoutLanguageHasNoLangs()
+    {
+        var writer = new FakeWriter();
+        await new PostActions(writer).PublishAsync("Hej", "", null, new("Ja", "ja.test", null), "did:plc:me");
+        Assert.AreEqual("""{"text":"Hej"}""", writer.Record);
+    }
+
+    [TestMethod]
     public async Task VideoIsEmbeddedWithRatioAndAlt()
     {
         var writer = new FakeWriter();

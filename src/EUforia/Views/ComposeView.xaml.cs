@@ -16,7 +16,7 @@ public sealed partial class ComposeView : UserControl
     public ComposeView()
     {
         InitializeComponent();
-        LanguageBox.ItemsSource = PostLanguages.Available;
+        LanguageBox.ItemsSource = PostLanguages.ForWriting;
         OnTextChanged(this, null);
     }
 
@@ -25,7 +25,7 @@ public sealed partial class ComposeView : UserControl
     /// <summary>Öffnet den Editor, auf Wunsch gleich mit der Bildauswahl.</summary>
     public void Open(bool pickImages = false)
     {
-        LanguageBox.SelectedItem = PostLanguages.Available.FirstOrDefault(l => l.Code == App.Store.Settings.ReplyLanguage) ?? PostLanguages.Available[0];
+        LanguageBox.SelectedItem = PostLanguages.ForWriting.FirstOrDefault(l => l.Code == App.Store.Settings.ReplyLanguage) ?? PostLanguages.ForWriting[0];
         ShowAuthor();
         DispatcherQueue.TryEnqueue(() =>
         {

@@ -73,6 +73,7 @@ public static class Texts
     public static string ImagesMax => "Można dodać najwyżej 4 zdjęcia.";
     public static string Preparing => "Przygotowuję zdjęcia…";
     public static string VideoSoon => "Dodaj wideo (wkrótce)";
+    public static string NoLanguage => "Nie określono";
     public static string AddVideo => "Dodaj wideo";
     public static string RemoveVideo => "Usuń wideo";
     public static string VideoTooLong => "Wideo może trwać najwyżej 3 minuty.";
