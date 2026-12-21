@@ -22,7 +22,7 @@ public sealed partial class MainWindow : Window
     private static readonly (string Title, string Glyph, Type View)[] Pages =
     [
         (Texts.Home, "\uE80F", typeof(TimelineView)),
-        (Texts.Search, "\uE721", typeof(SearchView)),
+        (Texts.Explore, "\uE721", typeof(SearchView)),
         (Texts.Settings, "\uE713", typeof(SettingsView)),
     ];
 

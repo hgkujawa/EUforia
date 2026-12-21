@@ -13,6 +13,7 @@ public static class Texts
     // Menü und Seiten
     public static string Menu => "Menu";
     public static string Home => "Strona główna";
+    public static string Explore => "Odkrywaj";
     public static string Search => "Szukaj";
     public static string Settings => "Ustawienia";
     public static string Refresh => "Odśwież";
