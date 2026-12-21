@@ -61,8 +61,11 @@ public static class Texts
 
     // Neuer Beitrag
     public static string NewPost => "Nowy wpis";
-    public static string WritePost => "Napisz wpis";
-    public static string WhatsUp => "Co słychać?";
+    public static string WhatsUp => "Co leży Ci na sercu?";
+    public static string Discard => "Odrzuć";
+    public static string DiscardQuestion => "Odrzucić ten wpis? Tekst nie zostanie zapisany.";
+    public static string Media => "Zdjęcia i wideo";
+    public static string MediaSoon => "Zdjęcia i wideo: wkrótce";
     public static string Publish => "Opublikuj";
     public static string PublishHint => "Opublikuj (Ctrl+Enter)";
     public static string PostLanguage => "Język wpisu";

@@ -10,7 +10,23 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <views:PageHeader Title="{x:Bind core:Texts.NewPost}" />
+        <Grid Padding="16,8" ColumnSpacing="12" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,0,0,1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Button Content="{x:Bind core:Texts.Discard}" Click="OnDiscard" Background="Transparent" BorderThickness="0"
+                    Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+            <TextBlock Grid.Column="1" Text="{x:Bind core:Texts.NewPost}" Style="{ThemeResource SubtitleTextBlockStyle}"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+            <Button x:Name="SendButton" Grid.Column="2" Content="{x:Bind core:Texts.Publish}" Style="{ThemeResource AccentButtonStyle}"
+                    Click="OnSend" ToolTipService.ToolTip="{x:Bind core:Texts.PublishHint}" CornerRadius="16" Padding="16,6">
+                <Button.KeyboardAccelerators>
+                    <KeyboardAccelerator Key="Enter" Modifiers="Control" />
+                </Button.KeyboardAccelerators>
+            </Button>
+        </Grid>
         <ScrollViewer Grid.Row="1">
             <StackPanel Padding="16" Spacing="12">
                 <Grid ColumnSpacing="12">
@@ -27,17 +43,16 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <ComboBox x:Name="LanguageBox" DisplayMemberPath="Name" AutomationProperties.Name="{x:Bind core:Texts.PostLanguage}"
-                              ToolTipService.ToolTip="{x:Bind core:Texts.PostLanguage}" />
-                    <TextBlock x:Name="Remaining" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center"
-                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                    <Button x:Name="SendButton" Grid.Column="2" Content="{x:Bind core:Texts.Publish}" Style="{ThemeResource AccentButtonStyle}"
-                            Click="OnSend" ToolTipService.ToolTip="{x:Bind core:Texts.PublishHint}">
-                        <Button.KeyboardAccelerators>
-                            <KeyboardAccelerator Key="Enter" Modifiers="Control" />
-                        </Button.KeyboardAccelerators>
+                    <Button IsEnabled="False" Background="Transparent" BorderThickness="0" Padding="8"
+                            AutomationProperties.Name="{x:Bind core:Texts.MediaSoon}" ToolTipService.ToolTip="{x:Bind core:Texts.MediaSoon}">
+                        <FontIcon Glyph="&#xEB9F;" FontSize="20" />
                     </Button>
+                    <ComboBox x:Name="LanguageBox" Grid.Column="2" DisplayMemberPath="Name" AutomationProperties.Name="{x:Bind core:Texts.PostLanguage}"
+                              ToolTipService.ToolTip="{x:Bind core:Texts.PostLanguage}" />
+                    <TextBlock x:Name="Remaining" Grid.Column="3" HorizontalAlignment="Right" VerticalAlignment="Center"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 </Grid>
                 <TextBlock Text="{x:Bind core:Texts.PostLanguageHint}" TextWrapping="Wrap" Style="{ThemeResource CaptionTextBlockStyle}"
                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />

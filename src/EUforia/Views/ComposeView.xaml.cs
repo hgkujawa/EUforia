@@ -39,6 +39,16 @@ public sealed partial class ComposeView : Page
         SendButton.IsEnabled = !sending && length is > 0 and <= PostActions.MaxLength;
     }
 
+    private async void OnDiscard(object sender, RoutedEventArgs e)
+    {
+        if (PostBox.Text.Trim().Length > 0)
+        {
+            if (!await Confirm.AskAsync(this, Texts.Discard, Texts.DiscardQuestion, Texts.Discard)) return;
+        }
+        PostBox.Text = "";
+        App.GoBack();
+    }
+
     private async void OnSend(object sender, RoutedEventArgs e)
     {
         if (sending || !SendButton.IsEnabled) return;

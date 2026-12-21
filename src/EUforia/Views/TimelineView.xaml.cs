@@ -27,7 +27,17 @@ public sealed partial class TimelineView : Page
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
         ShowQuote();
+        ShowPromptAvatar();
         Update();
+    }
+
+    private void OnCompose(object sender, RoutedEventArgs e) => App.ShowCompose();
+
+    private async void ShowPromptAvatar()
+    {
+        if (await App.TryGetProfileAsync() is not { } profile) return;
+        PromptAvatar.DisplayName = profile.Name;
+        PromptAvatar.ProfilePicture = profile.Avatar is null ? null : new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(profile.Avatar) { DecodePixelWidth = 80 };
     }
 
     private void ShowQuote()
@@ -45,7 +55,7 @@ public sealed partial class TimelineView : Page
         var settings = App.Store.Settings;
         var did = Source.CurrentDid;
         Welcome.Visibility = did is null ? Visibility.Visible : Visibility.Collapsed;
-        Lists.Visibility = FeedBar.Visibility = RefreshButton.Visibility = did is null ? Visibility.Collapsed : Visibility.Visible;
+        Lists.Visibility = FeedBar.Visibility = RefreshButton.Visibility = ComposePrompt.Visibility = did is null ? Visibility.Collapsed : Visibility.Visible;
         WelcomeText.Text = App.Account.PreviousHandle is null
             ? Texts.WelcomeText
             : Texts.WelcomeAgain;

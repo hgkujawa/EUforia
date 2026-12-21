@@ -110,12 +110,7 @@ public sealed partial class PostView
 
     private async void ConfirmDelete(Post post)
     {
-        var dialog = new ContentDialog
-        {
-            XamlRoot = XamlRoot, RequestedTheme = ActualTheme, Title = Texts.DeletePost, Content = Texts.DeleteQuestion,
-            PrimaryButtonText = Texts.Delete, CloseButtonText = Texts.Cancel, DefaultButton = ContentDialogButton.Close,
-        };
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+        if (!await Confirm.AskAsync(this, Texts.DeletePost, Texts.DeleteQuestion, Texts.Delete)) return;
         try { await App.Actions.DeleteAsync(post); }
         catch (Exception e) { App.ShowError(e); }
     }
