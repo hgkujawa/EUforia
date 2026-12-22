@@ -350,6 +350,25 @@ public class ActionTests
     }
 
     [TestMethod]
+    public void BioFindsHandlesButNotOtherNetworks()
+    {
+        var segments = Facets.Split("Piszę z @jan.eurosky.social, na IG @jan, mail jan@example.com i #EUforia.");
+        var links = segments.Where(s => s.Link is not null).Select(s => (s.Text, s.MentionedDid, s.Tag)).ToArray();
+        CollectionAssert.AreEqual(new[] { ("@jan.eurosky.social", (string?)"jan.eurosky.social", (string?)null), ("#EUforia", null, "EUforia") }, links);
+        Assert.AreEqual("Piszę z @jan.eurosky.social, na IG @jan, mail jan@example.com i #EUforia.", string.Concat(segments.Select(s => s.Text)));
+    }
+
+    [TestMethod]
+    public async Task MentionsGetTheDid()
+    {
+        var writer = new FakeWriter();
+        var actions = new PostActions(writer, handle => Task.FromResult(handle == "anna.bsky.social" ? "did:plc:anna" : null));
+        await actions.PublishAsync("Cześć @anna.bsky.social i @nikt.example!", "pl", null, new("Ja", "ja.test", null), "did:plc:me");
+        StringAssert.Contains(writer.Record, """{"index":{"byteStart":8,"byteEnd":25},"features":[{"$type":"app.bsky.richtext.facet#mention","did":"did:plc:anna"}]}""");
+        Assert.AreEqual(1, JsonDocument.Parse(writer.Record!).RootElement.GetProperty("facets").GetArrayLength());
+    }
+
+    [TestMethod]
     public async Task PostWithoutLanguageHasNoLangs()
     {
         var writer = new FakeWriter();

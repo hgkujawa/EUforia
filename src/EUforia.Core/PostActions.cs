@@ -45,7 +45,8 @@ public sealed class PostState
 }
 
 /// <summary>Likes, Reposts, Antworten und die Aktionen für eigene Beiträge.</summary>
-public sealed class PostActions(IRecordWriter writer)
+/// <param name="resolveHandle">Findet die DID zu einem Handle, für Erwähnungen in eigenen Beiträgen.</param>
+public sealed class PostActions(IRecordWriter writer, Func<string, Task<string?>>? resolveHandle = null)
 {
     public const int MaxLength = 300;
     public const int MaxImages = 4;
@@ -145,7 +146,7 @@ public sealed class PostActions(IRecordWriter writer)
             record["embed"] = embed;
         }
         if (parent is not null) record["reply"] = new JsonObject { ["root"] = Json(parent.Root ?? parent.Ref), ["parent"] = Json(parent.Ref) };
-        if (Facets.Detect(text) is { Count: > 0 } facets) record["facets"] = facets;
+        if (await Facets.DetectAsync(text, resolveHandle) is { Count: > 0 } facets) record["facets"] = facets;
         var created = await writer.CreateAsync("app.bsky.feed.post", record);
         if (interactions is not null)
         {

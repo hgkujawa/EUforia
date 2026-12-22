@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace EUforia.Core;
 
-/// <summary>Ein Stück Text, als Link, Erwähnung (MentionedDid) oder Hashtag (Tag, ohne #).</summary>
+/// <summary>Ein Stück Text, als Link, Erwähnung (MentionedDid, in Profilbeschreibungen ein Handle) oder Hashtag (Tag, ohne #).</summary>
 public sealed record TextSegment(string Text, Uri? Link = null, string? MentionedDid = null, string? Tag = null);
 public sealed record Person(string Did, string Name);
 public sealed record PostImage(Uri Thumb, Uri Fullsize, string Alt)

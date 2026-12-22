@@ -120,6 +120,8 @@ public sealed partial class MainWindow : Window
 
     private void OnComposerClosed() => ComposeLayer.Visibility = Visibility.Collapsed;
 
+    public void ShowImages(IReadOnlyList<PostImage> images, int index) { if (images.Count > 0) Viewer.Show(images, index); }
+
     private void OnComposeKey(object sender, Microsoft.UI.Xaml.Input.KeyRoutedEventArgs e)
     {
         if (e.Key != Windows.System.VirtualKey.Escape) return;

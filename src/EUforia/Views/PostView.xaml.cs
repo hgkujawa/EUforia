@@ -60,21 +60,7 @@ public sealed partial class PostView : UserControl
         Body.Blocks.Clear();
         Body.Visibility = post.Text.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         var paragraph = new Paragraph();
-        foreach (var segment in post.Text)
-        {
-            if (segment.Link is not { } link) { paragraph.Inlines.AddText(segment.Text); continue; }
-            var hyperlink = new Hyperlink();
-            hyperlink.Inlines.AddText(segment.Text);
-            hyperlink.Click += (_, _) => MarkLinkClicked();
-            if (segment.MentionedDid is { } did) hyperlink.Click += (_, _) => App.ShowProfile(did);
-            else if (segment.Tag is { } tag) hyperlink.Click += (_, _) => App.ShowSearch($"#{tag}");
-            else
-            {
-                hyperlink.Click += async (_, _) => await App.OpenAsync(link);
-                ToolTipService.SetToolTip(hyperlink, link.ToString());
-            }
-            paragraph.Inlines.Add(hyperlink);
-        }
+        RichText.Fill(paragraph.Inlines, post.Text, MarkLinkClicked);
         Body.Blocks.Add(paragraph);
 
         ShowImages(post);
@@ -153,7 +139,8 @@ public sealed partial class PostView : UserControl
             AutomationProperties.SetName(button, image.Alt.Length > 0 ? image.Alt : Texts.ImageWithoutDescription);
             if (image.Alt.Length > 0)
                 ToolTipService.SetToolTip(button, new ToolTip { Content = new TextBlock { Text = image.Alt, TextWrapping = TextWrapping.Wrap } });
-            button.Click += async (_, _) => await App.OpenAsync(image.Fullsize);
+            var index = i;
+            button.Click += (_, _) => App.ShowImages(images, index);
             // Die Größe steht vor dem Laden fest, damit die Liste nicht springt.
             FrameworkElement tile = button;
             if (columns == 1)

@@ -21,7 +21,7 @@ public partial class App : Application
         DefaultRequestHeaders = { { "User-Agent", "EUforia/0.1" } },
     }, Store);
 
-    public static PostActions Actions { get; } = new(Source.Writer);
+    public static PostActions Actions { get; } = new(Source.Writer, Source.ResolveHandleAsync);
 
     public App()
     {
@@ -54,6 +54,9 @@ public partial class App : Application
             // Tests dürfen nie den Fokus bekommen, sonst landen Eingaben des Benutzers im Testfenster.
             var handle = (nint)window.AppWindow.Id.Value;
             SetWindowLongPtr(handle, -20, GetWindowLongPtr(handle, -20) | 0x08000000); // WS_EX_NOACTIVATE
+            // --profile <Handle> öffnet gleich ein Profil.
+            var cli = Environment.GetCommandLineArgs();
+            if (Array.IndexOf(cli, "--profile") is var at and >= 0 && at + 1 < cli.Length) { var actor = cli[at + 1]; window.DispatcherQueue.TryEnqueue(() => ShowProfile(actor)); }
             return;
         }
 #endif
@@ -104,6 +107,9 @@ public partial class App : Application
     }
 
     public static void ShowCompose(bool pickImages = false) => window?.ShowCompose(pickImages);
+
+    /// <summary>Zeigt Bilder groß in der App, beginnend mit dem angeklickten.</summary>
+    public static void ShowImages(IReadOnlyList<PostImage> images, int index) => window?.ShowImages(images, index);
 
     public static bool CanGoBack => window?.CanGoBack == true;
 

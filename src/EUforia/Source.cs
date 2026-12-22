@@ -63,6 +63,8 @@ public static class Source
 
     public static IRecordWriter Writer => Demo ? new DemoWriter() : App.Account;
 
+    public static Task<string?> ResolveHandleAsync(string handle) => Handles.ResolveAsync(handle);
+
     // Im Demo-Modus wird nichts veröffentlicht.
     private sealed class DemoWriter : IRecordWriter
     {
@@ -119,5 +121,7 @@ public static class Source
     public static Task<PostThread> ThreadAsync(string uri, CancellationToken ct) => App.Account.GetThreadAsync(uri, ct);
 
     public static IRecordWriter Writer => App.Account;
+
+    public static Task<string?> ResolveHandleAsync(string handle) => Handles.ResolveAsync(handle);
 #endif
 }

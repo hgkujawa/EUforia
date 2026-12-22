@@ -55,6 +55,9 @@ public static class Texts
     public static string SensitiveMedia => "Ukryto wrażliwe multimedia";
     public static string VideoInBrowser => "Wideo: otwórz w przeglądarce, aby odtworzyć";
     public static string ImageWithoutDescription => "Obraz bez opisu";
+    public static string Close => "Zamknij";
+    public static string CloseHint => "Zamknij (Esc)";
+    public static string ProfileUnavailable => "Nie udało się wczytać profilu.";
     public static string Now => "teraz";
     public static string Minutes(int count) => $"{count} min";
     public static string Hours(int count) => $"{count} godz.";
