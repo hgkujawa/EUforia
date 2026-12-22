@@ -222,6 +222,38 @@ public sealed partial class ModerationView : Page
         }
     }
 
+    private bool listsLoaded;
+
+    private async void OnListsExpanding(Expander sender, ExpanderExpandingEventArgs args)
+    {
+        if (listsLoaded) return;
+        listsLoaded = true;
+        ListList.Children.Add(new ProgressRing { Width = 20, Height = 20, HorizontalAlignment = HorizontalAlignment.Left });
+        try
+        {
+            var lists = (await Source.SubscribedListsAsync(true, closed.Token)).Concat(await Source.SubscribedListsAsync(false, closed.Token))
+                .DistinctBy(l => l.Uri).ToList();
+            ListList.Children.Clear();
+            if (lists.Count == 0) ListList.Children.Add(Note(Texts.NoModerationLists));
+            foreach (var list in lists)
+            {
+                var row = Row(null, list.Name, $"{(list.BlockUri is not null ? Texts.ListBlocked : Texts.ListMuted)} · @{list.Creator}", Texts.Unsubscribe, async () =>
+                {
+                    await Source.UnsubscribeAsync(list);
+                    return true;
+                });
+                ListList.Children.Add(row);
+            }
+        }
+        catch (Exception) when (closed.IsCancellationRequested) { }
+        catch (Exception ex)
+        {
+            ListList.Children.Clear();
+            listsLoaded = false;
+            ShowError(ex);
+        }
+    }
+
     private static TextBlock Note(string text) => new()
     {
         Text = text, TextWrapping = TextWrapping.Wrap, Margin = new(0, 4, 0, 4),
@@ -260,7 +292,8 @@ public sealed partial class ModerationView : Page
             button.IsEnabled = false;
             try
             {
-                if (await run() && row.Parent is Panel panel && profile is not null) panel.Children.Remove(row);
+                // Wörter zeigt ShowWords neu, Konten und Listen verschwinden hier.
+                if (await run() && row.Parent is Panel panel && panel != WordList) panel.Children.Remove(row);
             }
             catch (Exception ex) { ShowError(ex); }
             button.IsEnabled = true;

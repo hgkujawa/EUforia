@@ -90,6 +90,8 @@ public partial class App : Application
     /// <summary>Hinweis mit der Möglichkeit, das Geschehene zurückzunehmen.</summary>
     public static void ShowUndo(string message, Func<Task> undo) => window?.ShowAction(message, Texts.Undo, undo);
 
+    public static void ShowNotice(string message) => window?.ShowAction(message, null, null);
+
     public static void ShowNotice(string message, string action, Action run) =>
         window?.ShowAction(message, action, () => { run(); return Task.CompletedTask; });
 

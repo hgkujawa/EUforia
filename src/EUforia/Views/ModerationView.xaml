@@ -54,6 +54,12 @@
                             <StackPanel x:Name="LabelRows" Spacing="12" />
                         </StackPanel>
                     </Expander>
+                    <Expander x:Name="ListsSection" Header="{x:Bind core:Texts.ModerationLists}" Expanding="OnListsExpanding">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="{x:Bind core:Texts.ModerationListsHint}" Style="{StaticResource Hint}" />
+                            <StackPanel x:Name="ListList" Spacing="2" />
+                        </StackPanel>
+                    </Expander>
                     <Expander x:Name="MutedSection" Header="{x:Bind core:Texts.MutedAccounts}" Expanding="OnExpanding">
                         <StackPanel Spacing="8">
                             <TextBlock Text="{x:Bind core:Texts.MutedAccountsHint}" Style="{StaticResource Hint}" />

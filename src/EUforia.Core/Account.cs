@@ -206,6 +206,34 @@ public sealed class Account : IRecordWriter
         return (list, FeedParser.Str(json.RootElement, "cursor"));
     }
 
+    /// <summary>Eigene Listen, jeweils mit dem Eintrag des Kontos, falls es darin steht.</summary>
+    public async Task<List<ListMembership>> GetListsWithMembershipAsync(string did, CancellationToken ct = default)
+    {
+        using var json = await GetAsync($"/xrpc/app.bsky.graph.getListsWithMembership?limit=100&actor={Uri.EscapeDataString(did)}", ct);
+        return ListParser.ParseMemberships(json.RootElement);
+    }
+
+    /// <summary>Abonnierte Moderationslisten: blockierte oder stummgeschaltete.</summary>
+    public async Task<List<ModerationList>> GetSubscribedListsAsync(bool blocked, CancellationToken ct = default)
+    {
+        using var json = await GetAsync($"/xrpc/{(blocked ? "app.bsky.graph.getListBlocks" : "app.bsky.graph.getListMutes")}?limit=100", ct);
+        return ListParser.ParseSubscribed(json.RootElement);
+    }
+
+    public async Task MuteListAsync(string list, bool mute) =>
+        (await SendAsync(HttpMethod.Post, mute ? "/xrpc/app.bsky.graph.muteActorList" : "/xrpc/app.bsky.graph.unmuteActorList",
+            new JsonObject { ["list"] = list }.ToJsonString(), CancellationToken.None)).Dispose();
+
+    /// <summary>Meldung an die Moderation von Bluesky. subject: ein Konto (repoRef) oder ein Beitrag (strongRef).</summary>
+    public async Task ReportAsync(JsonObject subject, ReportReason reason, string details) =>
+        (await SendAsync(HttpMethod.Post, "/xrpc/com.atproto.moderation.createReport", new JsonObject
+        {
+            ["reasonType"] = ListParser.ReasonType(reason), ["reason"] = details.Trim(), ["subject"] = subject,
+        }.ToJsonString(), CancellationToken.None, proxy: ModerationService)).Dispose();
+
+    /// <summary>Der Moderationsdienst von Bluesky; Meldungen leitet der PDS dorthin weiter.</summary>
+    private const string ModerationService = "did:plc:ar7c4by46qjdydhdevvrndac#atproto_labeler";
+
     public async Task<List<UserList>> GetOwnListsAsync(CancellationToken ct = default)
     {
         var did = Session?.Did ?? throw new SessionExpiredException();
@@ -245,7 +273,7 @@ public sealed class Account : IRecordWriter
     }
 
     private async Task<JsonDocument> SendAsync(HttpMethod method, string path, string? content, CancellationToken ct, IReadOnlyList<string>? languages = null,
-        (byte[] Data, string MimeType)? upload = null)
+        (byte[] Data, string MimeType)? upload = null, string? proxy = null)
     {
         // Refresh-Tokens gelten nur einmal, deshalb darf immer nur ein Aufruf gleichzeitig laufen.
         await gate.WaitAsync(ct);
@@ -275,6 +303,7 @@ public sealed class Account : IRecordWriter
                 request.Headers.TryAddWithoutValidation("Authorization", $"DPoP {session.AccessToken}");
                 request.Headers.Add("DPoP", key.CreateProof(method, uri, nonce, session.AccessToken));
                 if (languages is { Count: > 0 }) request.Headers.TryAddWithoutValidation("Accept-Language", string.Join(',', languages));
+                if (proxy is not null) request.Headers.TryAddWithoutValidation("atproto-proxy", proxy);
                 using var response = await http.SendAsync(request, ct);
                 if (response.Headers.TryGetValues("DPoP-Nonce", out var values)) nonce = values.First();
 

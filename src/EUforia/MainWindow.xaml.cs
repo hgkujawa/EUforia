@@ -132,16 +132,15 @@ public sealed partial class MainWindow : Window
         NoticeBar.IsOpen = true;
     }
 
-    public void ShowAction(string message, string action, Func<Task> run)
+    public void ShowAction(string message, string? action, Func<Task>? run)
     {
-        var button = new Button { Content = action };
-        button.Click += async (_, _) =>
+        var button = action is null || run is null ? null : new Button { Content = action };
+        if (button is not null) button.Click += async (_, _) =>
         {
             NoticeBar.IsOpen = false;
-            try { await run(); }
+            try { await run!(); }
             catch (Exception e) { App.ShowError(e); }
         };
-        // Nach einem Seitenwechsel, sonst schließt ihn der Wechsel gleich wieder.
         DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
         {
             NoticeBar.Severity = InfoBarSeverity.Informational;

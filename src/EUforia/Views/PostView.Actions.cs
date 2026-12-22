@@ -79,6 +79,8 @@ public sealed partial class PostView
             Add(Texts.HidePost, "\uED1A", () => Hide(post));
             var muted = App.Actions.IsMuted(post);
             Add(muted ? Texts.UnmuteAccount : Texts.MuteAccount, muted ? "\uE767" : "\uE74F", () => Run(p => Mute(p, !muted)));
+            if (Source.CurrentDid is not null)
+                Add(Texts.ReportPost, "\uE7C1", async () => await ModerationDialogs.ReportAsync(this, Texts.ReportPost, null, new(post.AtUri, post.Cid)));
         }
         menu.ShowAt(MenuButton, new Microsoft.UI.Xaml.Controls.Primitives.FlyoutShowOptions { Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.BottomEdgeAlignedRight });
 

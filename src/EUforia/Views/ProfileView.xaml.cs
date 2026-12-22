@@ -143,6 +143,7 @@ public sealed partial class ProfileView : Page
             shownProfile = profile with { IsMuted = !muted };
             if (!muted) App.ShowUndo(Texts.AccountMuted(profile.Name), () => App.Actions.MuteAccountAsync(profile.Did, false));
         });
+        Add(Texts.AddToLists, "\uE710", () => ModerationDialogs.ShowListsAsync(this, profile));
         Add(profile.BlockUri is null ? Texts.BlockAccount : Texts.UnblockAccount, "\uE8F8", async () =>
         {
             if (profile.BlockUri is { } block)
@@ -164,6 +165,7 @@ public sealed partial class ProfileView : Page
             }
             ShowRelation();
         });
+        Add(Texts.ReportAccount, "\uE7C1", () => ModerationDialogs.ReportAsync(this, Texts.ReportAccount, profile.Did, null));
     }
 
     private void Add(string text, string glyph, Func<Task> action)

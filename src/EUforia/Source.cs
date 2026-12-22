@@ -240,4 +240,20 @@ public static class Source
     public static Task<(List<Profile> Profiles, string? Cursor)> ModeratedAccountsAsync(bool blocked, string? cursor, CancellationToken ct) =>
         App.Account.GetModeratedAccountsAsync(blocked, cursor, ct);
 #endif
+
+    public static async Task<List<ListMembership>> ListsWithMembershipAsync(string did, CancellationToken ct) => Demo
+        ? [new($"at://{CurrentDid}/app.bsky.graph.list/1", "Rodzina", false, null), new($"at://{CurrentDid}/app.bsky.graph.list/2", "Przyjaciele z Krakowa", false, "at://x/app.bsky.graph.listitem/1"),
+           new($"at://{CurrentDid}/app.bsky.graph.list/3", "Spamerzy", true, null)]
+        : await App.Account.GetListsWithMembershipAsync(did, ct);
+
+    public static async Task<List<ModerationList>> SubscribedListsAsync(bool blocked, CancellationToken ct) => Demo
+        ? [blocked ? new("at://did:plc:demo/app.bsky.graph.list/b", "Boty i spam", "moderacja.example", null, false, "at://x/app.bsky.graph.listblock/1")
+                   : new("at://did:plc:demo/app.bsky.graph.list/m", "Głośne konta", "ktos.example", null, true, null)]
+        : await App.Account.GetSubscribedListsAsync(blocked, ct);
+
+    public static Task UnsubscribeAsync(ModerationList list) => Demo ? Task.CompletedTask
+        : list.BlockUri is { } uri ? App.Account.DeleteAsync(uri) : App.Account.MuteListAsync(list.Uri, false);
+
+    public static Task ReportAsync(System.Text.Json.Nodes.JsonObject subject, ReportReason reason, string details) =>
+        Demo ? Task.Delay(300) : App.Account.ReportAsync(subject, reason, details);
 }

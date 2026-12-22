@@ -185,3 +185,34 @@ public sealed record ContentFilters
         return result;
     }
 }
+
+/// <summary>Eine eigene Liste und ob ein bestimmtes Konto darin steht (ItemUri: dessen listitem).</summary>
+public sealed record ListMembership(string Uri, string Name, bool IsModeration, string? ItemUri);
+
+/// <summary>Eine Moderationsliste, die man abonniert hat: stummgeschaltet oder blockiert.</summary>
+public sealed record ModerationList(string Uri, string Name, string Creator, Uri? Avatar, bool Muted, string? BlockUri);
+
+/// <summary>Gründe für eine Meldung, wie com.atproto.moderation.defs sie kennt.</summary>
+public enum ReportReason { Spam, Violation, Misleading, Sexual, Rude, Other }
+
+public static class ListParser
+{
+    public static List<ListMembership> ParseMemberships(JsonElement response) =>
+        [.. Items(response, "listsWithMembership")
+            .Where(i => Prop(i, "list") is { } l && Str(l, "uri") is not null)
+            .Select(i =>
+            {
+                var list = Prop(i, "list")!.Value;
+                return new ListMembership(Str(list, "uri")!, Str(list, "name") is { Length: > 0 } name ? name : "?",
+                    Str(list, "purpose") == "app.bsky.graph.defs#modlist", Prop(i, "listItem") is { } item ? Str(item, "uri") : null);
+            })];
+
+    public static List<ModerationList> ParseSubscribed(JsonElement response) =>
+        [.. Items(response, "lists")
+            .Where(l => Str(l, "uri") is not null)
+            .Select(l => new ModerationList(Str(l, "uri")!, Str(l, "name") is { Length: > 0 } name ? name : "?",
+                Prop(l, "creator") is { } by ? Str(by, "handle") ?? "" : "", Web(Str(l, "avatar")),
+                Prop(l, "viewer") is { } v && IsTrue(v, "muted"), Prop(l, "viewer") is { } w ? Str(w, "blocked") : null))];
+
+    public static string ReasonType(ReportReason reason) => "com.atproto.moderation.defs#reason" + reason;
+}
