@@ -106,6 +106,11 @@ public partial class App : Application
     /// <summary>Startet EUforia neu, etwa nach einer Änderung des Designs.</summary>
     public static void Restart()
     {
+#if STORE
+        // Im Paket startet Windows die App neu; ein direkter Start der EXE hätte keine Paketidentität.
+        Microsoft.Windows.AppLifecycle.AppInstance.Restart("");
+        return;
+#endif
         System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!)
         {
             Arguments = string.Join(' ', Environment.GetCommandLineArgs().Skip(1).Select(a => $"\"{a}\"")),

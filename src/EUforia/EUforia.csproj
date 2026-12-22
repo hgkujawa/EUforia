@@ -18,6 +18,27 @@
     <Product>EUforia</Product>
   </PropertyGroup>
 
+  <!-- Store-Paket (MSIX): mit -p:Store=true. Ohne bleibt es die EXE zum direkten Starten. Der Store signiert das Paket selbst. -->
+  <PropertyGroup Condition="'$(Store)' == 'true'">
+    <WindowsPackageType>MSIX</WindowsPackageType>
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <GenerateAppxPackageOnBuild>true</GenerateAppxPackageOnBuild>
+    <AppxPackageSigningEnabled>false</AppxPackageSigningEnabled>
+    <AppxBundle>Never</AppxBundle>
+    <AppxSymbolPackageEnabled>false</AppxSymbolPackageEnabled>
+    <UapAppxPackageBuildMode>StoreUpload</UapAppxPackageBuildMode>
+    <AppxPackageDir>$(MSBuildThisFileDirectory)..\..\.build\store\</AppxPackageDir>
+    <DefineConstants>$(DefineConstants);STORE</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(Store)' == 'true'">
+    <Content Include="Package\Images\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(Store)' != 'true'">
+    <None Remove="Package.appxmanifest" />
+    <AppxManifest Remove="Package.appxmanifest" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.2" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.0" />

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Paket für den Microsoft Store. Name und Publisher der Identity kommen aus dem Partner Center
+  (Produkt > Produktidentität) und müssen dort genau so stehen. Gebaut wird es mit:
+  dotnet publish src/EUforia -c Release -p:Platform=x64 -p:Store=true
+-->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap rescap">
+
+  <Identity Name="EUforia.Placeholder" Publisher="CN=Placeholder" Version="0.1.0.0" />
+
+  <Properties>
+    <DisplayName>EUforia</DisplayName>
+    <PublisherDisplayName>Hans-Georg Kujawa</PublisherDisplayName>
+    <Logo>Package\Images\StoreLogo.png</Logo>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.22000.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="pl-PL" />
+    <Resource Language="de-DE" />
+    <Resource Language="en-GB" />
+  </Resources>
+
+  <Applications>
+    <Application Id="App" Executable="$targetnametoken$.exe" EntryPoint="$targetentrypoint$">
+      <uap:VisualElements
+        DisplayName="EUforia"
+        Description="Lekki klient Eurosky i Bluesky"
+        BackgroundColor="transparent"
+        Square150x150Logo="Package\Images\Square150x150Logo.png"
+        Square44x44Logo="Package\Images\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Package\Images\Wide310x150Logo.png" />
+        <uap:SplashScreen Image="Package\Images\SplashScreen.png" />
+      </uap:VisualElements>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <Capability Name="internetClient" />
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>
