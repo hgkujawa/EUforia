@@ -21,6 +21,8 @@
   <!-- Store-Paket (MSIX): mit -p:Store=true. Ohne bleibt es die EXE zum direkten Starten. Der Store signiert das Paket selbst. -->
   <PropertyGroup Condition="'$(Store)' == 'true'">
     <WindowsPackageType>MSIX</WindowsPackageType>
+    <!-- .NET gibt es im Store nicht als Abhängigkeit, es muss im Paket stecken. Die Windows App Runtime liefert der Store mit. -->
+    <SelfContained>true</SelfContained>
     <EnableMsixTooling>true</EnableMsixTooling>
     <GenerateAppxPackageOnBuild>true</GenerateAppxPackageOnBuild>
     <AppxPackageSigningEnabled>false</AppxPackageSigningEnabled>
