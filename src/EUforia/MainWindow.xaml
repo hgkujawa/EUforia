@@ -85,6 +85,7 @@
             <StackPanel x:Name="RightColumn" Grid.Column="3" Width="316" Padding="16,16,0,16" Spacing="16">
                 <AutoSuggestBox x:Name="SearchBox" PlaceholderText="{x:Bind core:Texts.Search}" QueryIcon="Find" QuerySubmitted="OnSearch"
                                 AutomationProperties.Name="{x:Bind core:Texts.SearchPosts}" />
+                <views:TrendsPanel />
                 <views:LegalLinks />
             </StackPanel>
         </Grid>

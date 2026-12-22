@@ -525,6 +525,29 @@ public class ActionTests
     }
 
     [TestMethod]
+    public void TrendsCountTagsAndActiveAccounts()
+    {
+        var now = DateTimeOffset.Parse("2026-12-22T12:00:00Z");
+        var n = 0;
+        Post P(string author, string lang, int hoursAgo, params string[] tags) => new()
+        {
+            AtUri = $"at://{author}/app.bsky.feed.post/{n++}", Cid = "c", WebUri = new("https://bsky.app"), AuthorDid = author, AuthorName = author, AuthorHandle = author + ".test",
+            CreatedAt = now.AddHours(-hoursAgo), Languages = [lang], Text = [new("Text "), .. tags.Select(t => new TextSegment("#" + t, Tag: t))],
+        };
+        var settings = new AppSettings { Languages = ["de", "pl"] };
+        var trends = Trends.From(
+        [
+            P("a", "de", 1, "Ostsee"), P("b", "pl", 2, "ostsee", "Kraków"), P("a", "de", 3, "Kraków"),
+            P("c", "de", 30, "Ostsee"),        // zu alt
+            P("d", "fr", 1, "Ostsee", "Paris"), // andere Sprache
+            P("e", "de", 1, "Allein"), P("e", "de", 2, "Allein"), // nur ein Konto
+            P("me", "de", 1, "Ostsee"),        // eigener Beitrag
+        ], settings, "me", now);
+        Assert.AreEqual("Kraków:2, Ostsee:2", string.Join(", ", trends.Tags.Select(t => $"{t.Tag}:{t.Posts}")));
+        Assert.AreEqual("a:2, e:2", string.Join(", ", trends.Accounts.Select(a => $"{a.Did}:{a.Posts}")));
+    }
+
+    [TestMethod]
     public void SessionListKeepsOneSessionPerAccount()
     {
         Session S(string did, string token) => new()

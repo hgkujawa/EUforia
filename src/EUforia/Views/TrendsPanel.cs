@@ -1,0 +1,152 @@
+using EUforia.Core;
+using Microsoft.UI;
+using Microsoft.UI.Text;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Imaging;
+
+namespace EUforia.Views;
+
+/// <summary>Rechte Spalte: beliebte Hashtags und aktivste Konten aus der eigenen Timeline der letzten 24 Stunden.</summary>
+public sealed partial class TrendsPanel : UserControl
+{
+    // So viele Seiten der Timeline zu je 50 Beiträgen höchstens, alle zehn Minuten neu.
+    private const int MaxPages = 4;
+    private static readonly TimeSpan Interval = TimeSpan.FromMinutes(10);
+
+    private readonly StackPanel panel = new() { Spacing = 16 };
+    private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer timer;
+    private CancellationTokenSource loading = new();
+    private List<Post> posts = [];
+
+    public TrendsPanel()
+    {
+        Content = panel;
+        Visibility = Visibility.Collapsed;
+        timer = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread().CreateTimer();
+        timer.Interval = Interval;
+        timer.Tick += async (_, _) => await LoadAsync();
+        Loaded += async (_, _) =>
+        {
+            timer.Start();
+            await LoadAsync();
+        };
+        App.Account.Changed += () => DispatcherQueue.TryEnqueue(async () => await LoadAsync());
+        // Andere Sprachen oder neue Stummschaltungen: neu zählen, ohne neu zu laden.
+        App.Store.SettingsChanged += () => DispatcherQueue.TryEnqueue(Show);
+    }
+
+    private async Task LoadAsync()
+    {
+        loading.Cancel();
+        loading = new();
+        var ct = loading.Token;
+        if (App.Account.Session is null && !Source.Demo)
+        {
+            posts = [];
+            Show();
+            return;
+        }
+        try
+        {
+            var collected = new List<Post>();
+            string? cursor = null;
+            for (var page = 0; page < MaxPages; page++)
+            {
+                var result = await Source.TimelineAsync(cursor, ct);
+                collected.AddRange(result.Posts);
+                // Genug, sobald die Timeline über die 24 Stunden hinaus reicht.
+                if (result.Cursor is null || result.Cursor == cursor || result.Posts.Count == 0
+                    || result.Posts.Min(p => p.CreatedAt) < DateTimeOffset.Now - Trends.Window) break;
+                cursor = result.Cursor;
+            }
+            if (ct.IsCancellationRequested) return;
+            posts = collected;
+            Show();
+        }
+        catch { }
+    }
+
+    private void Show()
+    {
+        panel.Children.Clear();
+        var trends = Trends.From(posts, App.Store.Settings, Source.CurrentDid, DateTimeOffset.Now);
+        Visibility = trends.IsEmpty ? Visibility.Collapsed : Visibility.Visible;
+        if (trends.IsEmpty) return;
+
+        if (trends.Tags.Count > 0)
+        {
+            var tags = Section(Texts.PopularTags);
+            foreach (var tag in trends.Tags)
+                tags.Children.Add(Row(null, "#" + tag.Tag, Texts.PostsCount(tag.Posts), () => App.ShowSearch("#" + tag.Tag)));
+        }
+        if (trends.Accounts.Count > 0)
+        {
+            var accounts = Section(Texts.ActiveAccounts);
+            foreach (var account in trends.Accounts)
+            {
+                var picture = new PersonPicture
+                {
+                    Width = 32, Height = 32, DisplayName = account.Name,
+                    ProfilePicture = account.Avatar is null ? null : new BitmapImage(account.Avatar) { DecodePixelWidth = 64 },
+                };
+                accounts.Children.Add(Row(picture, account.Name, Texts.PostsCount(account.Posts), () => App.ShowProfile(account.Did)));
+            }
+        }
+        panel.Children.Add(new TextBlock
+        {
+            Text = Texts.TrendsNote, TextWrapping = TextWrapping.Wrap,
+            Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"], Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"],
+        });
+    }
+
+    private StackPanel Section(string title)
+    {
+        var list = new StackPanel();
+        var card = new Border
+        {
+            CornerRadius = new(8), Padding = new(0, 12, 0, 8), BorderThickness = new(1),
+            Background = (Brush)Application.Current.Resources["CardBackgroundFillColorDefaultBrush"],
+            BorderBrush = (Brush)Application.Current.Resources["CardStrokeColorDefaultBrush"],
+            Child = new StackPanel
+            {
+                Spacing = 4,
+                Children =
+                {
+                    new TextBlock { Text = title, Margin = new(16, 0, 16, 4), Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"] },
+                    list,
+                },
+            },
+        };
+        AutomationProperties.SetName(list, title);
+        panel.Children.Add(card);
+        return list;
+    }
+
+    private static Button Row(FrameworkElement? picture, string title, string detail, Action open)
+    {
+        var line = new Grid { ColumnSpacing = 12 };
+        line.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
+        line.ColumnDefinitions.Add(new());
+        if (picture is not null) line.Children.Add(picture);
+        var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        Grid.SetColumn(text, 1);
+        text.Children.Add(new TextBlock { Text = title, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = TextWrapping.NoWrap });
+        text.Children.Add(new TextBlock
+        {
+            Text = detail, Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"],
+            Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"],
+        });
+        line.Children.Add(text);
+        var button = new Button
+        {
+            Content = line, Padding = new(16, 6, 16, 6), BorderThickness = new(0), CornerRadius = new(0), Background = new SolidColorBrush(Colors.Transparent),
+            HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
+        };
+        AutomationProperties.SetName(button, $"{title}, {detail}");
+        button.Click += (_, _) => open();
+        return button;
+    }
+}
