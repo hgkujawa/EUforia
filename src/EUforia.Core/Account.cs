@@ -216,11 +216,89 @@ public sealed class Account : IRecordWriter
             if (image is ImageChange.Remove) profile.Remove(key);
             else if (image is ImageChange.Replace { Data: var data, MimeType: var mime }) profile[key] = await UploadBlobAsync(data, mime);
         }
+
+        // Links sind eigene Einträge (app.bsky.actor.link); das Profil nennt sie in der gezeigten Reihenfolge.
+        var dropped = new List<string>();
+        if (edit.Links is { } links)
+        {
+            var old = await GetOwnLinksAsync();
+            var refs = new JsonArray();
+            foreach (var link in links.Take(ProfileLinks.Max))
+            {
+                var url = ProfileLinks.Normalize(link.Url) ?? throw new EUforiaException(Texts.LinkInvalid(link.Url));
+                var title = link.Title.Trim();
+                var before = old.FirstOrDefault(o => o.Uri is not null && o.Uri == link.Uri);
+                PostRef saved;
+                if (before is { Uri: { } uri, Cid: { } same } && before.Url == url && before.Title == title) saved = new(uri, same);
+                else
+                {
+                    var record = new JsonObject { ["$type"] = "app.bsky.actor.link", ["url"] = url };
+                    if (title.Length > 0) record["title"] = title;
+                    // Das Symbol der Seite bleibt, solange die Adresse gleich ist.
+                    if (before is { Icon: { } icon } && before.Url == url) record["icon"] = icon.DeepClone();
+                    if (before?.Uri is { } existing)
+                    {
+                        record["createdAt"] = before.CreatedAt ?? DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", System.Globalization.CultureInfo.InvariantCulture);
+                        using var put = await PostAsync("com.atproto.repo.putRecord", new()
+                        {
+                            ["collection"] = "app.bsky.actor.link", ["rkey"] = existing.Split('/')[^1], ["record"] = record,
+                        });
+                        saved = new(put.RootElement.GetProperty("uri").GetString()!, put.RootElement.GetProperty("cid").GetString()!);
+                    }
+                    else saved = await CreateAsync("app.bsky.actor.link", record);
+                }
+                refs.Add(new JsonObject { ["uri"] = saved.Uri, ["cid"] = saved.Cid });
+            }
+            if (refs.Count == 0) profile.Remove("links"); else profile["links"] = refs;
+            profile.Remove("website");
+            var kept = refs.Select(r => (string?)r!["uri"]).ToHashSet();
+            dropped.AddRange(old.Where(o => o.Uri is not null && !kept.Contains(o.Uri)).Select(o => o.Uri!));
+        }
+
         var request = new JsonObject { ["collection"] = collection, ["rkey"] = "self", ["record"] = profile };
         // swapRecord: Hat eine andere App das Profil inzwischen geändert, lehnt der Server ab, statt es zu überschreiben.
         if (cid is not null) request["swapRecord"] = cid;
         (await PostAsync("com.atproto.repo.putRecord", request)).Dispose();
         knownProfile = null;
+        // Erst löschen, wenn das Profil nicht mehr auf sie zeigt.
+        foreach (var uri in dropped)
+        {
+            try { await DeleteAsync(uri); }
+            catch (EUforiaException) { }
+        }
+    }
+
+    /// <summary>Die eigenen Profil-Links direkt aus dem Repository, in der Reihenfolge des Profils.</summary>
+    public async Task<IReadOnlyList<LinkEdit>> GetOwnLinksAsync()
+    {
+        var did = Session?.Did ?? throw new SessionExpiredException();
+        List<string> order;
+        try
+        {
+            using var profile = await GetAsync($"/xrpc/com.atproto.repo.getRecord?repo={Uri.EscapeDataString(did)}&collection=app.bsky.actor.profile&rkey=self", CancellationToken.None);
+            order = profile.RootElement.GetProperty("value").TryGetProperty("links", out var refs) && refs.ValueKind == JsonValueKind.Array
+                ? [.. refs.EnumerateArray().Select(r => r.TryGetProperty("uri", out var u) ? u.GetString() ?? "" : "")]
+                : [];
+            if (order.Count == 0 && profile.RootElement.GetProperty("value").TryGetProperty("website", out var site) && site.GetString() is { } website)
+                return [new LinkEdit(website, "")];
+        }
+        catch (EUforiaException e) when (e.Message.Contains("RecordNotFound", StringComparison.Ordinal)) { return []; }
+        if (order.Count == 0) return [];
+        using var list = await GetAsync($"/xrpc/com.atproto.repo.listRecords?repo={Uri.EscapeDataString(did)}&collection=app.bsky.actor.link&limit=100", CancellationToken.None);
+        var records = list.RootElement.GetProperty("records").EnumerateArray().ToDictionary(r => r.GetProperty("uri").GetString() ?? "", r => r);
+        var result = new List<LinkEdit>();
+        foreach (var uri in order)
+        {
+            if (!records.TryGetValue(uri, out var r)) continue;
+            var value = r.GetProperty("value");
+            string? Text(string key) => value.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+            result.Add(new LinkEdit(Text("url") ?? "", Text("title") ?? "")
+            {
+                Uri = uri, Cid = r.GetProperty("cid").GetString(), CreatedAt = Text("createdAt"),
+                Icon = value.TryGetProperty("icon", out var icon) ? JsonNode.Parse(icon.GetRawText()) as JsonObject : null,
+            });
+        }
+        return result;
     }
 
     /// <summary>Benachrichtigungen, neueste zuerst; mit mentionsOnly nur Antworten, Erwähnungen und Zitate.</summary>

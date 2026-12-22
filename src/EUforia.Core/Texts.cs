@@ -461,6 +461,12 @@ public static class Texts
     public static string ProfilePronouns => L("Zaimki", "Pronomen", "Pronouns");
     public static string ProfilePicture => L("Zdjęcie profilowe", "Profilbild", "Profile picture");
     public static string ProfileBanner => L("Baner", "Banner", "Banner");
+    public static string ProfileLinksHeader => L("Linki", "Links", "Links");
+    public static string AddLink => L("Dodaj link", "Link hinzufügen", "Add link");
+    public static string LinkTitle => L("Tytuł (opcjonalnie)", "Titel (optional)", "Title (optional)");
+    public static string LinkAddress => L("Adres, np. example.org", "Adresse, etwa example.org", "Address, e.g. example.org");
+    public static string MoveUp => L("Przesuń w górę", "Nach oben", "Move up");
+    public static string LinkInvalid(string url) => L($"To nie jest poprawny adres https: {url}", $"Das ist keine gültige https-Adresse: {url}", $"This is not a valid https address: {url}");
     public static string ChangePicture => L("Zmień", "Ändern", "Change");
     public static string TooLong(int used, int max) => L($"{used} z {max} – za długie", $"{used} von {max}, zu lang", $"{used} of {max}, too long");
     public static string NotSignedIn => L("Niezalogowano", "Nicht angemeldet", "Not signed in");

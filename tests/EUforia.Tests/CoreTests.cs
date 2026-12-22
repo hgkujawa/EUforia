@@ -515,6 +515,16 @@ public class ActionTests
     }
 
     [TestMethod]
+    public void ProfileLinksAreHttps()
+    {
+        Assert.AreEqual("https://example.org/", ProfileLinks.Normalize(" example.org "));
+        Assert.AreEqual("https://rentenbaer.de/euforia", ProfileLinks.Normalize("https://rentenbaer.de/euforia"));
+        Assert.IsNull(ProfileLinks.Normalize("http://example.org"));
+        Assert.IsNull(ProfileLinks.Normalize("localhost"));
+        Assert.IsNull(ProfileLinks.Normalize(""));
+    }
+
+    [TestMethod]
     public void ScopeIsWellFormed()
     {
         // Jeder Bestandteil hat die Form name=wert, ohne verirrte Gleichheitszeichen.

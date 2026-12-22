@@ -79,14 +79,17 @@ public sealed partial class ProfileView : Page
         shownProfile = profile;
         // Knöpfe nur bei fremden Profilen und wenn man angemeldet ist.
         var other = profile.Did.Length > 0 && profile.Did != Source.CurrentDid && Source.CurrentDid is not null;
-        Actions.Visibility = other ? Visibility.Visible : Visibility.Collapsed;
-        EditButton.Visibility = profile.Did.Length > 0 && profile.Did == Source.CurrentDid ? Visibility.Visible : Visibility.Collapsed;
+        own = profile.Did.Length > 0 && profile.Did == Source.CurrentDid;
+        Actions.Visibility = other || own ? Visibility.Visible : Visibility.Collapsed;
+        EditButton.Visibility = own ? Visibility.Visible : Visibility.Collapsed;
         FollowsYou.Visibility = other && profile.FollowsYou ? Visibility.Visible : Visibility.Collapsed;
         ShowRelation();
         Details.Visibility = Visibility.Visible;
     }
 
-    private async void OnEdit(object sender, RoutedEventArgs e)
+    private async void OnEdit(object sender, RoutedEventArgs e) => await EditAsync();
+
+    private async Task EditAsync()
     {
         if (shownProfile is not { } profile) return;
         if (!await ProfileEditor.EditAsync(this, profile)) return;
@@ -105,14 +108,15 @@ public sealed partial class ProfileView : Page
     }
 
     private Profile? shownProfile;
+    private bool own;
     private bool relating;
 
     private void ShowRelation()
     {
         if (shownProfile is not { } profile) return;
-        BellButton.Visibility = (profile.CanSubscribe || Source.Demo) && profile.BlockUri is null ? Visibility.Visible : Visibility.Collapsed;
+        BellButton.Visibility = !own && (profile.CanSubscribe || Source.Demo) && profile.BlockUri is null ? Visibility.Visible : Visibility.Collapsed;
         ShowBell(profile.Subscription);
-        FollowButton.Visibility = MessageButton.Visibility = profile.BlockUri is null ? Visibility.Visible : Visibility.Collapsed;
+        FollowButton.Visibility = MessageButton.Visibility = !own && profile.BlockUri is null ? Visibility.Visible : Visibility.Collapsed;
         FollowButton.Content = profile.YouFollow ? Texts.YouFollowThem : profile.FollowsYou ? Texts.FollowBack : Texts.Follow;
         FollowButton.Style = profile.YouFollow ? null : (Style)Application.Current.Resources["AccentButtonStyle"];
         var hint = profile.YouFollow ? Texts.Unfollow : (string)FollowButton.Content;
@@ -147,6 +151,12 @@ public sealed partial class ProfileView : Page
         Add(Texts.CopyHandle, "\uE8C8", () => Copy("@" + profile.Handle));
         Add(Texts.SearchTheirPosts, "\uE721", () => App.ShowSearch($"from:{profile.Handle} "));
         MoreMenu.Items.Add(new MenuFlyoutSeparator());
+        // Im eigenen Profil: nur kopieren, suchen und Listen.
+        if (own)
+        {
+            Add(Texts.AddToLists, "\uE710", () => ModerationDialogs.ShowListsAsync(this, profile));
+            return;
+        }
         var hidden = App.Store.Settings.HiddenReposters.Contains(profile.Did);
         Add(hidden ? Texts.ShowReposts : Texts.HideReposts, "\uE8EE", () =>
         {

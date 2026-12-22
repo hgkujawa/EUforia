@@ -72,6 +72,13 @@ public static class Source
     // Im Demo-Modus bleiben Änderungen am eigenen Profil im Speicher.
     private static Profile? demoProfile;
 
+    public static async Task<IReadOnlyList<LinkEdit>> OwnLinksAsync()
+    {
+        if (!Demo) return await App.Account.GetOwnLinksAsync();
+        var profile = await ProfileAsync(DemoSession.Did, default);
+        return [.. profile.Links.Select(l => new LinkEdit(l.Uri.AbsoluteUri, l.Title))];
+    }
+
     public static async Task UpdateProfileAsync(ProfileEdit edit)
     {
         if (!Demo) { await App.Account.UpdateProfileAsync(edit); return; }
@@ -88,6 +95,8 @@ public static class Source
         {
             Name = edit.Name.Trim().Length > 0 ? edit.Name.Trim() : profile.Handle, Description = edit.Description.Trim(), Pronouns = edit.Pronouns.Trim(),
             Avatar = Picture(edit.Avatar, profile.Avatar, "avatar"), Banner = Picture(edit.Banner, profile.Banner, "banner"),
+            Links = edit.Links is null ? profile.Links : [.. edit.Links.Select(l => ProfileLinks.Normalize(l.Url) is { } url
+                ? new ProfileLink(new Uri(url), l.Title.Trim().Length > 0 ? l.Title.Trim() : new Uri(url).Host, null) : null).OfType<ProfileLink>()],
         };
     }
 
@@ -272,6 +281,8 @@ public static class Source
     public static Task<Profile> OwnProfileAsync() => App.Account.GetOwnProfileAsync();
 
     public static Task UpdateProfileAsync(ProfileEdit edit) => App.Account.UpdateProfileAsync(edit);
+
+    public static Task<IReadOnlyList<LinkEdit>> OwnLinksAsync() => App.Account.GetOwnLinksAsync();
 
     public static Task<List<UserList>> OwnListsAsync(CancellationToken ct) => App.Account.GetOwnListsAsync(ct);
 

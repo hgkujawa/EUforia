@@ -18,6 +18,10 @@ public static class ProfileEditor
     {
         if (owner.XamlRoot is null) return false;
         ImageChange? avatar = null, banner = null;
+        // Ohne die gespeicherten Links bleiben sie unverändert, der Rest lässt sich trotzdem bearbeiten.
+        IReadOnlyList<LinkEdit>? loadedLinks;
+        try { loadedLinks = await Source.OwnLinksAsync(); }
+        catch (Exception e) when (e is EUforiaException or HttpRequestException or System.Text.Json.JsonException) { loadedLinks = null; }
 
         var bannerImage = new Image { Stretch = Stretch.UniformToFill, Source = profile.Banner is null ? null : new BitmapImage(profile.Banner) };
         var bannerBox = new Border
@@ -61,6 +65,12 @@ public static class ProfileEditor
         content.Children.Add(name.Panel);
         content.Children.Add(pronouns.Panel);
         content.Children.Add(description.Panel);
+        var links = loadedLinks is null ? null : new LinkList(loadedLinks);
+        if (links is not null)
+        {
+            content.Children.Add(new TextBlock { Text = Texts.ProfileLinksHeader, Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"], Margin = new(0, 4, 0, 0) });
+            content.Children.Add(links.Panel);
+        }
         dialog.Content = new ScrollViewer { Content = content, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
 
         dialog.PrimaryButtonClick += async (_, args) =>
@@ -70,7 +80,10 @@ public static class ProfileEditor
             {
                 dialog.IsPrimaryButtonEnabled = false;
                 error.Visibility = Visibility.Collapsed;
-                await Source.UpdateProfileAsync(new(name.Box.Text, description.Box.Text.Replace('\r', '\n'), pronouns.Box.Text, avatar, banner));
+                await Source.UpdateProfileAsync(new(name.Box.Text, description.Box.Text.Replace('\r', '\n'), pronouns.Box.Text, avatar, banner)
+                {
+                    Links = links?.Collect(),
+                });
             }
             catch (Exception e)
             {
@@ -129,6 +142,82 @@ public static class ProfileEditor
         row.Children.Add(change);
         row.Children.Add(remove);
         return row;
+    }
+
+    // Die Links untereinander: Titel, Adresse, nach oben, entfernen; darunter "Link hinzufügen".
+    private sealed class LinkList
+    {
+        public StackPanel Panel { get; } = new() { Spacing = 8 };
+        private readonly StackPanel rows = new() { Spacing = 8 };
+        private readonly Button add = new() { Content = Texts.AddLink };
+        private readonly List<(Grid Row, TextBox Title, TextBox Url, LinkEdit? Original)> items = [];
+
+        public LinkList(IReadOnlyList<LinkEdit> links)
+        {
+            foreach (var link in links.Take(ProfileLinks.Max)) Add(link);
+            add.Click += (_, _) => { Add(null); items[^1].Url.Focus(FocusState.Programmatic); };
+            Panel.Children.Add(rows);
+            Panel.Children.Add(add);
+            Update();
+        }
+
+        private void Add(LinkEdit? link)
+        {
+            var row = new Grid { ColumnSpacing = 8 };
+            row.ColumnDefinitions.Add(new() { Width = new GridLength(150) });
+            row.ColumnDefinitions.Add(new() { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
+            row.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
+            var title = new TextBox { Text = link?.Title ?? "", PlaceholderText = Texts.LinkTitle, MaxLength = ProfileLinks.MaxTitle };
+            var url = new TextBox { Text = link?.Url ?? "", PlaceholderText = Texts.LinkAddress, InputScope = new() { Names = { new() { NameValue = Microsoft.UI.Xaml.Input.InputScopeNameValue.Url } } } };
+            var up = IconButton("\uE70E", Texts.MoveUp);
+            var remove = IconButton("\uE74D", Texts.Remove);
+            Grid.SetColumn(url, 1);
+            Grid.SetColumn(up, 2);
+            Grid.SetColumn(remove, 3);
+            row.Children.Add(title);
+            row.Children.Add(url);
+            row.Children.Add(up);
+            row.Children.Add(remove);
+            var item = (row, title, url, link);
+            items.Add(item);
+            rows.Children.Add(row);
+            up.Click += (_, _) =>
+            {
+                var i = items.FindIndex(x => x.Row == row);
+                if (i <= 0) return;
+                (items[i - 1], items[i]) = (items[i], items[i - 1]);
+                rows.Children.RemoveAt(i);
+                rows.Children.Insert(i - 1, row);
+                Update();
+            };
+            remove.Click += (_, _) =>
+            {
+                items.RemoveAll(x => x.Row == row);
+                rows.Children.Remove(row);
+                Update();
+            };
+            Update();
+        }
+
+        private static Button IconButton(string glyph, string name)
+        {
+            var button = new Button { Content = new FontIcon { Glyph = glyph, FontSize = 14 }, Padding = new(8), VerticalAlignment = VerticalAlignment.Stretch };
+            ToolTipService.SetToolTip(button, name);
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, name);
+            return button;
+        }
+
+        private void Update()
+        {
+            add.IsEnabled = items.Count < ProfileLinks.Max;
+            for (var i = 0; i < items.Count; i++) ((Button)items[i].Row.Children[2]).IsEnabled = i > 0;
+        }
+
+        /// <summary>Leere Zeilen fallen weg; eine ungültige Adresse meldet das Speichern.</summary>
+        public IReadOnlyList<LinkEdit> Collect() =>
+            [.. items.Where(x => x.Url.Text.Trim().Length > 0).Select(x =>
+                (x.Original ?? new LinkEdit("", "")) with { Url = ProfileLinks.Normalize(x.Url.Text) ?? x.Url.Text.Trim(), Title = x.Title.Text.Trim() })];
     }
 
     private sealed class TextField

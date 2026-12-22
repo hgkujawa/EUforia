@@ -31,7 +31,7 @@ public sealed class OAuthClient(HttpClient http)
     // getFeedSkeleton verlangt der Server zusätzlich, weil er damit in unserem Namen den Betreiber des Feeds fragt.
     public const string Scope = "atproto "
         + "repo?collection=app.bsky.feed.like&collection=app.bsky.feed.repost&collection=app.bsky.feed.post&collection=app.bsky.feed.threadgate&collection=app.bsky.feed.postgate&collection=app.bsky.graph.follow&collection=app.bsky.graph.block&collection=app.bsky.graph.listitem&collection=app.bsky.graph.listblock&action=create&action=delete "
-        + "repo:app.bsky.actor.profile?action=create&action=update "
+        + "repo:app.bsky.actor.profile?action=create&action=update repo:app.bsky.actor.link "
         // Bilder und Videos für eigene Beiträge.
         + "blob?accept=image/*&accept=video/* "
         // uploadBlob und getUploadLimits für Zugangsmarken des Videodienstes; chat.bsky.* für Direktnachrichten.

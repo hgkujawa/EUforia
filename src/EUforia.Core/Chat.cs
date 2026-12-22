@@ -64,7 +64,39 @@ public static class ChatParser
 }
 
 /// <summary>Neue Angaben für das eigene Profil.</summary>
-public sealed record ProfileEdit(string Name, string Description, string Pronouns, ImageChange? Avatar, ImageChange? Banner);
+public sealed record ProfileEdit(string Name, string Description, string Pronouns, ImageChange? Avatar, ImageChange? Banner)
+{
+    /// <summary>Die Links in der gewünschten Reihenfolge; null heißt unverändert.</summary>
+    public IReadOnlyList<LinkEdit>? Links { get; init; }
+}
+
+/// <summary>Ein Profil-Link beim Bearbeiten; Uri und Cid hat er, sobald er gespeichert ist.</summary>
+public sealed record LinkEdit(string Url, string Title)
+{
+    public string? Uri { get; init; }
+    public string? Cid { get; init; }
+    public string? CreatedAt { get; init; }
+    public System.Text.Json.Nodes.JsonObject? Icon { get; init; }
+}
+
+public static class ProfileLinks
+{
+    /// <summary>Höchstens so viele Links zeigt ein Profil.</summary>
+    public const int Max = 10;
+
+    /// <summary>Höchstens so viele Schriftzeichen hat ein Linktitel.</summary>
+    public const int MaxTitle = 40;
+
+    /// <summary>Macht aus einer Eingabe wie "example.org" eine https-Adresse; null, wenn es keine gültige Webadresse ist.</summary>
+    public static string? Normalize(string input)
+    {
+        var text = input.Trim();
+        if (text.Length == 0) return null;
+        if (!text.Contains("://", StringComparison.Ordinal)) text = "https://" + text;
+        if (!System.Uri.TryCreate(text, UriKind.Absolute, out var uri) || uri.Scheme != System.Uri.UriSchemeHttps || !uri.Host.Contains('.')) return null;
+        return uri.AbsoluteUri;
+    }
+}
 
 /// <summary>Bild oder Banner: neu setzen oder entfernen; null heißt unverändert.</summary>
 public abstract record ImageChange
