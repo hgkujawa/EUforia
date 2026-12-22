@@ -82,6 +82,12 @@ public sealed partial class PostListView : UserControl
             double[][] lines = [[0.9, 0.75, 0.4], [0.8, 0.55], [0.95, 0.85, 0.7, 0.3], [0.6, 0.45]];
             foreach (var widths in lines) SkeletonPosts.Children.Add(SkeletonPost(widths));
         }
+        if (show)
+        {
+            // Von oben anfangen, die Platzhalter stehen gleich unter dem Kopf (etwa "Was gibt's Neues?" oder dem Profil).
+            if (FindScroller(PostList) is { } scroller) scroller.ChangeView(null, 0, null, true);
+            Skeleton.Margin = new(0, (Header as FrameworkElement)?.ActualHeight ?? 0, 0, 0);
+        }
         Skeleton.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         if (show) Pulse.Begin(); else Pulse.Stop();
     }
@@ -102,6 +108,16 @@ public sealed partial class PostListView : UserControl
         var board = new Microsoft.UI.Xaml.Media.Animation.Storyboard();
         board.Children.Add(animation);
         return board;
+    }
+
+    private static ScrollViewer? FindScroller(DependencyObject parent)
+    {
+        for (var i = 0; i < Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChild(parent, i);
+            if ((child as ScrollViewer ?? FindScroller(child)) is { } found) return found;
+        }
+        return null;
     }
 
     private static Grid SkeletonPost(double[] widths)
