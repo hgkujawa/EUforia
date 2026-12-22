@@ -4,7 +4,10 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace EUforia.Views;
 
-/// <summary>Sprachauswahl, in der rechten Spalte und in den Einstellungen.</summary>
+/// <summary>
+/// Sprachauswahl, in der rechten Spalte und in den Einstellungen. Die gewählten Sprachen stehen oben,
+/// die übrigen EU-Sprachen aufklappbar darunter; die Aufteilung gilt ab dem nächsten Öffnen.
+/// </summary>
 public sealed partial class LanguageFilterView : UserControl
 {
     private readonly List<CheckBox> boxes = [];
@@ -17,13 +20,20 @@ public sealed partial class LanguageFilterView : UserControl
     public LanguageFilterView()
     {
         var panel = new StackPanel();
+        var others = new StackPanel();
         foreach (var language in PostLanguages.Available)
         {
             var box = new CheckBox { Content = language.Name, Tag = language.Code };
             box.Click += Save;
             boxes.Add(box);
-            panel.Children.Add(box);
+            (App.Store.Settings.Languages.Contains(language.Code) ? panel : others).Children.Add(box);
         }
+        if (others.Children.Count > 0)
+            panel.Children.Add(new Expander
+            {
+                Header = Texts.MoreLanguages, Content = others, Margin = new(0, 4, 0, 0),
+                HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left,
+            });
         unlabelled.Toggled += Save;
         panel.Children.Add(unlabelled);
         Content = panel;

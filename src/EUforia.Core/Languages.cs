@@ -3,20 +3,49 @@ namespace EUforia.Core;
 /// <summary>Sprache eines Beitrags; der Name folgt der Sprache der Oberfläche.</summary>
 public sealed record PostLanguage(string Code)
 {
-    public string Name => Code switch { "de" => Texts.German, "pl" => Texts.Polish, _ => Texts.NoLanguage };
+    public string Name => PostLanguages.Names.TryGetValue(Code, out var names) ? Texts.L(names.Pl, names.De, names.En) : Texts.NoLanguage;
 }
 
 public static class PostLanguages
 {
-    /// <summary>Auswählbare Sprachen. Weitere EU-Amtssprachen hier ergänzen.</summary>
-    public static IReadOnlyList<PostLanguage> Available { get; } =
-    [
-        new("de"),
-        new("pl"),
-    ];
+    /// <summary>Die 24 Amtssprachen der EU, mit Namen auf Polnisch, Deutsch und Englisch.</summary>
+    internal static readonly Dictionary<string, (string Pl, string De, string En)> Names = new()
+    {
+        ["bg"] = ("Bułgarski", "Bulgarisch", "Bulgarian"),
+        ["cs"] = ("Czeski", "Tschechisch", "Czech"),
+        ["da"] = ("Duński", "Dänisch", "Danish"),
+        ["de"] = ("Niemiecki", "Deutsch", "German"),
+        ["el"] = ("Grecki", "Griechisch", "Greek"),
+        ["en"] = ("Angielski", "Englisch", "English"),
+        ["es"] = ("Hiszpański", "Spanisch", "Spanish"),
+        ["et"] = ("Estoński", "Estnisch", "Estonian"),
+        ["fi"] = ("Fiński", "Finnisch", "Finnish"),
+        ["fr"] = ("Francuski", "Französisch", "French"),
+        ["ga"] = ("Irlandzki", "Irisch", "Irish"),
+        ["hr"] = ("Chorwacki", "Kroatisch", "Croatian"),
+        ["hu"] = ("Węgierski", "Ungarisch", "Hungarian"),
+        ["it"] = ("Włoski", "Italienisch", "Italian"),
+        ["lt"] = ("Litewski", "Litauisch", "Lithuanian"),
+        ["lv"] = ("Łotewski", "Lettisch", "Latvian"),
+        ["mt"] = ("Maltański", "Maltesisch", "Maltese"),
+        ["nl"] = ("Niderlandzki", "Niederländisch", "Dutch"),
+        ["pl"] = ("Polski", "Polnisch", "Polish"),
+        ["pt"] = ("Portugalski", "Portugiesisch", "Portuguese"),
+        ["ro"] = ("Rumuński", "Rumänisch", "Romanian"),
+        ["sk"] = ("Słowacki", "Slowakisch", "Slovak"),
+        ["sl"] = ("Słoweński", "Slowenisch", "Slovenian"),
+        ["sv"] = ("Szwedzki", "Schwedisch", "Swedish"),
+    };
+
+    /// <summary>Auswählbare Sprachen, nach dem Namen in der Sprache der Oberfläche sortiert.</summary>
+    public static IReadOnlyList<PostLanguage> Available =>
+        [.. Names.Keys.Select(c => new PostLanguage(c)).OrderBy(l => l.Name, StringComparer.Create(Texts.Culture, false))];
+
+    /// <summary>Für neue Nutzer: Polnisch, Deutsch und Englisch.</summary>
+    public static IReadOnlyList<string> Defaults { get; } = ["pl", "de", "en"];
 
     /// <summary>Für eigene Beiträge: die Sprachen und dazu "nicht festgelegt", dann ohne Sprachangabe.</summary>
-    public static IReadOnlyList<PostLanguage> ForWriting { get; } = [.. Available, new("")];
+    public static IReadOnlyList<PostLanguage> ForWriting => [.. Available, new("")];
 }
 
 /// <summary>Angehefteter Feed mit dem Namen und Bild vom Zeitpunkt des Anheftens.</summary>
@@ -49,7 +78,7 @@ public sealed record Draft(string Text, string Language, DateTime Saved)
 
 public sealed record AppSettings
 {
-    public List<string> Languages { get; init; } = [.. PostLanguages.Available.Select(l => l.Code)];
+    public List<string> Languages { get; init; } = [.. PostLanguages.Defaults];
     public bool ShowPostsWithoutLanguage { get; init; }
 
     /// <summary>Feeds neben "Folge ich", das immer als Erstes kommt.</summary>

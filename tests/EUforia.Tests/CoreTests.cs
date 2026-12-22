@@ -131,7 +131,7 @@ public class FeedTests
     [DataRow("""["de"]""", true)]
     [DataRow("""["de-AT"]""", true)]
     [DataRow("""["en","pl"]""", true)]
-    [DataRow("""["en"]""", false)]
+    [DataRow("""["fr"]""", false)]
     [DataRow("""["den"]""", false)]
     [DataRow("[]", false)]
     public void LanguageFilter(string langs, bool expected) =>
@@ -149,7 +149,7 @@ public class FeedTests
         var timeline = new FilteredTimeline((_, _) =>
         {
             calls++;
-            var posts = Enumerable.Range(0, 20).Select(i => german with { AtUri = $"{calls}/{i}", Languages = [i < 8 ? "de" : "en"] });
+            var posts = Enumerable.Range(0, 20).Select(i => german with { AtUri = $"{calls}/{i}", Languages = [i < 8 ? "de" : "fr"] });
             return Task.FromResult(new TimelinePage([.. posts], $"c{calls}"));
         }, new AppSettings());
 
@@ -175,12 +175,21 @@ public class FeedTests
 public class QuoteTests
 {
     [TestMethod]
+    [DoNotParallelize]
     public void EveryDayHasQuote()
     {
-        Assert.AreEqual(Quotes.All.Count, Quotes.All.Select(q => q.Text).Distinct().Count());
         var today = DateOnly.FromDateTime(DateTime.Now);
         Assert.AreNotEqual(Quotes.ForDay(today), Quotes.ForDay(today.AddDays(1)));
-        Assert.IsTrue(Quotes.All.All(q => q.Text.Length <= 140 && q.Author.Length > 0 && q.Work.Length > 0));
+        foreach (var version in new Func<DailyQuote, Quote>[] { q => q.Pl, q => q.De, q => q.En })
+        {
+            var quotes = Quotes.All.Select(version).ToList();
+            Assert.HasCount(Quotes.All.Count, quotes.Select(q => q.Text).Distinct());
+            Assert.IsTrue(quotes.All(q => q.Text.Length <= 140 && q.Author.Length > 0 && q.Work.Length > 0),
+                string.Join(" | ", quotes.Where(q => q.Text.Length > 140).Select(q => q.Text)));
+        }
+        Texts.Use("de");
+        Assert.AreEqual(Quotes.All[today.DayNumber % Quotes.All.Count].De, Quotes.ForDay(today));
+        Texts.Use("pl");
     }
 }
 
@@ -437,6 +446,21 @@ public class ActionTests
         Assert.AreEqual(OAuthClient.Scope, root.GetProperty("scope").GetString());
         Assert.AreEqual("native", root.GetProperty("application_type").GetString());
         Assert.AreEqual("http://127.0.0.1/callback", root.GetProperty("redirect_uris")[0].GetString());
+    }
+
+    [TestMethod]
+    [DoNotParallelize]
+    public void AllEuLanguagesHaveNames()
+    {
+        Assert.HasCount(24, PostLanguages.Available);
+        foreach (var ui in new[] { "pl", "de", "en" })
+        {
+            Texts.Use(ui);
+            Assert.HasCount(24, PostLanguages.Available.Select(l => l.Name).Distinct());
+        }
+        Texts.Use("pl");
+        Assert.AreEqual("Angielski", new PostLanguage("en").Name);
+        CollectionAssert.AreEqual(new[] { "pl", "de", "en" }, new AppSettings().Languages);
     }
 
     [TestMethod]

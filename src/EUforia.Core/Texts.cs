@@ -21,7 +21,7 @@ public static class Texts
         Culture = CultureInfo.GetCultureInfo(Language switch { "de" => "de-DE", "en" => "en-GB", _ => "pl-PL" });
     }
 
-    private static string L(string pl, string de, string en) => Language switch { "de" => de, "en" => en, _ => pl };
+    internal static string L(string pl, string de, string en) => Language switch { "de" => de, "en" => en, _ => pl };
 
     // Menü und Seiten
     public static string Menu => L("Menu", "Menü", "Menu");
@@ -458,8 +458,9 @@ public static class Texts
     public static string LookingUpAccount => L("Szukanie konta…", "Konto wird gesucht…", "Looking up account…");
     public static string ContinueInBrowser => L("Zaloguj się w przeglądarce…", "Im Browser anmelden…", "Sign in in the browser…");
     public static string PostLanguagesTitle => L("Języki wpisów", "Sprachen der Beiträge", "Post languages");
-    public static string German => L("Niemiecki", "Deutsch", "German");
-    public static string Polish => L("Polski", "Polnisch", "Polish");
+    /// <summary>Anführungszeichen nach der Sprache: „…” im Polnischen, „…“ im Deutschen, “…” im Englischen.</summary>
+    public static string Quoted(string text) => L($"„{text}”", $"„{text}“", $"“{text}”");
+    public static string MoreLanguages => L("Więcej języków", "Weitere Sprachen", "More languages");
     public static string PostsWithoutLanguage => L("Wpisy bez podanego języka", "Beiträge ohne Sprachangabe", "Posts without a language");
     public static string Show => L("Pokazuj", "Anzeigen", "Show");
     public static string Hide => L("Ukrywaj", "Ausblenden", "Hide");

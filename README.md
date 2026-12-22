@@ -12,7 +12,7 @@ Ein schlanker Client für Eurosky/Bluesky (AT Protocol) unter Windows 11.
 - Entwürfe: beim Verwerfen als Szkic speichern und später im Editor wieder öffnen
 - Linkvorschau: der erste Link im Beitrag bekommt eine Karte mit Titel, Beschreibung und Bild (direkt von der Seite geladen, abwählbar)
 - GIFs: Suche bei KLIPY wie in Bluesky, veröffentlicht als Linkkarte im Format von Bluesky (Schlüssel in secrets/klipy.key, nicht im Repository)
-- Oberfläche auf Polnisch, Deutsch oder Englisch (Einstellungen > Darstellung und Sprache)
+- Oberfläche auf Polnisch, Deutsch oder Englisch (Einstellungen > Darstellung und Sprache); das Zitat des Tages folgt der Sprache
 - Design hell, dunkel oder wie Windows, dazu eine Akzentfarbe
 - Wer kommentieren und zitieren darf, voreingestellt und für jeden neuen Beitrag
 - Bilder groß in der App ansehen, @Handles in Beiträgen und Profilen mit Kurzinfo
@@ -25,7 +25,7 @@ Ein schlanker Client für Eurosky/Bluesky (AT Protocol) unter Windows 11.
 - YouTube, Spotify und andere externe Medien auf Klick im Beitrag abspielen, je Dienst abschaltbar
 - Drei Spalten, die sich bei schmalem Fenster stufenweise auf die mittlere reduzieren
 - Oberfläche auf Polnisch, alle Texte stehen in `src/EUforia.Core/Texts.cs` (Deutsch und Englisch folgen später)
-- Auswahl der Sprachen für Beiträge (nur EU-Sprachen, zunächst Deutsch und Polnisch)
+- Auswahl der Sprachen für Beiträge: alle 24 Amtssprachen der EU, gewählte oben, die übrigen aufklappbar
 
 ## Starten
 

@@ -45,9 +45,9 @@ public sealed partial class TimelineView : Page
     private void ShowQuote()
     {
         var quote = Quotes.ForDay(DateOnly.FromDateTime(DateTime.Now));
-        QuoteText.Text = $"„{quote.Text}”";
+        QuoteText.Text = Texts.Quoted(quote.Text);
         QuoteAuthor.Text = "– " + quote.Author;
-        var full = $"„{quote.Text}”\n– {quote.Author}, {quote.Work}";
+        var full = $"{Texts.Quoted(quote.Text)}\n– {quote.Author}, {quote.Work}";
         ToolTipService.SetToolTip(QuotePanel, full);
         AutomationProperties.SetName(QuotePanel, Texts.QuoteOfTheDay + ": " + full);
     }

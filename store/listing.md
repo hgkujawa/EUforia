@@ -113,3 +113,9 @@ Die Beiträge, Personen und Bilder sind erfunden (`store/showcase`), damit keine
 EUforia braucht ein Konto im AT Protocol. Für die Prüfer ein eigenes Testkonto bei Bluesky anlegen (nicht das eigene) und hier angeben:
 
 > EUforia is a client for Bluesky/Eurosky (AT Protocol). Sign-in happens in the browser via OAuth. Test account: handle `<Testkonto>.bsky.social`, password `<Passwort>`. Click "Przejdź do logowania" (Sign in), enter the handle, approve in the browser, and the timeline loads. The interface language can be switched under Ustawienia (Settings) → Wygląd i język. runFullTrust: packaged WinUI 3 desktop app (Windows App SDK).
+
+## Neuigkeiten in Version 1.0.1
+
+- pl: Wszystkie 24 języki urzędowe UE do filtrowania i oznaczania wpisów. Cytat dnia w języku aplikacji. Wersja dla komputerów z procesorem ARM. Wyszukiwarka GIF-ów z wyższym limitem.
+- de: Alle 24 Amtssprachen der EU für den Sprachfilter und eigene Beiträge. Zitat des Tages in der Sprache der App. Version für PCs mit ARM-Prozessor. GIF-Suche mit höherem Kontingent.
+- en: All 24 official EU languages for the language filter and your own posts. Quote of the day in the app's language. Version for PCs with ARM processors. GIF search with a higher quota.
