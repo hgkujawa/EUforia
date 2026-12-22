@@ -15,19 +15,49 @@ public sealed partial class ThreadView : Page
     // Noch nicht gezeigte Kommentare, als Baum oder als Liste.
     private readonly Queue<Func<UIElement>> waiting = [];
     private Post? post;
-    private bool sending;
 
     public ThreadView()
     {
         InitializeComponent();
-        LanguageBox.ItemsSource = PostLanguages.ForWriting;
-        LanguageBox.SelectedItem = PostLanguages.ForWriting.FirstOrDefault(l => l.Code == App.Store.Settings.ReplyLanguage) ?? PostLanguages.ForWriting[0];
-        OnReplyChanged(this, null);
+        Loaded += (_, _) => ComposeView.Replied += OnReplied;
+        Unloaded += (_, _) => ComposeView.Replied -= OnReplied;
+        ShowOwnAvatar();
     }
 
     public string? Uri { get; private set; }
 
-    public void FocusReply() => ReplyBox.Focus(FocusState.Programmatic);
+    /// <summary>Öffnet den Editor als Kommentar zum Beitrag.</summary>
+    public void Comment() { if (post is { CanReply: true }) App.ShowCompose(replyTo: post); }
+
+    private void OnComment(object sender, RoutedEventArgs e) => Comment();
+
+    private async void ShowOwnAvatar()
+    {
+        if (await App.TryGetProfileAsync() is not { } profile) return;
+        OwnAvatar.DisplayName = profile.Name;
+        OwnAvatar.ProfilePicture = profile.Avatar is null ? null : new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(profile.Avatar) { DecodePixelWidth = 64 };
+    }
+
+    // Ein Kommentar zum Beitrag erscheint gleich oben, eine Antwort auf einen Kommentar an ihrer Stelle im Baum.
+    private async void OnReplied(Post answer, Post parent)
+    {
+        if (shownThread is not { } thread || post is null) return;
+        Note.Visibility = Visibility.Collapsed;
+        if (parent.AtUri == post.AtUri)
+        {
+            Replies.Children.Insert(0, View(answer));
+            return;
+        }
+        if (!thread.Replies.Any(r => Contains(r, parent.AtUri))) return;
+        try
+        {
+            shownThread = await Source.ThreadAsync(post.AtUri, closed.Token);
+            ShowReplies();
+        }
+        catch (Exception) { }
+    }
+
+    private static bool Contains(ThreadReply reply, string uri) => reply.Post.AtUri == uri || reply.Replies.Any(r => Contains(r, uri));
 
     protected override async void OnNavigatedTo(NavigationEventArgs e)
     {
@@ -56,7 +86,7 @@ public sealed partial class ThreadView : Page
             Note.Visibility = Note.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
             UpdateLayout();
             if (thread.Parents.Count > 0) Main.StartBringIntoView(new() { VerticalAlignmentRatio = 0, AnimationDesired = false });
-            if (reply && thread.Post.CanReply) FocusReply();
+            if (reply && thread.Post.CanReply) Comment();
         }
         catch (Exception) when (closed.IsCancellationRequested) { }
         catch (Exception e)
@@ -77,9 +107,11 @@ public sealed partial class ThreadView : Page
         waiting.Clear();
         var tree = App.Store.Settings.CommentTree;
         if (tree)
-            foreach (var answer in thread.Replies.Where(r => Shown(r.Post))) waiting.Enqueue(() => Branch(answer, 0));
+            // Ein Kommentar mit allen Antworten ist ein Kästchen, die Trennlinie reicht bis zum Rand.
+            foreach (var answer in thread.Replies.Where(r => Shown(r.Post)))
+                waiting.Enqueue(() => new Border { Child = Branch(answer, 0), BorderThickness = new(0, 0, 0, 1), BorderBrush = Divider });
         else
-            foreach (var answer in thread.Linear(Shown)) waiting.Enqueue(() => View(answer));
+            foreach (var answer in thread.Linear(Shown)) waiting.Enqueue(() => View(answer, divider: true));
         ShowMore();
     }
 
@@ -93,7 +125,7 @@ public sealed partial class ThreadView : Page
     {
         var shown = reply.Replies.Where(r => Shown(r.Post)).ToList();
         var indent = shown.Count > 0 && depth < MaxIndent;
-        var view = View(reply.Post, indent);
+        var view = View(reply.Post, indent, divider: false);
         if (shown.Count == 0) return view;
         var panel = new StackPanel();
         panel.Children.Add(view);
@@ -105,7 +137,7 @@ public sealed partial class ThreadView : Page
             var child = Branch(shown[i], depth + 1);
             if (!indent) { children.Children.Add(child); continue; }
             var row = new Grid();
-            var brush = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["DividerStrokeColorDefaultBrush"];
+            var brush = Divider;
             // Bis zur letzten Antwort geht die Linie weiter nach unten.
             if (i < shown.Count - 1)
                 row.Children.Add(new Microsoft.UI.Xaml.Shapes.Rectangle { Width = 2, Fill = brush, HorizontalAlignment = HorizontalAlignment.Left });
@@ -126,10 +158,12 @@ public sealed partial class ThreadView : Page
         return panel;
     }
 
-    private static PostView View(Post post, bool lineBelow = false)
+    private static Microsoft.UI.Xaml.Media.Brush Divider => (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["DividerStrokeColorDefaultBrush"];
+
+    private static PostView View(Post post, bool lineBelow = false, bool divider = true)
     {
         App.Actions.Refresh(post);
-        return new() { LineBelow = lineBelow, Post = post };
+        return new() { LineBelow = lineBelow, NoDivider = !divider, Post = post };
     }
 
     private void ShowMore()
@@ -140,34 +174,4 @@ public sealed partial class ThreadView : Page
 
     private void OnMore(object sender, RoutedEventArgs e) => ShowMore();
 
-    private void OnReplyChanged(object sender, TextChangedEventArgs? e)
-    {
-        var length = Facets.Length(ReplyBox.Text);
-        Remaining.Text = (PostActions.MaxLength - length).ToString(Texts.Culture);
-        SendButton.IsEnabled = !sending && length is > 0 and <= PostActions.MaxLength;
-    }
-
-    private async void OnSend(object sender, RoutedEventArgs e)
-    {
-        if (post is null || sending) return;
-        sending = true;
-        ReplyBox.IsEnabled = SendButton.IsEnabled = ErrorBar.IsOpen = false;
-        try
-        {
-            var language = ((PostLanguage)LanguageBox.SelectedItem).Code;
-            // TextBox trennt Zeilen mit "\r".
-            var answer = await App.Actions.ReplyAsync(post, ReplyBox.Text.Replace('\r', '\n'), language, await Source.OwnProfileAsync(), Source.CurrentDid!, App.Store.Settings.Interactions);
-            ReplyBox.Text = "";
-            Note.Visibility = Visibility.Collapsed;
-            Replies.Children.Insert(0, View(answer));
-            if (App.Store.Settings.ReplyLanguage != language) App.Store.SaveSettings(App.Store.Settings with { ReplyLanguage = language });
-        }
-        catch (Exception ex) { App.ShowError(ex); }
-        finally
-        {
-            sending = false;
-            ReplyBox.IsEnabled = true;
-            OnReplyChanged(this, null);
-        }
-    }
 }

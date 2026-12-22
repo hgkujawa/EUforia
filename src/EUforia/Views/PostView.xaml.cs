@@ -213,19 +213,36 @@ public sealed partial class PostView : UserControl
     /// <summary>Linie unter dem Profilbild nach unten, zu den Antworten darunter. Vor Post setzen.</summary>
     internal bool LineBelow { get => lineBelow; set => lineBelow = value; }
 
+    /// <summary>Ohne Trennlinie unten, wenn die Umgebung selbst trennt. Vor Post setzen.</summary>
+    internal bool NoDivider { get; set; }
+
     // Wie im Thread: die letzten Kommentare darunter, mit einer Linie zwischen den Bildern.
     private void ShowComments(Post post)
     {
         CommentsPanel.Children.Clear();
         ThreadLine.Visibility = post.Comments.Count > 0 || lineBelow ? Visibility.Visible : Visibility.Collapsed;
         // Keine Trennlinie zwischen einem Kommentar und seinen Antworten, die Linie verbindet sie.
-        if (lineBelow) Surface.BorderThickness = new(0);
+        if (lineBelow || NoDivider) Surface.BorderThickness = new(0);
+        ThreadLine.Margin = new(0, 50, 0, -12);
         if (post.Comments.Count == 0) return;
         if (post.Replies > post.Comments.Count)
         {
-            var all = new HyperlinkButton { Content = Texts.ShowWholeThread, Margin = new(48, 8, 0, 0), Padding = new(8, 2, 8, 2) };
+            // Gepunktet weiter zum nächsten Bild: dazwischen fehlen Kommentare.
+            ThreadLine.Margin = new(0, 50, 0, 0);
+            var row = new Grid { Height = 40, ColumnSpacing = 12 };
+            row.ColumnDefinitions.Add(new() { Width = new(44) });
+            row.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
+            row.Children.Add(new Microsoft.UI.Xaml.Shapes.Line
+            {
+                X1 = 1, X2 = 1, Y1 = 2, Y2 = 52, Width = 2, StrokeThickness = 2, StrokeDashArray = [1, 2],
+                Stroke = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["DividerStrokeColorDefaultBrush"],
+                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top,
+            });
+            var all = new HyperlinkButton { Content = Texts.ShowWholeThread, Padding = new(0, 2, 8, 2), VerticalAlignment = VerticalAlignment.Center };
+            Grid.SetColumn(all, 1);
             all.Click += (_, _) => App.ShowThread(post.AtUri);
-            CommentsPanel.Children.Add(all);
+            row.Children.Add(all);
+            CommentsPanel.Children.Add(row);
         }
         for (var i = 0; i < post.Comments.Count; i++)
         {

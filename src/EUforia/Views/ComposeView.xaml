@@ -24,14 +24,28 @@
             <Grid Padding="12,10">
                 <Button Content="{x:Bind core:Texts.Discard}" Click="OnDiscard" Background="Transparent" BorderThickness="0"
                         Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                <Button x:Name="SendButton" HorizontalAlignment="Right" Content="{x:Bind core:Texts.Publish}" Style="{ThemeResource AccentButtonStyle}"
+                <Button x:Name="SendButton" HorizontalAlignment="Right" Style="{ThemeResource AccentButtonStyle}"
                         Click="OnSend" ToolTipService.ToolTip="{x:Bind core:Texts.PublishHint}" CornerRadius="16" Padding="16,6">
                     <Button.KeyboardAccelerators>
                         <KeyboardAccelerator Key="Enter" Modifiers="Control" />
                     </Button.KeyboardAccelerators>
                 </Button>
             </Grid>
-            <Grid Grid.Row="1" Padding="16,4,16,12" ColumnSpacing="12">
+            <StackPanel Grid.Row="1">
+            <!-- Bei einem Kommentar: der Beitrag, auf den man antwortet. -->
+            <Grid x:Name="ReplyPreview" Visibility="Collapsed" Margin="16,4,16,8" Padding="0,0,0,12" ColumnSpacing="12"
+                  BorderThickness="0,0,0,1" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <PersonPicture x:Name="ReplyAvatar" Width="44" Height="44" VerticalAlignment="Top" />
+                <StackPanel Grid.Column="1" Spacing="2">
+                    <TextBlock x:Name="ReplyAuthor" Style="{ThemeResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="ReplyText" TextWrapping="Wrap" MaxLines="6" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </Grid>
+            <Grid Padding="16,4,16,12" ColumnSpacing="12">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
@@ -39,7 +53,7 @@
                 <PersonPicture x:Name="Avatar" Width="44" Height="44" VerticalAlignment="Top" />
                 <StackPanel Grid.Column="1" Spacing="2">
                     <TextBlock x:Name="AuthorName" Style="{ThemeResource BodyStrongTextBlockStyle}" />
-                    <TextBox x:Name="PostBox" PlaceholderText="{x:Bind core:Texts.WhatsUp}" AutomationProperties.Name="{x:Bind core:Texts.NewPost}"
+                    <TextBox x:Name="PostBox"
                              AcceptsReturn="True" TextWrapping="Wrap" MinHeight="160" MaxHeight="400" TextChanged="OnTextChanged"
                              BorderThickness="0" Background="Transparent" Padding="0,4" FontSize="16" />
                     <StackPanel x:Name="Attachments" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0" />
@@ -59,6 +73,7 @@
                     </Button>
                 </StackPanel>
             </Grid>
+            </StackPanel>
             <!-- Wächst mit dem Text von links nach rechts, rot über der Höchstlänge. -->
             <Border x:Name="LengthBar" Grid.Row="2" Height="3" HorizontalAlignment="Left" VerticalAlignment="Top" Width="0" Margin="0,1,0,0"
                     Background="{ThemeResource SystemFillColorSuccessBrush}" CornerRadius="0,2,2,0" />

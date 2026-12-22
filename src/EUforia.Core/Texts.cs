@@ -236,6 +236,8 @@ public static class Texts
     public static string DeleteQuestion => "Czy na pewno usunąć ten wpis? Tego nie można cofnąć.";
     public static string Delete => "Usuń";
     public static string WriteReply => "Napisz komentarz";
+    public static string CommentAction => "Skomentuj";
+    public static string CommentPublished => "Komentarz został opublikowany.";
     public static string SendReply => "Odpowiedz";
     public static string ReplyLanguage => "Język komentarza";
     public static string RepliesDisabled => "Autor ograniczył możliwość komentowania.";

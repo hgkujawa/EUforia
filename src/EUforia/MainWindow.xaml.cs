@@ -109,7 +109,7 @@ public sealed partial class MainWindow : Window
     {
         if (ContentFrame.Content is ThreadView shown && shown.Uri == uri)
         {
-            if (reply) shown.FocusReply();
+            if (reply) shown.Comment();
             return;
         }
         ContentFrame.Navigate(typeof(ThreadView), new ThreadRequest(uri, reply));
@@ -142,12 +142,12 @@ public sealed partial class MainWindow : Window
         });
     }
 
-    public void ShowCompose(bool pickImages = false)
+    public void ShowCompose(bool pickImages = false, Post? replyTo = null)
     {
         if (App.Account.Session is null) { ShowSignIn(); return; }
         if (ComposeLayer.Visibility == Visibility.Visible) return;
         ComposeLayer.Visibility = Visibility.Visible;
-        Composer.Open(pickImages);
+        Composer.Open(pickImages, replyTo);
     }
 
     private void OnComposerClosed() => ComposeLayer.Visibility = Visibility.Collapsed;

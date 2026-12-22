@@ -15,6 +15,7 @@ Ein schlanker Client für Eurosky/Bluesky (AT Protocol) unter Windows 11.
 - Kommentare als Baum oder als Liste nach Zeit
 - Benachrichtigungen mit Zähler im Menü, Glocke im Profil für neue Beiträge eines Kontos
 - Startseite zeigt Kommentare unter ihrem Beitrag, höchstens die letzten zwei; fremde Profile mit Folgen, „Obserwuje Cię“ und Menü (Link, Suche, Stummschalten, Blockieren)
+- Kommentieren im Popup mit dem Beitrag darüber, Kommentarbaum mit Verbindungslinien
 - Unterhaltungen lesen, kommentieren, liken und weitergeben, eigene Beiträge löschen und anheften, fremde ausblenden und Konten stummschalten
 - YouTube, Spotify und andere externe Medien auf Klick im Beitrag abspielen, je Dienst abschaltbar
 - Drei Spalten, die sich bei schmalem Fenster stufenweise auf die mittlere reduzieren

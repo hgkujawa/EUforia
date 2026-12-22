@@ -17,23 +17,14 @@
                 <ProgressRing x:Name="Progress" Margin="24" Visibility="Collapsed" />
                 <StackPanel x:Name="Parents" />
                 <Border x:Name="Main" />
-                <Border x:Name="Composer" Padding="16,12" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,0,0,1" Visibility="Collapsed">
-                    <StackPanel Spacing="8">
-                        <TextBox x:Name="ReplyBox" PlaceholderText="{x:Bind core:Texts.WriteReply}" AutomationProperties.Name="{x:Bind core:Texts.WriteReply}"
-                                 AcceptsReturn="True" TextWrapping="Wrap" MinHeight="72" MaxHeight="240" TextChanged="OnReplyChanged" />
-                        <Grid ColumnSpacing="12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <ComboBox x:Name="LanguageBox" DisplayMemberPath="Name" AutomationProperties.Name="{x:Bind core:Texts.ReplyLanguage}"
-                                      ToolTipService.ToolTip="{x:Bind core:Texts.ReplyLanguage}" />
-                            <TextBlock x:Name="Remaining" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center"
-                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                            <Button x:Name="SendButton" Grid.Column="2" Content="{x:Bind core:Texts.SendReply}" Style="{ThemeResource AccentButtonStyle}" Click="OnSend" />
-                        </Grid>
-                    </StackPanel>
+                <Border x:Name="Composer" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,0,0,1" Visibility="Collapsed">
+                    <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="16,10" Background="Transparent" BorderThickness="0"
+                            CornerRadius="0" Click="OnComment" AutomationProperties.Name="{x:Bind core:Texts.CommentAction}">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <PersonPicture x:Name="OwnAvatar" Width="32" Height="32" />
+                            <TextBlock Text="{x:Bind core:Texts.CommentAction}" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                    </Button>
                 </Border>
                 <TextBlock x:Name="Note" Margin="24,16" TextWrapping="Wrap" HorizontalTextAlignment="Center" Visibility="Collapsed"
                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />

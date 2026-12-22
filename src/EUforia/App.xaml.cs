@@ -106,7 +106,7 @@ public partial class App : Application
         window?.Close();
     }
 
-    public static void ShowCompose(bool pickImages = false) => window?.ShowCompose(pickImages);
+    public static void ShowCompose(bool pickImages = false, Post? replyTo = null) => window?.ShowCompose(pickImages, replyTo);
 
     /// <summary>Zahl der neuen Benachrichtigungen im Menü.</summary>
     public static void SetUnread(int count) => window?.SetUnread(count);

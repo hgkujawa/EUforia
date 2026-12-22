@@ -46,7 +46,7 @@ public sealed partial class PostView
     private static void Highlight(Button button, bool on, string brush) =>
         button.Foreground = (Brush)Application.Current.Resources[on ? brush : "TextFillColorSecondaryBrush"];
 
-    private void OnComment(object sender, RoutedEventArgs e) { if (Post is Post post) App.ShowThread(post.AtUri, reply: true); }
+    private void OnComment(object sender, RoutedEventArgs e) { if (Post is Post post) App.ShowCompose(replyTo: post); }
 
     private void OnRepost(object sender, RoutedEventArgs e) => Run(App.Actions.ToggleRepostAsync);
 

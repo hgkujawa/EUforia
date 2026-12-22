@@ -23,9 +23,28 @@ public sealed partial class ComposeView : UserControl
 
     public event Action? Closed;
 
-    /// <summary>Öffnet den Editor, auf Wunsch gleich mit der Bildauswahl.</summary>
-    public void Open(bool pickImages = false)
+    /// <summary>Ein Kommentar wurde veröffentlicht, damit die offene Unterhaltung ihn zeigen kann.</summary>
+    public static event Action<Post, Post>? Replied;
+
+    private Post? replyTo;
+
+    /// <summary>Öffnet den Editor, auf Wunsch gleich mit der Bildauswahl, oder als Kommentar zu replyTo.</summary>
+    public void Open(bool pickImages = false, Post? replyTo = null)
     {
+        this.replyTo = replyTo;
+        ReplyPreview.Visibility = replyTo is null ? Visibility.Collapsed : Visibility.Visible;
+        if (replyTo is not null)
+        {
+            ReplyAvatar.DisplayName = replyTo.AuthorName;
+            ReplyAvatar.ProfilePicture = replyTo.Avatar is null ? null : new BitmapImage(replyTo.Avatar) { DecodePixelWidth = 88 };
+            ReplyAuthor.Text = replyTo.AuthorName;
+            ReplyText.Text = string.Concat(replyTo.Text.Select(s => s.Text));
+        }
+        PostBox.PlaceholderText = replyTo is null ? Texts.WhatsUp : Texts.WriteReply;
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(PostBox, replyTo is null ? Texts.NewPost : Texts.WriteReply);
+        SendButton.Content = replyTo is null ? Texts.Publish : Texts.CommentAction;
+        // Wer kommentieren darf, legt nur der Beitrag fest, der den Thread beginnt.
+        InteractionButton.Visibility = replyTo is null ? Visibility.Visible : Visibility.Collapsed;
         LanguageBox.SelectedItem = PostLanguages.ForWriting.FirstOrDefault(l => l.Code == App.Store.Settings.ReplyLanguage) ?? PostLanguages.ForWriting[0];
         ShowAuthor();
         // Jeder neue Beitrag beginnt mit der Voreinstellung aus den Einstellungen.
@@ -276,11 +295,17 @@ public sealed partial class ComposeView : UserControl
         {
             var language = ((PostLanguage)LanguageBox.SelectedItem).Code;
             // TextBox trennt Zeilen mit "\r".
-            var post = await App.Actions.PublishAsync(PostBox.Text.Replace('\r', '\n'), language, null, await Source.OwnProfileAsync(), Source.CurrentDid!, images.ToList(), video,
+            var parent = replyTo;
+            var post = await App.Actions.PublishAsync(PostBox.Text.Replace('\r', '\n'), language, parent, await Source.OwnProfileAsync(), Source.CurrentDid!, images.ToList(), video,
                 new Progress<int>(percent => ShowNote(Texts.VideoProcessing(percent))), Interactions.Value);
             if (App.Store.Settings.ReplyLanguage != language) App.Store.SaveSettings(App.Store.Settings with { ReplyLanguage = language });
             Close();
-            App.ShowNotice(Texts.Published, Texts.ShowPost, () => App.ShowThread(post.AtUri));
+            if (parent is not null)
+            {
+                Replied?.Invoke(post, parent);
+                App.ShowNotice(Texts.CommentPublished, Texts.ShowPost, () => App.ShowThread(post.AtUri));
+            }
+            else App.ShowNotice(Texts.Published, Texts.ShowPost, () => App.ShowThread(post.AtUri));
         }
         catch (Exception ex)
         {
