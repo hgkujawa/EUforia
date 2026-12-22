@@ -86,11 +86,13 @@ public sealed class Account : IRecordWriter
         return FeedParser.ParseThread(json.RootElement);
     }
 
-    public async Task<PostRef> CreateAsync(string collection, JsonObject record)
+    public async Task<PostRef> CreateAsync(string collection, JsonObject record, string? rkey = null)
     {
         record["$type"] = collection;
         record["createdAt"] = DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", System.Globalization.CultureInfo.InvariantCulture);
-        using var json = await PostAsync("com.atproto.repo.createRecord", new() { ["collection"] = collection, ["record"] = record.DeepClone() });
+        using var json = await PostAsync("com.atproto.repo.createRecord", rkey is null
+            ? new() { ["collection"] = collection, ["record"] = record.DeepClone() }
+            : new() { ["collection"] = collection, ["rkey"] = rkey, ["record"] = record.DeepClone() });
         return new(json.RootElement.GetProperty("uri").GetString()!, json.RootElement.GetProperty("cid").GetString()!);
     }
 
@@ -139,6 +141,14 @@ public sealed class Account : IRecordWriter
         {
             ["collection"] = collection, ["rkey"] = "self", ["record"] = profile, ["swapRecord"] = json.RootElement.GetProperty("cid").GetString(),
         })).Dispose();
+    }
+
+    /// <summary>Die eigenen Listen von Konten.</summary>
+    public async Task<List<UserList>> GetOwnListsAsync(CancellationToken ct = default)
+    {
+        var did = Session?.Did ?? throw new SessionExpiredException();
+        using var json = await GetAsync($"/xrpc/app.bsky.graph.getLists?limit=100&actor={Uri.EscapeDataString(did)}", ct);
+        return InteractionSettings.ParseLists(json.RootElement);
     }
 
     public async Task<Profile> GetProfileAsync(string did, CancellationToken ct = default)

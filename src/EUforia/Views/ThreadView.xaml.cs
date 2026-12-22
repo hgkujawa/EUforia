@@ -96,7 +96,7 @@ public sealed partial class ThreadView : Page
         {
             var language = ((PostLanguage)LanguageBox.SelectedItem).Code;
             // TextBox trennt Zeilen mit "\r".
-            var answer = await App.Actions.ReplyAsync(post, ReplyBox.Text.Replace('\r', '\n'), language, await Source.OwnProfileAsync(), Source.CurrentDid!);
+            var answer = await App.Actions.ReplyAsync(post, ReplyBox.Text.Replace('\r', '\n'), language, await Source.OwnProfileAsync(), Source.CurrentDid!, App.Store.Settings.Interactions);
             ReplyBox.Text = "";
             Note.Visibility = Visibility.Collapsed;
             Replies.Children.Insert(0, View(answer));

@@ -310,6 +310,46 @@ public class ActionTests
     }
 
     [TestMethod]
+    public async Task GatesUseThePostKey()
+    {
+        var writer = new FakeWriter();
+        var rules = new InteractionSettings { Anyone = false, Followers = true, Lists = [new("at://did:plc:me/app.bsky.graph.list/l1", "Rodzina")], AllowQuotes = false };
+        await new PostActions(writer).PublishAsync("Hej", "pl", null, new("Ja", "ja.test", null), "did:plc:me", interactions: rules);
+        CollectionAssert.AreEqual(new[] { "app.bsky.feed.post", "app.bsky.feed.threadgate", "app.bsky.feed.postgate" }, writer.Created.Select(c => c.Collection).ToArray());
+        Assert.AreEqual(("1", "1"), (writer.Created[1].Rkey, writer.Created[2].Rkey));
+        Assert.AreEqual("""{"post":"at://did:plc:me/app.bsky.feed.post/1","allow":[{"$type":"app.bsky.feed.threadgate#followerRule"},{"$type":"app.bsky.feed.threadgate#listRule","list":"at://did:plc:me/app.bsky.graph.list/l1"}]}""", writer.Created[1].Record);
+        Assert.AreEqual("""{"post":"at://did:plc:me/app.bsky.feed.post/1","embeddingRules":[{"$type":"app.bsky.feed.postgate#disableRule"}]}""", writer.Created[2].Record);
+    }
+
+    [TestMethod]
+    public async Task NobodyAndAnyone()
+    {
+        var writer = new FakeWriter();
+        await new PostActions(writer).PublishAsync("Hej", "pl", null, new("Ja", "ja.test", null), "did:plc:me", interactions: new() { Anyone = false });
+        Assert.AreEqual("""{"post":"at://did:plc:me/app.bsky.feed.post/1","allow":[]}""", writer.Created[1].Record);
+        var open = new FakeWriter();
+        await new PostActions(open).PublishAsync("Hej", "pl", null, new("Ja", "ja.test", null), "did:plc:me", interactions: new());
+        Assert.AreEqual(1, open.Created.Count);
+    }
+
+    [TestMethod]
+    public async Task FailedGateRemovesThePost()
+    {
+        var writer = new FakeWriter { FailOn = "app.bsky.feed.threadgate" };
+        await Assert.ThrowsExactlyAsync<HttpRequestException>(() =>
+            new PostActions(writer).PublishAsync("Hej", "pl", null, new("Ja", "ja.test", null), "did:plc:me", interactions: new() { Anyone = false }));
+        Assert.AreEqual("at://did:plc:me/app.bsky.feed.post/1", writer.Deleted);
+    }
+
+    [TestMethod]
+    public void InteractionsSurviveSaving()
+    {
+        var settings = new AppSettings { Interactions = new() { Anyone = false, Mentioned = true, Lists = [new("at://l", "Lista")], AllowQuotes = false } };
+        var back = JsonSerializer.Deserialize<AppSettings>(JsonSerializer.Serialize(settings))!.Interactions;
+        Assert.AreEqual((false, true, "Lista", false, false), (back.Anyone, back.Mentioned, back.Lists.Single().Name, back.AllowQuotes, back.Nobody));
+    }
+
+    [TestMethod]
     public async Task PostWithoutLanguageHasNoLangs()
     {
         var writer = new FakeWriter();
@@ -377,11 +417,14 @@ public class ActionTests
         public bool Fail { get; init; }
         public string? Record { get; private set; }
         public string? Deleted { get; private set; }
-        public Task<PostRef> CreateAsync(string collection, System.Text.Json.Nodes.JsonObject record)
+        public List<(string Collection, string Record, string? Rkey)> Created { get; } = [];
+        public string? FailOn { get; init; }
+        public Task<PostRef> CreateAsync(string collection, System.Text.Json.Nodes.JsonObject record, string? rkey = null)
         {
-            if (Fail) throw new HttpRequestException();
-            Record = record.ToJsonString();
-            return Task.FromResult(new PostRef($"at://did:plc:me/{collection}/1", "c2"));
+            if (Fail || collection == FailOn) throw new HttpRequestException();
+            Record ??= record.ToJsonString();
+            Created.Add((collection, record.ToJsonString(), rkey));
+            return Task.FromResult(new PostRef($"at://did:plc:me/{collection}/{rkey ?? "1"}", "c2"));
         }
         public Task DeleteAsync(string uri) { Deleted = uri; return Task.CompletedTask; }
         public Task PinAsync(PostRef? post) => Task.CompletedTask;

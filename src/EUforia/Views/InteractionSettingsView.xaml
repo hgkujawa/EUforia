@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="EUforia.Views.InteractionSettingsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:core="using:EUforia.Core"
+    xmlns:views="using:EUforia.Views">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <views:PageHeader Title="{x:Bind core:Texts.Interactions}" />
+        <ScrollViewer Grid.Row="1">
+            <StackPanel Padding="16" Spacing="16">
+                <InfoBar IsOpen="True" IsClosable="False" Severity="Informational" Message="{x:Bind core:Texts.InteractionsHint}" />
+                <views:InteractionPicker x:Name="Picker" />
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Page>

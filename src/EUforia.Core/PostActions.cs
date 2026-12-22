@@ -6,7 +6,8 @@ namespace EUforia.Core;
 /// <summary>Schreibt Einträge in das eigene Konto.</summary>
 public interface IRecordWriter
 {
-    Task<PostRef> CreateAsync(string collection, JsonObject record);
+    /// <summary>Legt einen Datensatz an, mit rkey unter diesem Schlüssel statt einem neuen.</summary>
+    Task<PostRef> CreateAsync(string collection, JsonObject record, string? rkey = null);
     Task DeleteAsync(string uri);
     /// <summary>Heftet einen Beitrag ans eigene Profil an, null löst ihn.</summary>
     Task PinAsync(PostRef? post);
@@ -111,12 +112,13 @@ public sealed class PostActions(IRecordWriter writer)
     }
 
     /// <summary>Veröffentlicht eine Antwort und liefert sie so, wie sie der Server später zurückgibt.</summary>
-    public Task<Post> ReplyAsync(Post parent, string text, string language, Profile author, string authorDid) =>
-        PublishAsync(text, language, parent, author, authorDid);
+    public Task<Post> ReplyAsync(Post parent, string text, string language, Profile author, string authorDid, InteractionSettings? interactions = null) =>
+        PublishAsync(text, language, parent, author, authorDid, interactions: interactions);
 
     /// <summary>Veröffentlicht einen Beitrag oder, mit parent, eine Antwort.</summary>
     public async Task<Post> PublishAsync(string text, string language, Post? parent, Profile author, string authorDid,
-        IReadOnlyList<ImageUpload>? images = null, VideoUpload? video = null, IProgress<int>? progress = null)
+        IReadOnlyList<ImageUpload>? images = null, VideoUpload? video = null, IProgress<int>? progress = null,
+        InteractionSettings? interactions = null)
     {
         text = text.Trim();
         var record = new JsonObject { ["text"] = text };
@@ -145,6 +147,24 @@ public sealed class PostActions(IRecordWriter writer)
         if (parent is not null) record["reply"] = new JsonObject { ["root"] = Json(parent.Root ?? parent.Ref), ["parent"] = Json(parent.Ref) };
         if (Facets.Detect(text) is { Count: > 0 } facets) record["facets"] = facets;
         var created = await writer.CreateAsync("app.bsky.feed.post", record);
+        if (interactions is not null)
+        {
+            // Kommentare lassen sich nur für den ersten Beitrag eines Threads begrenzen, Zitate für jeden.
+            var rkey = created.Uri[(created.Uri.LastIndexOf('/') + 1)..];
+            try
+            {
+                if (parent is null && interactions.Threadgate(created.Uri) is { } threadgate)
+                    await writer.CreateAsync("app.bsky.feed.threadgate", threadgate, rkey);
+                if (interactions.Postgate(created.Uri) is { } postgate)
+                    await writer.CreateAsync("app.bsky.feed.postgate", postgate, rkey);
+            }
+            catch
+            {
+                // Lieber kein Beitrag als einer, den mehr Leute kommentieren dürfen als gewollt.
+                try { await writer.DeleteAsync(created.Uri); } catch { }
+                throw;
+            }
+        }
 
         if (parent is not null)
         {

@@ -17,6 +17,7 @@ public sealed partial class ComposeView : UserControl
     {
         InitializeComponent();
         LanguageBox.ItemsSource = PostLanguages.ForWriting;
+        Interactions.Changed += _ => ShowInteractions();
         OnTextChanged(this, null);
     }
 
@@ -27,11 +28,20 @@ public sealed partial class ComposeView : UserControl
     {
         LanguageBox.SelectedItem = PostLanguages.ForWriting.FirstOrDefault(l => l.Code == App.Store.Settings.ReplyLanguage) ?? PostLanguages.ForWriting[0];
         ShowAuthor();
+        // Jeder neue Beitrag beginnt mit der Voreinstellung aus den Einstellungen.
+        Interactions.Value = App.Store.Settings.Interactions;
+        ShowInteractions();
         DispatcherQueue.TryEnqueue(() =>
         {
             PostBox.Focus(FocusState.Programmatic);
             if (pickImages) OnAddImages(this, new RoutedEventArgs());
         });
+    }
+
+    private void ShowInteractions()
+    {
+        var value = Interactions.Value;
+        InteractionText.Text = value.AllowQuotes ? value.Summary : $"{value.Summary}, {Texts.NoQuotes}";
     }
 
     private async void ShowAuthor()
@@ -267,7 +277,7 @@ public sealed partial class ComposeView : UserControl
             var language = ((PostLanguage)LanguageBox.SelectedItem).Code;
             // TextBox trennt Zeilen mit "\r".
             var post = await App.Actions.PublishAsync(PostBox.Text.Replace('\r', '\n'), language, null, await Source.OwnProfileAsync(), Source.CurrentDid!, images.ToList(), video,
-                new Progress<int>(percent => ShowNote(Texts.VideoProcessing(percent))));
+                new Progress<int>(percent => ShowNote(Texts.VideoProcessing(percent))), Interactions.Value);
             if (App.Store.Settings.ReplyLanguage != language) App.Store.SaveSettings(App.Store.Settings with { ReplyLanguage = language });
             Close();
             App.ShowNotice(Texts.Published, Texts.ShowPost, () => App.ShowThread(post.AtUri));

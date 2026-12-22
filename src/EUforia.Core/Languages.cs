@@ -43,6 +43,9 @@ public sealed record AppSettings
     /// <summary>Lage und Größe des Fensters beim letzten Schließen, in Bildschirmpixeln.</summary>
     public WindowBounds? Window { get; init; }
 
+    /// <summary>Wer neue Beiträge kommentieren und zitieren darf, voreingestellt.</summary>
+    public InteractionSettings Interactions { get; init; } = new();
+
     /// <summary>"light" oder "dark", null wie in Windows.</summary>
     public string? Theme { get; init; }
 

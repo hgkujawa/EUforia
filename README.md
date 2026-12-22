@@ -10,6 +10,7 @@ Ein schlanker Client für Eurosky/Bluesky (AT Protocol) unter Windows 11.
 - Eigenes Profil und Profile anderer mit Banner, Beschreibung, Pronomen, Links und Beiträgen
 - Neue Beiträge schreiben, mit Links, Hashtags und bis zu vier Bildern oder einem Video, jeweils mit Alternativtext
 - Design hell, dunkel oder wie Windows, dazu eine Akzentfarbe
+- Wer kommentieren und zitieren darf, voreingestellt und für jeden neuen Beitrag
 - Unterhaltungen lesen, kommentieren, liken und weitergeben, eigene Beiträge löschen und anheften, fremde ausblenden und Konten stummschalten
 - YouTube, Spotify und andere externe Medien auf Klick im Beitrag abspielen, je Dienst abschaltbar
 - Drei Spalten, die sich bei schmalem Fenster stufenweise auf die mittlere reduzieren

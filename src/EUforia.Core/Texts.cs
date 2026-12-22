@@ -81,6 +81,24 @@ public static class Texts
     public static string AccentColor => "Kolor akcentu";
     public static string RestartNeeded => "Zmiany będą widoczne po ponownym uruchomieniu EUforii.";
     public static string RestartNow => "Uruchom ponownie";
+
+    public static string Interactions => "Ustawienia interakcji";
+    public static string InteractionsHint => "Te ustawienia obowiązują domyślnie dla nowych wpisów. W edytorze możesz je zmienić dla pojedynczego wpisu.";
+    public static string WhoCanComment => "Kto może komentować";
+    public static string Anyone => "Wszyscy";
+    public static string Nobody => "Nikt";
+    public static string YourFollowers => "Twoi obserwujący";
+    public static string PeopleYouFollow => "Osoby, które obserwujesz";
+    public static string PeopleYouMention => "Osoby, o których wspominasz";
+    public static string FromYourLists => "Osoby z Twoich list";
+    public static string NoLists => "Nie masz jeszcze żadnych list.";
+    public static string AllowQuotes => "Zezwalaj na cytowanie wpisu";
+    public static string AnyoneCanComment => "Wszyscy mogą komentować";
+    public static string NobodyCanComment => "Nikt nie może komentować";
+    public static string SomeCanComment => "Ograniczone komentarze";
+    public static string NoQuotes => "bez cytowania";
+    public static string Allowed => "Tak";
+    public static string NotAllowed => "Nie";
     public static string AccentEuBlue => "Błękit europejski";
     public static string AccentBlue => "Niebieski";
     public static string AccentTeal => "Morski";

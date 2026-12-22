@@ -50,6 +50,10 @@ public static class Source
 
     public static Task<Profile> OwnProfileAsync() => Demo ? ProfileAsync(DemoSession.Did, default) : App.Account.GetOwnProfileAsync();
 
+    public static async Task<List<UserList>> OwnListsAsync(CancellationToken ct) => Demo
+        ? [new($"at://{DemoSession.Did}/app.bsky.graph.list/1", "Rodzina"), new($"at://{DemoSession.Did}/app.bsky.graph.list/2", "Przyjaciele z Krakowa")]
+        : await App.Account.GetOwnListsAsync(ct);
+
     public static async Task<PostThread> ThreadAsync(string uri, CancellationToken ct)
     {
         if (!Demo) return await App.Account.GetThreadAsync(uri, ct);
@@ -62,8 +66,8 @@ public static class Source
     // Im Demo-Modus wird nichts veröffentlicht.
     private sealed class DemoWriter : IRecordWriter
     {
-        public Task<PostRef> CreateAsync(string collection, System.Text.Json.Nodes.JsonObject record) =>
-            Task.FromResult(new PostRef($"at://{DemoSession.Did}/{collection}/{Guid.NewGuid():N}", "demo"));
+        public Task<PostRef> CreateAsync(string collection, System.Text.Json.Nodes.JsonObject record, string? rkey = null) =>
+            Task.FromResult(new PostRef($"at://{DemoSession.Did}/{collection}/{rkey ?? Guid.NewGuid().ToString("N")}", "demo"));
         public Task DeleteAsync(string uri) => Task.CompletedTask;
         public Task PinAsync(PostRef? post) => Task.CompletedTask;
         public Task MuteAsync(string did, bool mute) => Task.CompletedTask;
@@ -109,6 +113,8 @@ public static class Source
     public static Task<Profile> ProfileAsync(string did, CancellationToken ct) => App.Account.GetProfileAsync(did, ct);
 
     public static Task<Profile> OwnProfileAsync() => App.Account.GetOwnProfileAsync();
+
+    public static Task<List<UserList>> OwnListsAsync(CancellationToken ct) => App.Account.GetOwnListsAsync(ct);
 
     public static Task<PostThread> ThreadAsync(string uri, CancellationToken ct) => App.Account.GetThreadAsync(uri, ct);
 
