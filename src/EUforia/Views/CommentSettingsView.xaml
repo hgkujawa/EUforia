@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="EUforia.Views.CommentSettingsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:core="using:EUforia.Core"
+    xmlns:views="using:EUforia.Views">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <views:PageHeader Title="{x:Bind core:Texts.Comments}" />
+        <ScrollViewer Grid.Row="1">
+            <StackPanel Padding="16" Spacing="4">
+                <TextBlock Text="{x:Bind core:Texts.CommentsShowAs}" Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,0,0,4" />
+                <RadioButton x:Name="Tree" GroupName="comments" Checked="OnTree">
+                    <StackPanel>
+                        <TextBlock Text="{x:Bind core:Texts.CommentTree}" />
+                        <TextBlock Text="{x:Bind core:Texts.CommentTreeHint}" TextWrapping="Wrap" Style="{ThemeResource CaptionTextBlockStyle}"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                </RadioButton>
+                <RadioButton x:Name="List" GroupName="comments" Checked="OnList">
+                    <StackPanel>
+                        <TextBlock Text="{x:Bind core:Texts.CommentList}" />
+                        <TextBlock Text="{x:Bind core:Texts.CommentListHint}" TextWrapping="Wrap" Style="{ThemeResource CaptionTextBlockStyle}"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                </RadioButton>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Page>

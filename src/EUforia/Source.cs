@@ -57,7 +57,7 @@ public static class Source
     public static async Task<PostThread> ThreadAsync(string uri, CancellationToken ct)
     {
         if (!Demo) return await App.Account.GetThreadAsync(uri, ct);
-        using var json = await DemoJsonAsync($"app.bsky.feed.getPostThread?depth=1&parentHeight=20&uri={Uri.EscapeDataString(uri)}", ct);
+        using var json = await DemoJsonAsync($"app.bsky.feed.getPostThread?depth=6&parentHeight=20&uri={Uri.EscapeDataString(uri)}", ct);
         return FeedParser.ParseThread(json.RootElement);
     }
 

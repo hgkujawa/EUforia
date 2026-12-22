@@ -74,7 +74,27 @@ public sealed record Profile(string Name, string Handle, Uri? Avatar)
 public sealed record FeedInfo(PinnedFeed Feed, string CreatorHandle, string Description);
 
 /// <summary>Ein Beitrag mit den Beiträgen, auf die er antwortet, und den direkten Antworten.</summary>
-public sealed record PostThread(IReadOnlyList<Post> Parents, Post Post, IReadOnlyList<Post> Replies);
+/// <summary>Ein Kommentar mit den Antworten darauf.</summary>
+public sealed record ThreadReply(Post Post, IReadOnlyList<ThreadReply> Replies);
+
+public sealed record PostThread(IReadOnlyList<Post> Parents, Post Post, IReadOnlyList<ThreadReply> Replies)
+{
+    /// <summary>Alle Kommentare nach Zeit, ohne ausgeblendete. Antworten auf Kommentare nennen, wem sie antworten.</summary>
+    public List<Post> Linear(Func<Post, bool> shown)
+    {
+        var all = new List<Post>();
+        void Add(IEnumerable<ThreadReply> replies, Post? parent)
+        {
+            foreach (var reply in replies.Where(r => shown(r.Post)))
+            {
+                all.Add(parent is null ? reply.Post : reply.Post with { ReplyTo = new(parent.AuthorDid, parent.AuthorName) });
+                Add(reply.Replies, reply.Post);
+            }
+        }
+        Add(Replies, null);
+        return [.. all.OrderBy(p => p.CreatedAt)];
+    }
+}
 
 public sealed record TimelinePage(IReadOnlyList<Post> Posts, string? Cursor);
 
@@ -136,14 +156,19 @@ public static class FeedParser
         if (Prop(response, "thread") is not { } thread || Prop(thread, "post") is not { } main) throw new EUforiaException(Texts.PostNotFound);
         var parents = new List<Post>();
         for (var parent = Prop(thread, "parent"); parent is { } p && Prop(p, "post") is { } view; parent = Prop(p, "parent")) parents.Insert(0, ParsePost(view));
-        var replies = new List<Post>();
+        return new(parents, ParsePost(main), ParseReplies(thread));
+    }
+
+    private static List<ThreadReply> ParseReplies(JsonElement thread)
+    {
+        var replies = new List<ThreadReply>();
         foreach (var reply in Items(thread, "replies"))
         {
             // Gelöschte und blockierte Antworten haben keinen Beitrag.
-            try { if (Prop(reply, "post") is { } view) replies.Add(ParsePost(view)); }
+            try { if (Prop(reply, "post") is { } view) replies.Add(new(ParsePost(view), ParseReplies(reply))); }
             catch (Exception e) when (e is InvalidOperationException or KeyNotFoundException or FormatException) { }
         }
-        return new(parents, ParsePost(main), replies);
+        return replies;
     }
 
     public static Post ParsePost(JsonElement view) => ParseItem(view, view);

@@ -394,11 +394,15 @@ public class ActionTests
         const string post = """{"uri":"at://did:plc:abc/app.bsky.feed.post/X","cid":"c","author":{"did":"did:plc:abc","handle":"ola.test"},"record":{"text":"X"}}""";
         var thread = FeedParser.ParseThread(JsonDocument.Parse($$"""
             {"thread":{"post":{{post.Replace("X", "3")}},"parent":{"post":{{post.Replace("X", "2")}},"parent":{"post":{{post.Replace("X", "1")}} } },
-            "replies":[{"post":{{post.Replace("X", "4")}}},{"notFound":true,"uri":"at://x"}]} }
+            "replies":[{"post":{{post.Replace("X", "4")}},"replies":[{"post":{{post.Replace("X", "5").Replace("ola", "ewa").Replace("abc", "ewa")}}}]},{"notFound":true,"uri":"at://x"}]} }
             """).RootElement);
         Assert.AreEqual("1,2", string.Join(',', thread.Parents.Select(p => p.Text[0].Text)));
         Assert.AreEqual("3", thread.Post.Text[0].Text);
-        Assert.AreEqual("4", thread.Replies.Single().Text[0].Text);
+        Assert.AreEqual("4", thread.Replies.Single().Post.Text[0].Text);
+        Assert.AreEqual("5", thread.Replies[0].Replies.Single().Post.Text[0].Text);
+        var linear = thread.Linear(_ => true);
+        Assert.AreEqual(("4", null, "5", "ola.test"), (linear[0].Text[0].Text, linear[0].ReplyTo?.Name, linear[1].Text[0].Text, linear[1].ReplyTo?.Name));
+        Assert.AreEqual(0, thread.Linear(p => p.Text[0].Text != "4").Count);
         Assert.ThrowsExactly<EUforiaException>(() => FeedParser.ParseThread(JsonDocument.Parse("""{"thread":{"notFound":true}}""").RootElement));
     }
 

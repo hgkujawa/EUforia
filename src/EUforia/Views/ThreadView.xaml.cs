@@ -12,7 +12,8 @@ public sealed partial class ThreadView : Page
 {
     private const int PageSize = 30;
     private readonly CancellationTokenSource closed = new();
-    private readonly Queue<Post> waiting = [];
+    // Noch nicht gezeigte Kommentare, als Baum oder als Liste.
+    private readonly Queue<Func<UIElement>> waiting = [];
     private Post? post;
     private bool sending;
 
@@ -48,7 +49,10 @@ public sealed partial class ThreadView : Page
             post = thread.Post;
             foreach (var parent in thread.Parents) Parents.Children.Add(View(parent));
             Main.Child = View(thread.Post);
-            foreach (var answer in thread.Replies.Where(r => !App.Store.Settings.HiddenPosts.Contains(r.AtUri))) waiting.Enqueue(answer);
+            if (App.Store.Settings.CommentTree)
+                foreach (var answer in thread.Replies.Where(r => Shown(r.Post))) waiting.Enqueue(() => Branch(answer, 0));
+            else
+                foreach (var answer in thread.Linear(Shown)) waiting.Enqueue(() => View(answer));
             ShowMore();
             Composer.Visibility = thread.Post.CanReply ? Visibility.Visible : Visibility.Collapsed;
             Note.Text = !thread.Post.CanReply ? Texts.RepliesDisabled : thread.Replies.Count == 0 ? Texts.NoReplies : "";
@@ -66,6 +70,32 @@ public sealed partial class ThreadView : Page
         Progress.Visibility = Visibility.Collapsed;
     }
 
+    private static bool Shown(Post post) => !App.Store.Settings.HiddenPosts.Contains(post.AtUri);
+
+    // Weiter eingerückt wird nur bis zu dieser Tiefe, damit der Text nicht zu schmal wird.
+    private const int MaxIndent = 4;
+
+    /// <summary>Ein Kommentar mit seinen Antworten darunter, eingerückt und mit einer Linie verbunden.</summary>
+    private static UIElement Branch(ThreadReply reply, int depth)
+    {
+        var shown = reply.Replies.Where(r => Shown(r.Post)).ToList();
+        var view = View(reply.Post);
+        if (shown.Count == 0) return view;
+        var panel = new StackPanel();
+        panel.Children.Add(view);
+        var children = new StackPanel();
+        foreach (var answer in shown) children.Children.Add(Branch(answer, depth + 1));
+        if (depth >= MaxIndent) { panel.Children.Add(children); return panel; }
+        panel.Children.Add(new Border
+        {
+            Child = children,
+            Margin = new(36, 0, 0, 0),
+            BorderThickness = new(2, 0, 0, 0),
+            BorderBrush = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["DividerStrokeColorDefaultBrush"],
+        });
+        return panel;
+    }
+
     private static PostView View(Post post)
     {
         App.Actions.Refresh(post);
@@ -74,7 +104,7 @@ public sealed partial class ThreadView : Page
 
     private void ShowMore()
     {
-        for (var i = 0; i < PageSize && waiting.TryDequeue(out var next); i++) Replies.Children.Add(View(next));
+        for (var i = 0; i < PageSize && waiting.TryDequeue(out var next); i++) Replies.Children.Add(next());
         MoreButton.Visibility = waiting.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
     }
 

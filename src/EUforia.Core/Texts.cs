@@ -85,6 +85,13 @@ public static class Texts
     public static string RestartNeeded => "Zmiany będą widoczne po ponownym uruchomieniu EUforii.";
     public static string RestartNow => "Uruchom ponownie";
 
+    public static string Comments => "Komentarze";
+    public static string CommentsShowAs => "Pokazuj komentarze";
+    public static string CommentTree => "Jako drzewo";
+    public static string CommentTreeHint => "Odpowiedzi stoją pod komentarzem, na który odpowiadają, z wcięciem.";
+    public static string CommentList => "Jako listę";
+    public static string CommentListHint => "Wszystkie komentarze jeden pod drugim, od najstarszego. Przy odpowiedziach widać, do kogo są skierowane.";
+
     public static string Interactions => "Ustawienia interakcji";
     public static string InteractionsHint => "Te ustawienia obowiązują domyślnie dla nowych wpisów. W edytorze możesz je zmienić dla pojedynczego wpisu.";
     public static string WhoCanComment => "Kto może komentować";

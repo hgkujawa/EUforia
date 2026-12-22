@@ -43,6 +43,9 @@ public sealed record AppSettings
     /// <summary>Lage und Größe des Fensters beim letzten Schließen, in Bildschirmpixeln.</summary>
     public WindowBounds? Window { get; init; }
 
+    /// <summary>Kommentare als Baum mit Antworten unter ihrem Kommentar, sonst als Liste nach Zeit.</summary>
+    public bool CommentTree { get; init; } = true;
+
     /// <summary>Wer neue Beiträge kommentieren und zitieren darf, voreingestellt.</summary>
     public InteractionSettings Interactions { get; init; } = new();
 

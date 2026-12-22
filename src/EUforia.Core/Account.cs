@@ -82,7 +82,7 @@ public sealed class Account : IRecordWriter
 
     public async Task<PostThread> GetThreadAsync(string uri, CancellationToken ct = default)
     {
-        using var json = await GetAsync($"/xrpc/app.bsky.feed.getPostThread?depth=1&parentHeight=20&uri={Uri.EscapeDataString(uri)}", ct);
+        using var json = await GetAsync($"/xrpc/app.bsky.feed.getPostThread?depth=6&parentHeight=20&uri={Uri.EscapeDataString(uri)}", ct);
         return FeedParser.ParseThread(json.RootElement);
     }
 

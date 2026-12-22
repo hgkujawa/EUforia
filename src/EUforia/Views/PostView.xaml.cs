@@ -61,6 +61,7 @@ public sealed partial class PostView : UserControl
         Body.Visibility = post.Text.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         var paragraph = new Paragraph();
         RichText.Fill(paragraph.Inlines, post.Text, MarkLinkClicked);
+        RichText.UnderlineOnHover(Body);
         Body.Blocks.Add(paragraph);
 
         ShowImages(post);

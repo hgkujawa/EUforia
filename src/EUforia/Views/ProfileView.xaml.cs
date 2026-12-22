@@ -68,8 +68,11 @@ public sealed partial class ProfileView : Page
         DisplayName.ShowText(profile.Name);
         Avatar.ProfilePicture = profile.Avatar is null ? null : new BitmapImage(profile.Avatar) { DecodePixelWidth = 176 };
         Handle.Text = "@" + profile.Handle + (profile.Pronouns.Length > 0 ? " · " + profile.Pronouns : "");
-        Description.Inlines.Clear();
-        RichText.Fill(Description.Inlines, Facets.Split(profile.Description));
+        Description.Blocks.Clear();
+        var paragraph = new Microsoft.UI.Xaml.Documents.Paragraph();
+        RichText.Fill(paragraph.Inlines, Facets.Split(profile.Description));
+        Description.Blocks.Add(paragraph);
+        RichText.UnderlineOnHover(Description);
         Description.Visibility = profile.Description.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         ShowLinks(profile.Links);
         Counts.Text = Texts.ProfileCounts(profile.Followers, profile.Follows, profile.Posts);
