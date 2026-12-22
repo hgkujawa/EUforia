@@ -4,6 +4,7 @@ Texte und Angaben für das Partner Center (Produkt > Store-Einträge). Polnisch 
 
 ## Allgemeine Angaben
 
+- Store-Name: „EUforia Social“ (reserviert; „EUforia“ war vergeben). Im Startmenü heißt die App weiter „EUforia“.
 - Kategorie: Soziale Netzwerke
 - Datenschutz-URL: https://rentenbaer.de/euforia-datenschutz.html
 - Website: https://rentenbaer.de
@@ -16,7 +17,7 @@ Texte und Angaben für das Partner Center (Produkt > Store-Einträge). Polnisch 
 
 ## Polski
 
-**Nazwa:** EUforia
+**Nazwa:** EUforia Social
 
 **Krótki opis:**
 Lekki klient Eurosky i Bluesky dla Windows 11. Czytaj, komentuj i publikuj bez reklam i bez śledzenia.
@@ -44,7 +45,7 @@ Logujesz się bezpiecznie w przeglądarce u swojego dostawcy. EUforia nigdy nie 
 
 ## Deutsch
 
-**Name:** EUforia
+**Name:** EUforia Social
 
 **Kurzbeschreibung:**
 Schlanker Client für Eurosky und Bluesky unter Windows 11. Lesen, kommentieren und posten, ohne Werbung und ohne Tracking.
@@ -72,7 +73,7 @@ Du meldest dich sicher im Browser bei deinem Anbieter an. EUforia sieht dein Pas
 
 ## English
 
-**Name:** EUforia
+**Name:** EUforia Social
 
 **Short description:**
 A lean Eurosky and Bluesky client for Windows 11. Read, reply and post with no ads and no tracking.
