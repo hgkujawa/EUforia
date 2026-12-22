@@ -1,0 +1,231 @@
+{
+   "thread" : {
+      "$type" : "app.bsky.feed.defs#threadViewPost",
+      "post" : {
+         "author" : {
+            "avatar" : "{base}/marta.png",
+            "did" : "did:plc:showmarta",
+            "displayName" : "Marta Zielińska",
+            "handle" : "marta.rentenbaer.de"
+         },
+         "cid" : "cidshow1",
+         "embed" : {
+            "$type" : "app.bsky.embed.images#view",
+            "images" : [
+               {
+                  "alt" : "The sun setting over the sea, with a dune in the foreground",
+                  "aspectRatio" : {
+                     "height" : 1000,
+                     "width" : 1600
+                  },
+                  "fullsize" : "{base}/sunset.jpg",
+                  "thumb" : "{base}/sunset.jpg"
+               }
+            ]
+         },
+         "indexedAt" : "2026-12-22T11:04:00Z",
+         "labels" : [],
+         "likeCount" : 126,
+         "quoteCount" : 0,
+         "record" : {
+            "$type" : "app.bsky.feed.post",
+            "createdAt" : "2026-12-22T11:04:00Z",
+            "facets" : [
+               {
+                  "features" : [
+                     {
+                        "$type" : "app.bsky.richtext.facet#tag",
+                        "tag" : "Baltic"
+                     }
+                  ],
+                  "index" : {
+                     "byteEnd" : 81,
+                     "byteStart" : 74
+                  }
+               },
+               {
+                  "features" : [
+                     {
+                        "$type" : "app.bsky.richtext.facet#tag",
+                        "tag" : "photography"
+                     }
+                  ],
+                  "index" : {
+                     "byteEnd" : 94,
+                     "byteStart" : 82
+                  }
+               }
+            ],
+            "langs" : [
+               "pl"
+            ],
+            "text" : "Sunset over the Baltic Sea in Łeba. December, cold, but so worth it 🌅 #Baltic #photography"
+         },
+         "replyCount" : 4,
+         "repostCount" : 18,
+         "uri" : "at://did:plc:showmarta/app.bsky.feed.post/show1",
+         "viewer" : {
+            "like" : "at://x/app.bsky.feed.like/1"
+         }
+      },
+      "replies" : [
+         {
+            "post" : {
+               "author" : {
+                  "avatar" : "{base}/lena.png",
+                  "did" : "did:plc:showlena",
+                  "displayName" : "Lena Hoffmann",
+                  "handle" : "lena.rentenbaer.de"
+               },
+               "cid" : "cidshow6",
+               "indexedAt" : "2026-12-22T11:22:00Z",
+               "labels" : [],
+               "likeCount" : 9,
+               "quoteCount" : 0,
+               "record" : {
+                  "$type" : "app.bsky.feed.post",
+                  "createdAt" : "2026-12-22T11:22:00Z",
+                  "facets" : [],
+                  "langs" : [
+                     "pl"
+                  ],
+                  "reply" : {
+                     "parent" : {
+                        "cid" : "cidshow1",
+                        "uri" : "at://did:plc:showmarta/app.bsky.feed.post/show1"
+                     },
+                     "root" : {
+                        "cid" : "cidshow1",
+                        "uri" : "at://did:plc:showmarta/app.bsky.feed.post/show1"
+                     }
+                  },
+                  "text" : "Beautiful colours! Which camera?"
+               },
+               "replyCount" : 1,
+               "repostCount" : 0,
+               "uri" : "at://did:plc:showlena/app.bsky.feed.post/show6",
+               "viewer" : {}
+            },
+            "replies" : [
+               {
+                  "post" : {
+                     "author" : {
+                        "avatar" : "{base}/marta.png",
+                        "did" : "did:plc:showmarta",
+                        "displayName" : "Marta Zielińska",
+                        "handle" : "marta.rentenbaer.de"
+                     },
+                     "cid" : "cidshow7",
+                     "indexedAt" : "2026-12-22T11:28:00Z",
+                     "labels" : [],
+                     "likeCount" : 6,
+                     "quoteCount" : 0,
+                     "record" : {
+                        "$type" : "app.bsky.feed.post",
+                        "createdAt" : "2026-12-22T11:28:00Z",
+                        "facets" : [],
+                        "langs" : [
+                           "pl"
+                        ],
+                        "reply" : {
+                           "parent" : {
+                              "cid" : "cidshow6",
+                              "uri" : "at://did:plc:showlena/app.bsky.feed.post/show6"
+                           },
+                           "root" : {
+                              "cid" : "cidshow1",
+                              "uri" : "at://did:plc:showmarta/app.bsky.feed.post/show1"
+                           }
+                        },
+                        "text" : "Just my phone, no filter 🙂"
+                     },
+                     "replyCount" : 0,
+                     "repostCount" : 0,
+                     "uri" : "at://did:plc:showmarta/app.bsky.feed.post/show7",
+                     "viewer" : {}
+                  },
+                  "replies" : []
+               }
+            ]
+         },
+         {
+            "post" : {
+               "author" : {
+                  "avatar" : "{base}/sophie.png",
+                  "did" : "did:plc:showsophie",
+                  "displayName" : "Sophie Martin",
+                  "handle" : "sophie.rentenbaer.de"
+               },
+               "cid" : "cidshow8",
+               "indexedAt" : "2026-12-22T11:34:00Z",
+               "labels" : [],
+               "likeCount" : 4,
+               "quoteCount" : 0,
+               "record" : {
+                  "$type" : "app.bsky.feed.post",
+                  "createdAt" : "2026-12-22T11:34:00Z",
+                  "facets" : [],
+                  "langs" : [
+                     "pl"
+                  ],
+                  "reply" : {
+                     "parent" : {
+                        "cid" : "cidshow1",
+                        "uri" : "at://did:plc:showmarta/app.bsky.feed.post/show1"
+                     },
+                     "root" : {
+                        "cid" : "cidshow1",
+                        "uri" : "at://did:plc:showmarta/app.bsky.feed.post/show1"
+                     }
+                  },
+                  "text" : "I was there in summer, winter must be even nicer."
+               },
+               "replyCount" : 0,
+               "repostCount" : 0,
+               "uri" : "at://did:plc:showsophie/app.bsky.feed.post/show8",
+               "viewer" : {}
+            },
+            "replies" : []
+         },
+         {
+            "post" : {
+               "author" : {
+                  "avatar" : "{base}/anna.png",
+                  "did" : "did:plc:ooensn4mr5mhznzypvxelfa3",
+                  "displayName" : "Anna Kowalska",
+                  "handle" : "anna.rentenbaer.de"
+               },
+               "cid" : "cidshow9",
+               "indexedAt" : "2026-12-22T11:46:00Z",
+               "labels" : [],
+               "likeCount" : 3,
+               "quoteCount" : 0,
+               "record" : {
+                  "$type" : "app.bsky.feed.post",
+                  "createdAt" : "2026-12-22T11:46:00Z",
+                  "facets" : [],
+                  "langs" : [
+                     "pl"
+                  ],
+                  "reply" : {
+                     "parent" : {
+                        "cid" : "cidshow1",
+                        "uri" : "at://did:plc:showmarta/app.bsky.feed.post/show1"
+                     },
+                     "root" : {
+                        "cid" : "cidshow1",
+                        "uri" : "at://did:plc:showmarta/app.bsky.feed.post/show1"
+                     }
+                  },
+                  "text" : "Adding it to my list for next year!"
+               },
+               "replyCount" : 0,
+               "repostCount" : 0,
+               "uri" : "at://did:plc:ooensn4mr5mhznzypvxelfa3/app.bsky.feed.post/show9",
+               "viewer" : {}
+            },
+            "replies" : []
+         }
+      ]
+   }
+}

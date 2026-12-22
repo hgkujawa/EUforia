@@ -1,0 +1,108 @@
+# EUforia im Microsoft Store
+
+Texte und Angaben für das Partner Center (Produkt > Store-Einträge). Polnisch ist die Hauptsprache, Deutsch und Englisch kommen als weitere Sprachen dazu.
+
+## Allgemeine Angaben
+
+- Kategorie: Soziale Netzwerke
+- Datenschutz-URL: https://rentenbaer.de/euforia-datenschutz.html
+- Website: https://rentenbaer.de
+- Support-Kontakt: mail@rentenbaer.de
+- Preis: kostenlos, keine In-App-Käufe, keine Werbung
+- Altersfreigabe (IARC-Fragebogen): Die App zeigt Inhalte anderer Nutzer, erlaubt Austausch mit ihnen und uneingeschränkten Internetzugang über Links. Erwartet wird etwa „ab 12“ bzw. „Teen“.
+- Systemanforderungen: Windows 11, x64
+- Paket bauen: `dotnet build src/EUforia -c Release -p:Platform=x64 -p:Store=true`, hochladen wird `.build/store/EUforia_<Version>_x64.msixupload`.
+- Vorher in `src/EUforia/Package.appxmanifest` Name und Publisher aus dem Partner Center (Produktidentität) eintragen und die Version erhöhen.
+
+## Polski
+
+**Nazwa:** EUforia
+
+**Krótki opis:**
+Lekki klient Eurosky i Bluesky dla Windows 11. Czytaj, komentuj i publikuj bez reklam i bez śledzenia.
+
+**Opis:**
+EUforia to szybki i przejrzysty program do sieci AT Protocol, na przykład dla kont Eurosky i Bluesky. Działa lokalnie na Twoim komputerze, nie ma własnego serwera i nie zbiera żadnych danych.
+
+Logujesz się bezpiecznie w przeglądarce u swojego dostawcy. EUforia nigdy nie widzi Twojego hasła.
+
+**Funkcje:**
+- oś czasu, kanały i wyszukiwanie w przejrzystym układzie trzech kolumn
+- komentarze w widoku drzewa, polubienia, podania dalej i cytaty
+- nowe wpisy ze zdjęciami, filmami (z przycinaniem), GIF-ami i podglądem linków
+- szkice, które możesz dokończyć później
+- powiadomienia i profile
+- wyciszone słowa, listy moderacyjne, filtry treści i zgłaszanie
+- filtr języka wpisów
+- odtwarzanie YouTube, Spotify i innych serwisów dopiero po kliknięciu
+- jasny i ciemny motyw, wybór koloru
+- interfejs po polsku, niemiecku i angielsku
+
+**Słowa kluczowe:** Bluesky, Eurosky, AT Protocol, sieć społecznościowa, media społecznościowe, Fediverse, klient
+
+**Co nowego (pierwsze wydanie):** Pierwsza wersja w Sklepie Microsoft.
+
+## Deutsch
+
+**Name:** EUforia
+
+**Kurzbeschreibung:**
+Schlanker Client für Eurosky und Bluesky unter Windows 11. Lesen, kommentieren und posten, ohne Werbung und ohne Tracking.
+
+**Beschreibung:**
+EUforia ist ein schnelles und übersichtliches Programm für das AT Protocol, zum Beispiel für Konten bei Eurosky und Bluesky. Es läuft lokal auf deinem PC, hat keinen eigenen Server und sammelt keine Daten.
+
+Du meldest dich sicher im Browser bei deinem Anbieter an. EUforia sieht dein Passwort nie.
+
+**Funktionen:**
+- Timeline, Feeds und Suche in einer übersichtlichen Ansicht mit drei Spalten
+- Kommentare als Baum, Likes, Reposts und Zitate
+- neue Beiträge mit Bildern, Videos (mit Zuschnitt), GIFs und Linkvorschau
+- Entwürfe, die du später fertig schreibst
+- Benachrichtigungen und Profile
+- stummgeschaltete Wörter, Moderationslisten, Inhaltsfilter und Melden
+- Sprachfilter für Beiträge
+- YouTube, Spotify und andere Dienste spielen erst nach einem Klick
+- helles und dunkles Design, Akzentfarbe wählbar
+- Oberfläche auf Polnisch, Deutsch und Englisch
+
+**Suchbegriffe:** Bluesky, Eurosky, AT Protocol, soziales Netzwerk, Social Media, Fediverse, Client
+
+**Neuigkeiten (erste Version):** Erste Version im Microsoft Store.
+
+## English
+
+**Name:** EUforia
+
+**Short description:**
+A lean Eurosky and Bluesky client for Windows 11. Read, reply and post with no ads and no tracking.
+
+**Description:**
+EUforia is a fast, uncluttered app for the AT Protocol, for example for Eurosky and Bluesky accounts. It runs locally on your PC, has no server of its own and collects no data.
+
+You sign in securely in your browser with your provider. EUforia never sees your password.
+
+**Features:**
+- timeline, feeds and search in a clear three-column layout
+- threaded replies, likes, reposts and quotes
+- new posts with images, videos (with trimming), GIFs and link previews
+- drafts you can finish later
+- notifications and profiles
+- muted words, moderation lists, content filters and reporting
+- language filter for posts
+- YouTube, Spotify and other services play only after a click
+- light and dark theme, choice of accent colour
+- interface in Polish, German and English
+
+**Keywords:** Bluesky, Eurosky, AT Protocol, social network, social media, Fediverse, client
+
+**What's new (first release):** First release in the Microsoft Store.
+
+## Screenshots
+
+Im Ordner `store/screenshots`, 1920×1080 aus dem Demo-Modus (keine echten Konten), je Sprache.
+
+Die Beiträge, Personen und Bilder sind erfunden (`store/showcase`), damit keine Inhalte echter Personen im Store erscheinen. Neu erzeugen mit der Debug-Version:
+
+- `perl store/tools/showjson.pl store/showcase` und `powershell -File store/tools/showimg.ps1 -Out store\showcase`
+- `powershell -File store/tools/screenshots.ps1 -Exe <debug EUforia.exe> -OutDir store\screenshots -Lang pl -Show store\showcase` (ebenso `de`, `en`)

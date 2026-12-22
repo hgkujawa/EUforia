@@ -1,0 +1,217 @@
+{
+   "feed" : [
+      {
+         "post" : {
+            "author" : {
+               "avatar" : "{base}/tomek.png",
+               "did" : "did:plc:showtomek",
+               "displayName" : "Tomasz Wiśniewski",
+               "handle" : "tomek.rentenbaer.de"
+            },
+            "cid" : "cidshow2",
+            "indexedAt" : "2026-12-22T12:16:00Z",
+            "labels" : [],
+            "likeCount" : 204,
+            "quoteCount" : 0,
+            "record" : {
+               "$type" : "app.bsky.feed.post",
+               "createdAt" : "2026-12-22T12:16:00Z",
+               "facets" : [],
+               "langs" : [
+                  "pl"
+               ],
+               "text" : "From today I read Eurosky in EUforia. Lean, fast and no ads. Highly recommended! 🇪🇺"
+            },
+            "replyCount" : 12,
+            "repostCount" : 31,
+            "uri" : "at://did:plc:showtomek/app.bsky.feed.post/show2",
+            "viewer" : {}
+         }
+      },
+      {
+         "post" : {
+            "author" : {
+               "avatar" : "{base}/marta.png",
+               "did" : "did:plc:showmarta",
+               "displayName" : "Marta Zielińska",
+               "handle" : "marta.rentenbaer.de"
+            },
+            "cid" : "cidshow1",
+            "embed" : {
+               "$type" : "app.bsky.embed.images#view",
+               "images" : [
+                  {
+                     "alt" : "The sun setting over the sea, with a dune in the foreground",
+                     "aspectRatio" : {
+                        "height" : 1000,
+                        "width" : 1600
+                     },
+                     "fullsize" : "{base}/sunset.jpg",
+                     "thumb" : "{base}/sunset.jpg"
+                  }
+               ]
+            },
+            "indexedAt" : "2026-12-22T11:04:00Z",
+            "labels" : [],
+            "likeCount" : 126,
+            "quoteCount" : 0,
+            "record" : {
+               "$type" : "app.bsky.feed.post",
+               "createdAt" : "2026-12-22T11:04:00Z",
+               "facets" : [
+                  {
+                     "features" : [
+                        {
+                           "$type" : "app.bsky.richtext.facet#tag",
+                           "tag" : "Baltic"
+                        }
+                     ],
+                     "index" : {
+                        "byteEnd" : 81,
+                        "byteStart" : 74
+                     }
+                  },
+                  {
+                     "features" : [
+                        {
+                           "$type" : "app.bsky.richtext.facet#tag",
+                           "tag" : "photography"
+                        }
+                     ],
+                     "index" : {
+                        "byteEnd" : 94,
+                        "byteStart" : 82
+                     }
+                  }
+               ],
+               "langs" : [
+                  "pl"
+               ],
+               "text" : "Sunset over the Baltic Sea in Łeba. December, cold, but so worth it 🌅 #Baltic #photography"
+            },
+            "replyCount" : 4,
+            "repostCount" : 18,
+            "uri" : "at://did:plc:showmarta/app.bsky.feed.post/show1",
+            "viewer" : {
+               "like" : "at://x/app.bsky.feed.like/1"
+            }
+         }
+      },
+      {
+         "post" : {
+            "author" : {
+               "avatar" : "{base}/lena.png",
+               "did" : "did:plc:showlena",
+               "displayName" : "Lena Hoffmann",
+               "handle" : "lena.rentenbaer.de"
+            },
+            "cid" : "cidshow3",
+            "indexedAt" : "2026-12-22T10:22:00Z",
+            "labels" : [],
+            "likeCount" : 41,
+            "quoteCount" : 0,
+            "record" : {
+               "$type" : "app.bsky.feed.post",
+               "createdAt" : "2026-12-22T10:22:00Z",
+               "facets" : [],
+               "langs" : [
+                  "pl"
+               ],
+               "text" : "Who's going to the Christmas market in Wrocław this weekend? ☕🎄"
+            },
+            "replyCount" : 7,
+            "repostCount" : 2,
+            "uri" : "at://did:plc:showlena/app.bsky.feed.post/show3",
+            "viewer" : {}
+         },
+         "reason" : {
+            "$type" : "app.bsky.feed.defs#reasonRepost",
+            "by" : {
+               "avatar" : "{base}/jonas.png",
+               "did" : "did:plc:showjonas",
+               "displayName" : "Jonas Becker",
+               "handle" : "jonas.rentenbaer.de"
+            },
+            "indexedAt" : "2026-12-22T11:00:00Z"
+         }
+      },
+      {
+         "post" : {
+            "author" : {
+               "avatar" : "{base}/sophie.png",
+               "did" : "did:plc:showsophie",
+               "displayName" : "Sophie Martin",
+               "handle" : "sophie.rentenbaer.de"
+            },
+            "cid" : "cidshow4",
+            "embed" : {
+               "$type" : "app.bsky.embed.external#view",
+               "external" : {
+                  "description" : "An overview of new connections for 2027.",
+                  "thumb" : "{base}/card.jpg",
+                  "title" : "Night trains are coming back to Europe",
+                  "uri" : "https://rentenbaer.de/"
+               }
+            },
+            "indexedAt" : "2026-12-22T09:10:00Z",
+            "labels" : [],
+            "likeCount" : 88,
+            "quoteCount" : 0,
+            "record" : {
+               "$type" : "app.bsky.feed.post",
+               "createdAt" : "2026-12-22T09:10:00Z",
+               "facets" : [],
+               "langs" : [
+                  "pl"
+               ],
+               "text" : "New report on night trains in Europe: more and more connections, including to Poland."
+            },
+            "replyCount" : 3,
+            "repostCount" : 22,
+            "uri" : "at://did:plc:showsophie/app.bsky.feed.post/show4",
+            "viewer" : {}
+         }
+      },
+      {
+         "post" : {
+            "author" : {
+               "avatar" : "{base}/jonas.png",
+               "did" : "did:plc:showjonas",
+               "displayName" : "Jonas Becker",
+               "handle" : "jonas.rentenbaer.de"
+            },
+            "cid" : "cidshow5",
+            "indexedAt" : "2026-12-22T07:34:00Z",
+            "labels" : [],
+            "likeCount" : 57,
+            "quoteCount" : 0,
+            "record" : {
+               "$type" : "app.bsky.feed.post",
+               "createdAt" : "2026-12-22T07:34:00Z",
+               "facets" : [
+                  {
+                     "features" : [
+                        {
+                           "$type" : "app.bsky.richtext.facet#tag",
+                           "tag" : "mountains"
+                        }
+                     ],
+                     "index" : {
+                        "byteEnd" : 41,
+                        "byteStart" : 31
+                     }
+                  }
+               ],
+               "langs" : [
+                  "pl"
+               ],
+               "text" : "First snow in the Alps! ❄️ #mountains"
+            },
+            "replyCount" : 2,
+            "repostCount" : 5,
+            "uri" : "at://did:plc:showjonas/app.bsky.feed.post/show5",
+            "viewer" : {}
+         }
+      }
+   ]
+}

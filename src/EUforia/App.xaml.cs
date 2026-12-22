@@ -62,6 +62,12 @@ public partial class App : Application
             SetWindowLongPtr(handle, -20, GetWindowLongPtr(handle, -20) | 0x08000000); // WS_EX_NOACTIVATE
             // --profile <Handle> öffnet gleich ein Profil.
             var cli = Environment.GetCommandLineArgs();
+            // --size 1920x1080 für Store-Screenshots, in Bildschirmpixeln.
+            if (Array.IndexOf(cli, "--size") is var sz and >= 0 && sz + 1 < cli.Length
+                && cli[sz + 1].Split('x') is [var w, var h] && int.TryParse(w, out var width) && int.TryParse(h, out var height))
+                window.AppWindow.Resize(new(width, height));
+            // --thread <at-Adresse> öffnet gleich einen Beitrag mit Kommentaren.
+            if (Array.IndexOf(cli, "--thread") is var th and >= 0 && th + 1 < cli.Length) { var uri = cli[th + 1]; window.DispatcherQueue.TryEnqueue(() => ShowThread(uri)); }
             if (Array.IndexOf(cli, "--profile") is var at and >= 0 && at + 1 < cli.Length) { var actor = cli[at + 1]; window.DispatcherQueue.TryEnqueue(() => ShowProfile(actor)); }
             return;
         }
@@ -134,7 +140,7 @@ public partial class App : Application
     /// <summary>Name und Bild des Kontos. Ohne sie geht es auch, Verbindungsfehler meldet schon die Startseite.</summary>
     public static async Task<Profile?> TryGetProfileAsync()
     {
-        try { return await Account.GetOwnProfileAsync(); }
+        try { return await Source.OwnProfileAsync(); }
         catch (Exception e) when (e is EUforiaException or HttpRequestException or OperationCanceledException or System.Text.Json.JsonException) { return null; }
     }
 

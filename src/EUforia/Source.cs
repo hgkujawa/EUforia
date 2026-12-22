@@ -9,9 +9,17 @@ public static class Source
     // "EUforia.exe --demo" zeigt öffentliche Beiträge, um die Oberfläche ohne Konto zu prüfen.
     public static readonly bool Demo = Environment.GetCommandLineArgs().Contains("--demo");
 
+    // "--showcase <Ordner>" zeigt statt öffentlicher Beiträge erfundene aus diesem Ordner, für Store-Screenshots
+    // ohne Inhalte echter Personen. Die Dateien heißen wie der Aufruf, etwa app.bsky.feed.getFeed.json, wahlweise
+    // mit Sprache (app.bsky.feed.getFeed.de.json). Bilder liefert ein kleiner Webserver auf 127.0.0.1 aus dem Ordner.
+    private static readonly string? showcase = Environment.GetCommandLineArgs() is var showArgs
+        && Array.IndexOf(showArgs, "--showcase") is var showAt and >= 0 && showAt + 1 < showArgs.Length ? showArgs[showAt + 1] : null;
+
+    private static string? showcaseBase;
+
     public static Session DemoSession => new()
     {
-        Did = "did:plc:ooensn4mr5mhznzypvxelfa3", Handle = "demo.eurosky.social", Scope = OAuthClient.Scope, Pds = new("https://eurosky.invalid"),
+        Did = "did:plc:ooensn4mr5mhznzypvxelfa3", Handle = showcase is null ? "demo.eurosky.social" : "anna.rentenbaer.de", Scope = OAuthClient.Scope, Pds = new("https://eurosky.invalid"),
         TokenEndpoint = new("https://eurosky.invalid"), DpopKey = new DpopKey().Export(), AccessToken = "", RefreshToken = "",
         ExpiresAt = DateTimeOffset.MaxValue,
     };
@@ -162,6 +170,32 @@ public static class Source
             Task.FromResult(new System.Text.Json.Nodes.JsonObject { ["$type"] = "blob", ["mimeType"] = mimeType, ["size"] = data.Length });
     }
 
+    private static string ShowcaseBase()
+    {
+        if (showcaseBase is not null) return showcaseBase;
+        var listener = new System.Net.HttpListener();
+        var port = 47000 + Random.Shared.Next(1000);
+        listener.Prefixes.Add($"http://127.0.0.1:{port}/");
+        listener.Start();
+        _ = Task.Run(async () =>
+        {
+            while (listener.IsListening)
+            {
+                var context = await listener.GetContextAsync();
+                var path = Path.Combine(showcase!, Path.GetFileName(context.Request.Url!.AbsolutePath));
+                if (File.Exists(path))
+                {
+                    context.Response.ContentType = path.EndsWith(".png") ? "image/png" : "image/jpeg";
+                    var bytes = await File.ReadAllBytesAsync(path);
+                    await context.Response.OutputStream.WriteAsync(bytes);
+                }
+                else context.Response.StatusCode = 404;
+                context.Response.Close();
+            }
+        });
+        return showcaseBase = $"http://127.0.0.1:{port}";
+    }
+
     private static async Task<TimelinePage> DemoAsync(string call, string? cursor, CancellationToken ct)
     {
         using var json = await DemoJsonAsync($"{call}&limit=50{(cursor is null ? "" : $"&cursor={Uri.EscapeDataString(cursor)}")}", ct);
@@ -170,6 +204,13 @@ public static class Source
 
     private static async Task<System.Text.Json.JsonDocument> DemoJsonAsync(string call, CancellationToken ct)
     {
+        if (showcase is not null)
+        {
+            var method = call.Split('?')[0];
+            var file = new[] { $"{method}.{Texts.Language}.json", $"{method}.json" }.Select(n => Path.Combine(showcase, n)).FirstOrDefault(File.Exists);
+            var text = file is null ? "{}" : await File.ReadAllTextAsync(file, ct);
+            return System.Text.Json.JsonDocument.Parse(text.Replace("{base}", ShowcaseBase()));
+        }
         using var http = new HttpClient { DefaultRequestHeaders = { { "Accept-Language", "de,pl" }, { "User-Agent", "EUforia/0.1" } } };
         return System.Text.Json.JsonDocument.Parse(await http.GetStringAsync($"https://api.bsky.app/xrpc/{call}", ct));
     }

@@ -1,0 +1,129 @@
+{
+   "feed" : [
+      {
+         "post" : {
+            "author" : {
+               "avatar" : "{base}/anna.png",
+               "did" : "did:plc:ooensn4mr5mhznzypvxelfa3",
+               "displayName" : "Anna Kowalska",
+               "handle" : "anna.rentenbaer.de"
+            },
+            "cid" : "cidshow10",
+            "indexedAt" : "2026-12-22T12:04:00Z",
+            "labels" : [],
+            "likeCount" : 52,
+            "quoteCount" : 0,
+            "record" : {
+               "$type" : "app.bsky.feed.post",
+               "createdAt" : "2026-12-22T12:04:00Z",
+               "facets" : [],
+               "langs" : [
+                  "de"
+               ],
+               "text" : "Das neue Album mit Bildern aus Pommern ist fast fertig 📷"
+            },
+            "replyCount" : 3,
+            "repostCount" : 4,
+            "uri" : "at://did:plc:ooensn4mr5mhznzypvxelfa3/app.bsky.feed.post/show10",
+            "viewer" : {}
+         }
+      },
+      {
+         "post" : {
+            "author" : {
+               "avatar" : "{base}/anna.png",
+               "did" : "did:plc:ooensn4mr5mhznzypvxelfa3",
+               "displayName" : "Anna Kowalska",
+               "handle" : "anna.rentenbaer.de"
+            },
+            "cid" : "cidshow1",
+            "embed" : {
+               "$type" : "app.bsky.embed.images#view",
+               "images" : [
+                  {
+                     "alt" : "Die Sonne geht über dem Meer unter, im Vordergrund eine Düne",
+                     "aspectRatio" : {
+                        "height" : 1000,
+                        "width" : 1600
+                     },
+                     "fullsize" : "{base}/sunset.jpg",
+                     "thumb" : "{base}/sunset.jpg"
+                  }
+               ]
+            },
+            "indexedAt" : "2026-12-22T11:04:00Z",
+            "labels" : [],
+            "likeCount" : 126,
+            "quoteCount" : 0,
+            "record" : {
+               "$type" : "app.bsky.feed.post",
+               "createdAt" : "2026-12-22T11:04:00Z",
+               "facets" : [
+                  {
+                     "features" : [
+                        {
+                           "$type" : "app.bsky.richtext.facet#tag",
+                           "tag" : "Ostsee"
+                        }
+                     ],
+                     "index" : {
+                        "byteEnd" : 96,
+                        "byteStart" : 89
+                     }
+                  },
+                  {
+                     "features" : [
+                        {
+                           "$type" : "app.bsky.richtext.facet#tag",
+                           "tag" : "Fotografie"
+                        }
+                     ],
+                     "index" : {
+                        "byteEnd" : 108,
+                        "byteStart" : 97
+                     }
+                  }
+               ],
+               "langs" : [
+                  "de"
+               ],
+               "text" : "Sonnenuntergang über der Ostsee in Łeba. Dezember, kalt, aber es hat sich gelohnt 🌅 #Ostsee #Fotografie"
+            },
+            "replyCount" : 4,
+            "repostCount" : 18,
+            "uri" : "at://did:plc:ooensn4mr5mhznzypvxelfa3/app.bsky.feed.post/showa2",
+            "viewer" : {
+               "like" : "at://x/app.bsky.feed.like/1"
+            }
+         }
+      },
+      {
+         "post" : {
+            "author" : {
+               "avatar" : "{base}/anna.png",
+               "did" : "did:plc:ooensn4mr5mhznzypvxelfa3",
+               "displayName" : "Anna Kowalska",
+               "handle" : "anna.rentenbaer.de"
+            },
+            "cid" : "cidshow11",
+            "indexedAt" : "2026-12-22T06:34:00Z",
+            "labels" : [],
+            "likeCount" : 23,
+            "quoteCount" : 0,
+            "record" : {
+               "$type" : "app.bsky.feed.post",
+               "createdAt" : "2026-12-22T06:34:00Z",
+               "facets" : [],
+               "langs" : [
+                  "de"
+               ],
+               "text" : "Wer fährt am Wochenende auf den Weihnachtsmarkt in Breslau? ☕🎄"
+            },
+            "replyCount" : 5,
+            "repostCount" : 1,
+            "uri" : "at://did:plc:ooensn4mr5mhznzypvxelfa3/app.bsky.feed.post/show11",
+            "viewer" : {}
+         }
+      }
+   ]
+}
