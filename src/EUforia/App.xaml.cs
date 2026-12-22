@@ -18,7 +18,7 @@ public partial class App : Application
     })
     {
         Timeout = TimeSpan.FromSeconds(30),
-        DefaultRequestHeaders = { { "User-Agent", "EUforia/1.0.2" } },
+        DefaultRequestHeaders = { { "User-Agent", "EUforia/1.0.3" } },
     }, Store);
 
     public static PostActions Actions { get; } = new(Source.Writer, Source.ResolveHandleAsync);
@@ -30,6 +30,9 @@ public partial class App : Application
         // Für Oberflächentests: --lang de|en.
         if (Source.Demo && Environment.GetCommandLineArgs() is var langArgs && langArgs.Zip(langArgs.Skip(1)).FirstOrDefault(p => p.First == "--lang").Second is { } lang)
             Store.SaveSettings(Store.Settings with { UiLanguage = lang });
+#endif
+#if DEBUG
+        if (Source.Demo && Environment.GetCommandLineArgs().Contains("--last-feed")) Store.SaveSettings(Store.Settings with { Feeds = [PinnedFeed.ForYou], LastFeed = PinnedFeed.ForYou.Uri });
 #endif
         Texts.Use(Store.Settings.UiLanguage);
         // Feeds, Entwürfe und ausgeblendete Beiträge des aktiven Kontos, auch nach einem Wechsel; vor allen Seiten.
@@ -77,6 +80,9 @@ public partial class App : Application
             if (Array.IndexOf(cli, "--thread") is var th and >= 0 && th + 1 < cli.Length) { var uri = cli[th + 1]; window.DispatcherQueue.TryEnqueue(() => ShowThread(uri)); }
             if (Array.IndexOf(cli, "--profile") is var at and >= 0 && at + 1 < cli.Length) { var actor = cli[at + 1]; window.DispatcherQueue.TryEnqueue(() => ShowProfile(actor)); }
             if (Array.IndexOf(cli, "--search") is var se and >= 0 && se + 1 < cli.Length) { var text = cli[se + 1]; window.DispatcherQueue.TryEnqueue(() => ShowSearch(text)); }
+            // --wheel dreht nach dem Laden am Mausrad.
+            if (cli.Contains("--wheel"))
+                window.DispatcherQueue.TryEnqueue(async () => { await Task.Delay(5000); for (var i = 0; i < 40; i++) { window.ScrollCenter(-120); await Task.Delay(30); } });
             // --compose <Text> öffnet den Editor, als hätte man den Text gerade getippt.
             if (Array.IndexOf(cli, "--compose") is var co and >= 0 && co + 1 < cli.Length) { var typed = cli[co + 1]; window.DispatcherQueue.TryEnqueue(() => window.ShowCompose(typed)); }
             return;

@@ -233,7 +233,8 @@ public static class ProfileEditor
     {
         var box = new TextBox
         {
-            Header = header, Text = text, AcceptsReturn = multiline, TextWrapping = multiline ? TextWrapping.Wrap : TextWrapping.NoWrap,
+            // AcceptsReturn muss vor dem Text gesetzt sein: ein einzeiliges Feld verwirft alles nach dem ersten Zeilenumbruch.
+            Header = header, AcceptsReturn = multiline, Text = text, TextWrapping = multiline ? TextWrapping.Wrap : TextWrapping.NoWrap,
             MinHeight = multiline ? 110 : 0, MaxHeight = multiline ? 220 : double.PositiveInfinity,
         };
         ScrollViewer.SetVerticalScrollBarVisibility(box, ScrollBarVisibility.Auto);

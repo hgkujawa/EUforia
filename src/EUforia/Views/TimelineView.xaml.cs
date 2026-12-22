@@ -76,14 +76,16 @@ public sealed partial class TimelineView : Page
     private void ShowFeeds(IReadOnlyList<PinnedFeed> feeds)
     {
         if (shownFeeds is not null && shownFeeds.SequenceEqual(feeds)) return;
+        // Beim Start dort weitermachen, wo man zuletzt war.
+        var selected = shownFeeds is null ? App.Store.Settings.LastFeed : SelectedFeed;
         shownFeeds = [.. feeds];
-        var selected = SelectedFeed;
         updating = true;
         Feeds.Items.Clear();
         Feeds.Items.Add(new() { Text = Texts.Following, Tag = Following });
         foreach (var feed in feeds) Feeds.Items.Add(new() { Text = feed.Name, Tag = feed.Uri });
         Feeds.SelectedItem = Feeds.Items.FirstOrDefault(i => (string)i.Tag == selected) ?? Feeds.Items[0];
         updating = false;
+        if (selected != Following) DispatcherQueue.TryEnqueue(() => Feeds.SelectedItem?.StartBringIntoView());
         foreach (var gone in lists.Keys.Where(f => f != Following && feeds.All(p => p.Uri != f)).ToList()) Remove(gone);
     }
 
@@ -119,6 +121,7 @@ public sealed partial class TimelineView : Page
         if (updating) return;
         ShowSelected();
         sender.SelectedItem?.StartBringIntoView();
+        if (App.Store.Settings.LastFeed != SelectedFeed) App.Store.SaveSettings(App.Store.Settings with { LastFeed = SelectedFeed });
     }
 
     private void OnRefresh(object sender, RoutedEventArgs e) { if (lists.ContainsKey(SelectedFeed)) Load(SelectedFeed); }

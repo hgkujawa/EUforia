@@ -258,6 +258,17 @@ public static class Texts
         "Without this consent, posts with nudity and sexual content are always hidden. The settings are saved in your account.");
     public static string Porn => L("Pornografia", "Pornografie", "Pornography");
     public static string PornHint => L("Treści seksualne o charakterze jednoznacznym", "Eindeutig sexuelle Inhalte", "Explicit sexual content");
+    public static string ContentWarning => L("Ostrzeżenie o treści", "Inhaltswarnung", "Content warning");
+    public static string AddContentWarning => L("Dodaj ostrzeżenie o treści", "Inhaltswarnung hinzufügen", "Add content warning");
+    public static string ContentWarningHint => L("Zaznacz, co pasuje do dodanych zdjęć lub filmu. Inni zobaczą je wtedy dopiero po kliknięciu albo wcale, zależnie od swoich ustawień.",
+        "Wähle, was auf deine Bilder oder das Video zutrifft. Andere sehen sie dann je nach ihren Einstellungen erst nach einem Klick oder gar nicht.",
+        "Choose what applies to your images or video. Depending on their settings, others will see them only after a click or not at all.");
+    public static string LabelSuggestive => L("Sugestywne", "Anzüglich", "Suggestive");
+    public static string LabelNudity => L("Nagość", "Nacktheit", "Nudity");
+    public static string LabelAdult => L("Dla dorosłych", "Nur für Erwachsene", "Adult");
+    public static string LabelGraphic => L("Niepokojąca treść", "Verstörende Inhalte", "Graphic media");
+    public static string Other => L("Inne", "Sonstiges", "Other");
+    public static string ToTop => L("Do góry", "Nach oben", "Back to top");
     public static string Sexual => L("Treści o charakterze seksualnym", "Sexuell anzügliche Inhalte", "Sexually suggestive content");
     public static string SexualHint => L("Nagość lub sugestywne treści, które nie są pornografią", "Nacktheit oder anzügliche Inhalte, die keine Pornografie sind", "Nudity or suggestive content that isn't pornography");
     public static string Nudity => L("Nagość nieerotyczna", "Nicht-erotische Nacktheit", "Non-sexual nudity");

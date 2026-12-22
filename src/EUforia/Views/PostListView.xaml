@@ -35,6 +35,13 @@
                 </StackPanel>
             </ListView.Footer>
         </ListView>
+        <Button x:Name="TopButton" Grid.Row="1" AutomationProperties.Name="{x:Bind core:Texts.ToTop}" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,24,24"
+                Style="{ThemeResource AccentButtonStyle}" CornerRadius="20" Padding="14,8" Click="OnTop">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <FontIcon Glyph="&#xE74A;" FontSize="14" />
+                <TextBlock Text="{x:Bind core:Texts.ToTop}" />
+            </StackPanel>
+        </Button>
         <!-- Beim ersten Laden: graue Platzhalter in Form von Beiträgen direkt unter dem Kopf der Liste, darüber groß der Ladekreis. -->
         <Grid x:Name="Skeleton" Grid.Row="1" Visibility="Collapsed" IsHitTestVisible="False" VerticalAlignment="Top">
             <StackPanel x:Name="SkeletonPosts" />

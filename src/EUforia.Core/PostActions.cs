@@ -119,7 +119,8 @@ public sealed class PostActions(IRecordWriter writer, Func<string, Task<string?>
     /// <summary>Veröffentlicht einen Beitrag oder, mit parent, eine Antwort. Mit quote steht der zitierte Beitrag darunter.</summary>
     public async Task<Post> PublishAsync(string text, string language, Post? parent, Profile author, string authorDid,
         IReadOnlyList<ImageUpload>? images = null, VideoUpload? video = null, IProgress<int>? progress = null,
-        InteractionSettings? interactions = null, LinkDraft? link = null, ImageUpload? linkImage = null, Post? quote = null)
+        InteractionSettings? interactions = null, LinkDraft? link = null, ImageUpload? linkImage = null, Post? quote = null,
+        IReadOnlyCollection<string>? labels = null)
     {
         text = text.Trim();
         var record = new JsonObject { ["text"] = text };
@@ -151,6 +152,12 @@ public sealed class PostActions(IRecordWriter writer, Func<string, Task<string?>
             if (linkImage is not null) external["thumb"] = await writer.UploadBlobAsync(linkImage.Data, linkImage.MimeType);
             record["embed"] = new JsonObject { ["$type"] = "app.bsky.embed.external", ["external"] = external };
         }
+        if (labels is { Count: > 0 })
+            record["labels"] = new JsonObject
+            {
+                ["$type"] = "com.atproto.label.defs#selfLabels",
+                ["values"] = new JsonArray([.. labels.Select(l => new JsonObject { ["val"] = l })]),
+            };
         if (quote is not null)
         {
             var quoted = new JsonObject { ["$type"] = "app.bsky.embed.record", ["record"] = Json(quote.Ref) };
@@ -208,9 +215,10 @@ public sealed class PostActions(IRecordWriter writer, Func<string, Task<string?>
     /// </summary>
     public async Task<Post> PublishLongAsync(IReadOnlyList<string> parts, string language, Post? parent, Profile author, string authorDid,
         IReadOnlyList<ImageUpload>? images = null, VideoUpload? video = null, IProgress<int>? progress = null,
-        InteractionSettings? interactions = null, LinkDraft? link = null, ImageUpload? linkImage = null, Post? quote = null)
+        InteractionSettings? interactions = null, LinkDraft? link = null, ImageUpload? linkImage = null, Post? quote = null,
+        IReadOnlyCollection<string>? labels = null)
     {
-        var first = await PublishAsync(parts[0], language, parent, author, authorDid, images, video, progress, interactions, link, linkImage, quote);
+        var first = await PublishAsync(parts[0], language, parent, author, authorDid, images, video, progress, interactions, link, linkImage, quote, labels);
         var previous = first;
         foreach (var part in parts.Skip(1)) previous = await PublishAsync(part, language, previous, author, authorDid, interactions: interactions);
         return first;

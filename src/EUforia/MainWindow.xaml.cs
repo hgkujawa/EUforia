@@ -58,6 +58,8 @@ public sealed partial class MainWindow : Window
             SideMenu.Items.Add(MenuItem(title, glyph, withText: true));
             BottomMenu.Items.Add(MenuItem(title, glyph, withText: false));
         }
+        // Auch bereits behandelte Ereignisse, denn das Menü links verschluckt das Mausrad sonst.
+        Columns.AddHandler(UIElement.PointerWheelChangedEvent, new Microsoft.UI.Xaml.Input.PointerEventHandler(OnWheel), true);
         App.Account.Changed += () => DispatcherQueue.TryEnqueue(ShowAccount);
         App.Account.Changed += App.Actions.Clear;
         Composer.Closed += OnComposerClosed;
@@ -194,6 +196,48 @@ public sealed partial class MainWindow : Window
         if (ComposeLayer.Visibility == Visibility.Visible) return;
         ComposeLayer.Visibility = Visibility.Visible;
         Composer.Open(pickImages, replyTo, quote);
+    }
+
+    // Das Mausrad neben der mittleren Spalte rollt deren Inhalt.
+    private void OnWheel(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
+    {
+        var x = e.GetCurrentPoint(CenterBorder).Position.X;
+        if (x >= 0 && x <= CenterBorder.ActualWidth) return;
+        var point = e.GetCurrentPoint(Columns).Properties;
+        if (point.IsHorizontalMouseWheel) return;
+        // Passt das Menü nicht ganz ins Fenster, rollt es selbst.
+        if (x < 0 && e.GetCurrentPoint(LeftColumn).Position.X >= 0 && FindScroller(SideMenu) is not null) return;
+        e.Handled = true;
+        ScrollCenter(point.MouseWheelDelta);
+    }
+
+    private ScrollViewer? wheelTarget;
+    private double wheelOffset;
+    private long wheelAt;
+
+    internal void ScrollCenter(int delta)
+    {
+        if (FindScroller(ContentFrame) is not { } scroller) return;
+        // Schnelles Drehen zählt vom Ziel der noch laufenden Bewegung aus weiter.
+        var now = Environment.TickCount64;
+        var from = scroller == wheelTarget && now - wheelAt < 300 ? wheelOffset : scroller.VerticalOffset;
+        wheelTarget = scroller;
+        wheelAt = now;
+        wheelOffset = Math.Clamp(from - delta, 0, scroller.ScrollableHeight);
+        scroller.ChangeView(null, wheelOffset, null);
+    }
+
+    // Der erste sichtbare Bereich, der sich senkrecht rollen lässt; Eingabefelder zählen nicht.
+    private static ScrollViewer? FindScroller(DependencyObject parent)
+    {
+        for (var i = 0; i < Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChild(parent, i);
+            if (child is TextBox or UIElement { Visibility: Visibility.Collapsed }) continue;
+            if (child is ScrollViewer { ScrollableHeight: > 0 } found) return found;
+            if (FindScroller(child) is { } inner) return inner;
+        }
+        return null;
     }
 
     private void OnComposerClosed() => ComposeLayer.Visibility = Visibility.Collapsed;

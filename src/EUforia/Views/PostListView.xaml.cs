@@ -22,7 +22,19 @@ public sealed partial class PostListView : UserControl
     {
         InitializeComponent();
         PostList.ItemsSource = posts;
+        PostList.Loaded += (_, _) =>
+        {
+            if (scroller is not null || FindScroller(PostList) is not { } found) return;
+            scroller = found;
+            // Erst nach gut zwei Bildschirmhöhen lohnt sich der Knopf.
+            scroller.ViewChanged += (_, _) => TopButton.Visibility = found.VerticalOffset > 2 * found.ViewportHeight ? Visibility.Visible : Visibility.Collapsed;
+        };
     }
+
+    private ScrollViewer? scroller;
+
+    // Ohne Animation, sonst müsste die Liste auf dem Weg alle Beiträge noch einmal aufbauen.
+    private void OnTop(object sender, RoutedEventArgs e) => scroller?.ChangeView(null, 0, null, true);
 
     /// <summary>Steht über den Beiträgen und rollt mit.</summary>
     public object? Header { get => PostList.Header; set => PostList.Header = value; }

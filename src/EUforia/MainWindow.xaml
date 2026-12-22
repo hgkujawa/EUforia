@@ -22,7 +22,7 @@
         </TitleBar>
 
         <!-- Links Menü, Mitte Inhalt, rechts Suche und Filter. Die Breiten setzt ApplyLayout. -->
-        <Grid x:Name="Columns" Grid.Row="1" SizeChanged="OnSizeChanged">
+        <Grid x:Name="Columns" Grid.Row="1" Background="Transparent" SizeChanged="OnSizeChanged">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition x:Name="OuterLeft" Width="*" />
                 <ColumnDefinition Width="Auto" />

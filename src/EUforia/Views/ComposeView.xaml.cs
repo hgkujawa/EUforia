@@ -21,6 +21,7 @@ public sealed partial class ComposeView : UserControl
         var gifName = GifPicker.Available ? Texts.AddGif : Texts.GifSoon;
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(GifButton, gifName);
         ToolTipService.SetToolTip(GifButton, gifName);
+        CreateWarnings();
         Interactions.Changed += _ => ShowInteractions();
         OnTextChanged(this, null);
     }
@@ -83,6 +84,46 @@ public sealed partial class ComposeView : UserControl
     }
 #endif
 
+    // Selbst gesetzte Warnungen: die Kennzeichnungen von Bluesky. Von den ersten dreien gilt höchstens eine.
+    private readonly List<(CheckBox Box, string Label, string Name)> warnings = [];
+
+    private void CreateWarnings()
+    {
+        WarningChoices.Children.Add(new TextBlock { Text = Texts.ContentWarningHint, TextWrapping = TextWrapping.Wrap });
+        Group(Texts.AdultContentTitle, true, ("sexual", Texts.LabelSuggestive), ("nudity", Texts.LabelNudity), ("porn", Texts.LabelAdult));
+        Group(Texts.Other, false, ("graphic-media", Texts.LabelGraphic));
+
+        void Group(string title, bool onlyOne, params (string Label, string Name)[] choices)
+        {
+            WarningChoices.Children.Add(new TextBlock { Text = title, Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"], Margin = new(0, 12, 0, 4) });
+            var group = new List<CheckBox>();
+            foreach (var (label, name) in choices)
+            {
+                var box = new CheckBox { Content = name };
+                box.Checked += (_, _) =>
+                {
+                    if (onlyOne) foreach (var other in group.Where(b => b != box)) other.IsChecked = false;
+                    ShowWarnings();
+                };
+                box.Unchecked += (_, _) => ShowWarnings();
+                group.Add(box);
+                warnings.Add((box, label, name));
+                WarningChoices.Children.Add(box);
+            }
+        }
+    }
+
+    private bool HasMedia => images.Count > 0 || video is not null || gif is not null;
+
+    private void ShowWarnings()
+    {
+        // Eine Warnung gibt es nur zu Bildern, Videos und GIFs.
+        WarningButton.Visibility = HasMedia ? Visibility.Visible : Visibility.Collapsed;
+        var chosen = warnings.Where(w => w.Box.IsChecked == true).Select(w => w.Name).ToList();
+        WarningText.Text = chosen.Count == 0 ? Texts.AddContentWarning : $"{Texts.ContentWarning}: {string.Join(", ", chosen)}";
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(WarningButton, WarningText.Text);
+    }
+
     private void ShowInteractions()
     {
         var value = Interactions.Value;
@@ -110,6 +151,7 @@ public sealed partial class ComposeView : UserControl
         ShowLength(length);
         ShowDraftsButton();
         UpdateLinkCard();
+        ShowWarnings();
         // Bluesky erlaubt in einem Beitrag entweder Bilder oder ein Video.
         SendButton.IsEnabled = !sending && (length > 0 || images.Count > 0 || video is not null || gif is not null || quoting is not null) && !tooMany;
         ImageButton.IsEnabled = !sending && video is null && gif is null && images.Count < PostActions.MaxImages;
@@ -166,6 +208,7 @@ public sealed partial class ComposeView : UserControl
         video = null;
         gif = null;
         gifStill = null;
+        foreach (var warning in warnings) warning.Box.IsChecked = false;
         Attachments.Children.Clear();
         dismissedLinks.Clear();
         ClearLinkCard();
@@ -517,7 +560,8 @@ public sealed partial class ComposeView : UserControl
             var post = await App.Actions.PublishLongAsync(LongPosts.Split(PostBox.Text.Replace('\r', '\n')), language, parent, await Source.OwnProfileAsync(), Source.CurrentDid!, images.ToList(), video,
                 new Progress<int>(percent => ShowNote(Texts.VideoProcessing(percent))), Interactions.Value,
                 gif is not null ? gif.ToLinkDraft(gifAlt) : images.Count == 0 && video is null ? linkCard : null,
-                gif is not null ? gifStill : images.Count == 0 && video is null ? linkImage : null, quoting);
+                gif is not null ? gifStill : images.Count == 0 && video is null ? linkImage : null, quoting,
+                HasMedia ? warnings.Where(w => w.Box.IsChecked == true).Select(w => w.Label).ToList() : null);
             if (App.Store.Settings.ReplyLanguage != language) App.Store.SaveSettings(App.Store.Settings with { ReplyLanguage = language });
             Close();
             if (parent is not null)

@@ -322,6 +322,16 @@ public class ActionTests
     }
 
     [TestMethod]
+    public async Task ContentWarningsAreSelfLabels()
+    {
+        var writer = new FakeWriter();
+        await new PostActions(writer).PublishLongAsync(["Eins", "Zwei"], "pl", null, new("Ja", "ja.test", null), "did:plc:me", labels: ["nudity", "graphic-media"]);
+        var labels = JsonDocument.Parse(writer.Created[0].Record).RootElement.GetProperty("labels");
+        Assert.AreEqual("""{"$type":"com.atproto.label.defs#selfLabels","values":[{"val":"nudity"},{"val":"graphic-media"}]}""", labels.GetRawText());
+        Assert.DoesNotContain("labels", writer.Created[1].Record);
+    }
+
+    [TestMethod]
     public async Task ImagesAreUploadedAndEmbedded()
     {
         var writer = new FakeWriter();

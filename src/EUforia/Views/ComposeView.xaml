@@ -96,6 +96,18 @@
                     </Grid>
                     <TextBlock x:Name="AttachNote" Visibility="Collapsed" Margin="0,4,0,0"
                                Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <Button x:Name="WarningButton" Style="{StaticResource ToolButton}" Padding="6,4" Margin="-6,8,0,0" CornerRadius="12" Visibility="Collapsed"
+                            ToolTipService.ToolTip="{x:Bind core:Texts.AddContentWarning}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon Glyph="&#xE7BA;" FontSize="14" />
+                            <TextBlock x:Name="WarningText" Style="{ThemeResource CaptionTextBlockStyle}" FontWeight="SemiBold" />
+                        </StackPanel>
+                        <Button.Flyout>
+                            <Flyout Placement="BottomEdgeAlignedLeft">
+                                <StackPanel x:Name="WarningChoices" Width="300" />
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
                     <Button x:Name="InteractionButton" Style="{StaticResource ToolButton}" Padding="6,4" Margin="-6,8,0,0" CornerRadius="12"
                             AutomationProperties.Name="{x:Bind core:Texts.WhoCanComment}" ToolTipService.ToolTip="{x:Bind core:Texts.WhoCanComment}">
                         <StackPanel Orientation="Horizontal" Spacing="6">

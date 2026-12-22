@@ -87,6 +87,9 @@ public sealed record AppSettings
     /// <summary>Feeds neben "Folge ich", das immer als Erstes kommt.</summary>
     public List<PinnedFeed> Feeds { get; init; } = [PinnedFeed.ForYou];
 
+    /// <summary>Der auf der Startseite zuletzt geöffnete Feed, leer für "Folge ich".</summary>
+    public string LastFeed { get; init; } = "";
+
     /// <summary>Sprache, mit der eigene Antworten gekennzeichnet werden: die zuletzt gewählte.</summary>
     public string ReplyLanguage { get; init; } = "pl";
 
