@@ -23,7 +23,7 @@ Texte und Angaben für das Partner Center (Produkt > Store-Einträge). Polnisch 
 Lekki klient Eurosky i Bluesky dla Windows 11. Czytaj, komentuj i publikuj bez reklam i bez śledzenia.
 
 **Opis:**
-EUforia to szybki i przejrzysty program do sieci AT Protocol, na przykład dla kont Eurosky i Bluesky. Działa lokalnie na Twoim komputerze, nie ma własnego serwera i nie zbiera żadnych danych.
+EUforia to szybki i przejrzysty program do sieci AT Protocol, na przykład dla kont Eurosky i Bluesky. Działa lokalnie na Twoim komputerze, nie ma własnego serwera i nie zbiera żadnych danych. EUforia to otwarte oprogramowanie na licencji EUPL-1.2: github.com/hgkujawa/EUforia
 
 Logujesz się bezpiecznie w przeglądarce u swojego dostawcy. EUforia nigdy nie widzi Twojego hasła.
 
@@ -33,6 +33,7 @@ Logujesz się bezpiecznie w przeglądarce u swojego dostawcy. EUforia nigdy nie 
 - nowe wpisy ze zdjęciami, filmami (z przycinaniem), GIF-ami i podglądem linków
 - szkice, które możesz dokończyć później
 - powiadomienia i profile
+- czaty (wiadomości prywatne) i kilka kont z szybkim przełączaniem
 - wyciszone słowa, listy moderacyjne, filtry treści i zgłaszanie
 - filtr języka wpisów
 - odtwarzanie YouTube, Spotify i innych serwisów dopiero po kliknięciu
@@ -51,7 +52,7 @@ Logujesz się bezpiecznie w przeglądarce u swojego dostawcy. EUforia nigdy nie 
 Schlanker Client für Eurosky und Bluesky unter Windows 11. Lesen, kommentieren und posten, ohne Werbung und ohne Tracking.
 
 **Beschreibung:**
-EUforia ist ein schnelles und übersichtliches Programm für das AT Protocol, zum Beispiel für Konten bei Eurosky und Bluesky. Es läuft lokal auf deinem PC, hat keinen eigenen Server und sammelt keine Daten.
+EUforia ist ein schnelles und übersichtliches Programm für das AT Protocol, zum Beispiel für Konten bei Eurosky und Bluesky. Es läuft lokal auf deinem PC, hat keinen eigenen Server und sammelt keine Daten. EUforia ist Open Source unter der EU-Lizenz EUPL-1.2: github.com/hgkujawa/EUforia
 
 Du meldest dich sicher im Browser bei deinem Anbieter an. EUforia sieht dein Passwort nie.
 
@@ -61,6 +62,7 @@ Du meldest dich sicher im Browser bei deinem Anbieter an. EUforia sieht dein Pas
 - neue Beiträge mit Bildern, Videos (mit Zuschnitt), GIFs und Linkvorschau
 - Entwürfe, die du später fertig schreibst
 - Benachrichtigungen und Profile
+- Chats (Direktnachrichten) und mehrere Konten mit schnellem Wechsel
 - stummgeschaltete Wörter, Moderationslisten, Inhaltsfilter und Melden
 - Sprachfilter für Beiträge
 - YouTube, Spotify und andere Dienste spielen erst nach einem Klick
@@ -79,7 +81,7 @@ Du meldest dich sicher im Browser bei deinem Anbieter an. EUforia sieht dein Pas
 A lean Eurosky and Bluesky client for Windows 11. Read, reply and post with no ads and no tracking.
 
 **Description:**
-EUforia is a fast, uncluttered app for the AT Protocol, for example for Eurosky and Bluesky accounts. It runs locally on your PC, has no server of its own and collects no data.
+EUforia is a fast, uncluttered app for the AT Protocol, for example for Eurosky and Bluesky accounts. It runs locally on your PC, has no server of its own and collects no data. EUforia is open source under the EU licence EUPL-1.2: github.com/hgkujawa/EUforia
 
 You sign in securely in your browser with your provider. EUforia never sees your password.
 
@@ -89,6 +91,7 @@ You sign in securely in your browser with your provider. EUforia never sees your
 - new posts with images, videos (with trimming), GIFs and link previews
 - drafts you can finish later
 - notifications and profiles
+- chats (direct messages) and several accounts with quick switching
 - muted words, moderation lists, content filters and reporting
 - language filter for posts
 - YouTube, Spotify and other services play only after a click
@@ -116,6 +119,6 @@ EUforia braucht ein Konto im AT Protocol. Für die Prüfer ein eigenes Testkonto
 
 ## Neuigkeiten in Version 1.0.1
 
-- pl: Wszystkie 24 języki urzędowe UE do filtrowania i oznaczania wpisów. Cytat dnia w języku aplikacji. Wersja dla komputerów z procesorem ARM. Wyszukiwarka GIF-ów z wyższym limitem. Kilka kont i szybkie przełączanie między nimi.
-- de: Alle 24 Amtssprachen der EU für den Sprachfilter und eigene Beiträge. Zitat des Tages in der Sprache der App. Version für PCs mit ARM-Prozessor. GIF-Suche mit höherem Kontingent. Mehrere Konten mit schnellem Wechsel.
-- en: All 24 official EU languages for the language filter and your own posts. Quote of the day in the app's language. Version for PCs with ARM processors. GIF search with a higher quota. Several accounts with quick switching.
+- pl: Wszystkie 24 języki urzędowe UE do filtrowania i oznaczania wpisów. Cytat dnia w języku aplikacji. Wersja dla komputerów z procesorem ARM. Wyszukiwarka GIF-ów z wyższym limitem. Kilka kont i szybkie przełączanie między nimi. Czaty (wiadomości prywatne). Otwarte oprogramowanie na licencji EUPL-1.2.
+- de: Alle 24 Amtssprachen der EU für den Sprachfilter und eigene Beiträge. Zitat des Tages in der Sprache der App. Version für PCs mit ARM-Prozessor. GIF-Suche mit höherem Kontingent. Mehrere Konten mit schnellem Wechsel. Chats (Direktnachrichten). Open Source unter der EUPL-1.2.
+- en: All 24 official EU languages for the language filter and your own posts. Quote of the day in the app's language. Version for PCs with ARM processors. GIF search with a higher quota. Several accounts with quick switching. Chats (direct messages). Open source under the EUPL-1.2.

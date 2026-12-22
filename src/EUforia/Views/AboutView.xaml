@@ -17,6 +17,12 @@
             <TextBlock Text="{x:Bind core:Texts.AboutText}" TextWrapping="Wrap" HorizontalTextAlignment="Center" />
             <TextBlock x:Name="VersionText" HorizontalTextAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
             <views:LegalLinks HorizontalAlignment="Center" />
+            <TextBlock HorizontalTextAlignment="Center" TextWrapping="Wrap">
+                <Run Text="{x:Bind core:Texts.OpenSource}" />
+                <Hyperlink NavigateUri="https://github.com/hgkujawa/EUforia">GitHub</Hyperlink>
+                <Run Text="·" />
+                <Hyperlink NavigateUri="https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12">EUPL-1.2</Hyperlink>
+            </TextBlock>
             <TextBlock HorizontalTextAlignment="Center" TextWrapping="Wrap" Style="{ThemeResource CaptionTextBlockStyle}"
                        Foreground="{ThemeResource TextFillColorSecondaryBrush}">
                 <Run Text="{x:Bind core:Texts.FlagCredits}" />

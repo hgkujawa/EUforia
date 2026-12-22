@@ -445,6 +445,7 @@ public static class Texts
     public static string About => L("O aplikacji", "Über die App", "About");
     public static string AboutText => L("Lekki klient Eurosky i Bluesky", "Ein schlanker Client für Eurosky und Bluesky", "A lightweight client for Eurosky and Bluesky");
     public static string FlagCredits => L("Flagi:", "Flaggen:", "Flags:");
+    public static string OpenSource => L("Otwarte oprogramowanie:", "Open Source:", "Open source:");
     public static string Version(string number) => L($"Wersja {number}", $"Version {number}", $"Version {number}");
     public static string Privacy => L("Ochrona danych", "Datenschutz", "Privacy");
     public static string Terms => L("Warunki użytkowania", "Nutzungsbedingungen", "Terms of use");

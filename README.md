@@ -52,7 +52,11 @@ Einstellungen und die verschlüsselte Anmeldung liegen unter `%LOCALAPPDATA%\EUf
 
 Flaggen zeigt die App mit der Schrift [Twemoji Mozilla](https://github.com/mozilla/twemoji-colr) (CC BY 4.0, Apache 2.0), weil sie in Windows fehlen.
 
-## Vor einer Weitergabe
+## Lizenz
 
-Die App meldet sich derzeit als Entwicklungs-Client an. Vor einer Veröffentlichung braucht sie eine öffentlich
-erreichbare `client-metadata.json`, deren Adresse in `OAuthClient.ClientId` eingetragen wird.
+Copyright © 2026 Hans-Georg Kujawa. EUforia ist Open Source unter der
+[Europäischen Lizenz für Open-Source-Software EUPL-1.2](LICENSE); die Lizenz gilt in allen Amtssprachen der EU
+gleichermaßen ([Texte bei der EU-Kommission](https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12)).
+
+Die Flaggen stammen aus Twemoji Mozilla (CC BY 4.0). Der KLIPY-Schlüssel für die GIF-Suche gehört nicht zum
+Code: Wer selbst baut, legt einen eigenen in `secrets/klipy.key` ab, ohne ihn bleibt die GIF-Suche aus.
