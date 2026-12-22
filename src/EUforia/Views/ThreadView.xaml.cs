@@ -102,7 +102,9 @@ public sealed partial class ThreadView : Page
         panel.Children.Add(new Border
         {
             Child = children,
-            Margin = new(36, 0, 0, 0),
+            // Die Linie läuft unter dem Bild des Kommentars, die Antworten beginnen auf Höhe seines Textes.
+            Margin = new(37, 0, 0, 0),
+            Padding = new(17, 0, 0, 0),
             BorderThickness = new(2, 0, 0, 0),
             BorderBrush = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["DividerStrokeColorDefaultBrush"],
         });
