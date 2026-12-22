@@ -499,6 +499,13 @@ public class ActionTests
     }
 
     [TestMethod]
+    public void MissingScopesAreFound()
+    {
+        Assert.IsEmpty(OAuthClient.MissingScopes("atproto rpc?lxm=a&aud=*", "rpc?lxm=a&aud=*  atproto"));
+        Assert.AreEqual("rpc?lxm=a&lxm=b&aud=*", OAuthClient.MissingScopes("atproto rpc?lxm=a&lxm=b&aud=*", "atproto rpc?lxm=a&aud=*").Single());
+    }
+
+    [TestMethod]
     public void SessionListKeepsOneSessionPerAccount()
     {
         Session S(string did, string token) => new()

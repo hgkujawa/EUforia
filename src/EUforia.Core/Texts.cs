@@ -461,6 +461,12 @@ public static class Texts
     public static string PostLanguagesTitle => L("Języki wpisów", "Sprachen der Beiträge", "Post languages");
     /// <summary>Anführungszeichen nach der Sprache: „…” im Polnischen, „…“ im Deutschen, “…” im Englischen.</summary>
     public static string Quoted(string text) => L($"„{text}”", $"„{text}“", $"“{text}”");
+    public static string ScopeNotGranted => L("Twój dostawca nie przyznał jeszcze wszystkich uprawnień, bo pamięta starszy opis aplikacji. Spróbuj zalogować się ponownie za kilka minut.",
+        "Dein Anbieter hat noch nicht alle Rechte erteilt, weil er eine ältere Beschreibung der App gespeichert hat. Bitte melde dich in ein paar Minuten noch einmal an.",
+        "Your provider hasn't granted all permissions yet because it still has an older description of the app. Please sign in again in a few minutes.");
+    public static string ScopeMissing => L("Ta funkcja wymaga uprawnienia, którego brakuje w Twoim logowaniu. Wyloguj się i zaloguj ponownie.",
+        "Für diese Funktion fehlt deiner Anmeldung ein Recht. Bitte melde dich ab und neu an.",
+        "Your sign-in is missing a permission for this feature. Please sign out and sign in again.");
     public static string Chats => L("Czaty", "Chats", "Chats");
     public static string ChatRequests => L("Prośby", "Anfragen", "Requests");
     public static string NoChats => L("Nie masz jeszcze czatów. Napisz do kogoś z jego profilu.", "Noch keine Chats. Schreib jemandem über sein Profil.", "No chats yet. Message someone from their profile.");

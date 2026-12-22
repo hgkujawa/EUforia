@@ -167,6 +167,17 @@ public sealed class OAuthClient(HttpClient http)
     {
         if (token.GetProperty("sub").GetString() != did)
             throw new EUforiaException(Texts.OtherAccount);
+        // Der Anbieter lässt Rechte weg, die in seiner gespeicherten Beschreibung der App noch fehlen,
+        // etwa kurz nach einer neuen euforia-client-metadata.json. Ohne sie ginge nichts, also lieber gleich melden.
+        if (token.TryGetProperty("scope", out var granted) && granted.GetString() is { } scope && MissingScopes(Scope, scope).Count > 0)
+            throw new EUforiaException(Texts.ScopeNotGranted);
+    }
+
+    /// <summary>Angefragte Rechte, die in den erteilten fehlen.</summary>
+    public static IReadOnlyList<string> MissingScopes(string requested, string granted)
+    {
+        var given = granted.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToHashSet();
+        return [.. requested.Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(s => !given.Contains(s))];
     }
 
     private static DateTimeOffset Expiry(JsonElement token) =>

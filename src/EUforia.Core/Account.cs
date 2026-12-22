@@ -424,6 +424,9 @@ public sealed class Account : IRecordWriter
                 if (response.IsSuccessStatusCode) return JsonDocument.Parse(body.Length == 0 ? "{}" : body);
 
                 var error = OAuthClient.ErrorCode(body);
+                // Fehlt nur ein Recht, bleibt die Anmeldung gültig; abmelden würde nichts bessern.
+                if (error is "ScopeMissingError" or "InsufficientScope" or "insufficient_scope")
+                    throw new EUforiaException(Texts.ScopeMissing);
                 if (response.StatusCode == HttpStatusCode.Unauthorized)
                 {
                     var needsNonce = error == "use_dpop_nonce"
