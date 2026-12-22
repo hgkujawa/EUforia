@@ -40,6 +40,7 @@
                     <HyperlinkButton x:Name="RevealButton" Padding="4,0" Visibility="Collapsed" Click="OnReveal" />
                 </StackPanel>
                 <Grid x:Name="Images" ColumnSpacing="4" RowSpacing="4" />
+                <views:PlayerHost x:Name="Video" HorizontalAlignment="Stretch" Visibility="Collapsed" />
                 <StackPanel x:Name="Card" CornerRadius="8" BorderThickness="1" BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
                             Background="{ThemeResource ControlFillColorDefaultBrush}">
                     <views:PlayerHost x:Name="Player" HorizontalAlignment="Stretch" />

@@ -65,6 +65,8 @@ public sealed record Post
     public bool Bookmarked { get; init; }
     public QuotedPost? Quote { get; init; }
     public bool HasVideo { get; init; }
+    /// <summary>Der Videostrom (HLS) eines direkt hochgeladenen Videos.</summary>
+    public Uri? VideoStream { get; init; }
     /// <summary>Kennzeichnungen für Inhalte für Erwachsene oder drastische Bilder.</summary>
     public IReadOnlyList<string> Labels { get; init; } = [];
     public bool HasSensitiveMedia => Labels.Count > 0;
@@ -358,6 +360,7 @@ public static class FeedParser
                 return post with
                 {
                     HasVideo = true,
+                    VideoStream = Web(Str(embed, "playlist")),
                     Images = Web(Str(embed, "thumbnail")) is { } still
                         ? [new(still, post.WebUri, Str(embed, "alt") ?? "Video") { Ratio = ParseRatio(embed) }] : [],
                 };

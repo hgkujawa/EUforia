@@ -589,6 +589,17 @@ public class ActionTests
     }
 
     [TestMethod]
+    public void VideosKeepTheirStream()
+    {
+        var post = FeedParser.ParsePost(JsonDocument.Parse("""
+            {"uri":"at://did:plc:a/app.bsky.feed.post/1","cid":"c","author":{"did":"did:plc:a","handle":"a.test"},"record":{"text":"Film"},
+             "embed":{"$type":"app.bsky.embed.video#view","cid":"v","playlist":"https://video.bsky.app/watch/a/v/playlist.m3u8","aspectRatio":{"width":9,"height":16} } }
+            """).RootElement);
+        Assert.IsTrue(post.HasVideo);
+        Assert.AreEqual("https://video.bsky.app/watch/a/v/playlist.m3u8", post.VideoStream?.ToString());
+    }
+
+    [TestMethod]
     public void MiniCardsAreRecognized()
     {
         static Post Card(string link, string tile) => FeedParser.ParsePost(System.Text.Json.JsonDocument.Parse($$"""

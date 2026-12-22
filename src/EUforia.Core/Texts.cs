@@ -73,6 +73,10 @@ public static class Texts
     public static string ReplyTo(string name) => L($"W odpowiedzi do: {name}", $"Antwort an {name}", $"Reply to {name}");
     public static string OpenInBrowser => L("otwórz w przeglądarce", "im Browser öffnen", "open in browser");
     public static string SensitiveMedia => L("Ukryto wrażliwe multimedia", "Heikle Medien ausgeblendet", "Sensitive media hidden");
+    public static string FullScreen => L("Pełny ekran", "Vollbild", "Full screen");
+    public static string ExitFullScreen => L("Zamknij pełny ekran", "Vollbild beenden", "Exit full screen");
+    public static string PlayVideo => L("Odtwórz wideo", "Video abspielen", "Play video");
+    public static string VideoPlayFailed => L("Nie udało się odtworzyć wideo.", "Das Video lässt sich nicht abspielen.", "The video can't be played.");
     public static string VideoInBrowser => L("Wideo: otwórz w przeglądarce, aby odtworzyć", "Video: zum Abspielen im Browser öffnen", "Video: open in browser to play");
     public static string ImageWithoutDescription => L("Obraz bez opisu", "Bild ohne Beschreibung", "Image without description");
     public static string Close => L("Zamknij", "Schließen", "Close");

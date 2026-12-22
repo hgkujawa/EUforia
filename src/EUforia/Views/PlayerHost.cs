@@ -9,8 +9,8 @@ using Windows.Storage.Streams;
 namespace EUforia.Views;
 
 /// <summary>
-/// Spielt externe Medien in einer WebView2 ab. Es läuft immer nur ein Player, und zwar im privaten Modus:
-/// Cookies der Dienste verschwinden, sobald er geschlossen wird.
+/// Spielt externe Medien in einer WebView2 ab und Videos von Bluesky mit dem Player von Windows. Es läuft immer nur einer.
+/// Externe Medien laufen im privaten Modus: Cookies der Dienste verschwinden, sobald der Player geschlossen wird.
 /// </summary>
 public sealed partial class PlayerHost : ContentControl
 {
@@ -18,6 +18,7 @@ public sealed partial class PlayerHost : ContentControl
     private static Task<CoreWebView2Environment>? environment;
     private static PlayerHost? playing;
     private WebView2? web;
+    private MediaPlayerElement? video;
 
     public PlayerHost()
     {
@@ -60,8 +61,119 @@ public sealed partial class PlayerHost : ContentControl
         }
     }
 
+    /// <summary>Spielt ein direkt hochgeladenes Video ab. failed meldet, wenn das nicht geht.</summary>
+    public void PlayVideo(Uri stream, double ratio, Action failed)
+    {
+        playing?.Stop();
+        playing = this;
+        var view = video = new MediaPlayerElement
+        {
+            AreTransportControlsEnabled = true, AutoPlay = true, Stretch = Microsoft.UI.Xaml.Media.Stretch.Uniform,
+            HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch,
+            TransportControls = new() { IsZoomButtonVisible = false, IsPlaybackRateButtonVisible = false },
+        };
+        var player = new Windows.Media.Playback.MediaPlayer { AutoPlay = true };
+#if DEBUG
+        // Tests laufen ohne Ton.
+        player.IsMuted = Source.Demo && Environment.GetCommandLineArgs().Contains("--background");
+#endif
+        player.MediaFailed += (_, _) => DispatcherQueue.TryEnqueue(() =>
+        {
+            if (video != view) return;
+            Stop();
+            failed();
+        });
+        player.Source = Windows.Media.Core.MediaSource.CreateFromUri(stream);
+        view.SetMediaPlayer(player);
+        view.DoubleTapped += (_, e) => { e.Handled = true; EnterFullScreen(view); };
+        var frame = new Grid { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Black), Children = { view, ScreenButton("\uE740", Texts.FullScreen, () => EnterFullScreen(view)) } };
+        // Hochkant wäre für die Steuerleiste zu schmal, dann stehen schwarze Ränder neben dem Bild.
+        Content = new AspectPanel { Ratio = Math.Max(ratio, 1), HorizontalAlignment = HorizontalAlignment.Left, Children = { frame } };
+    }
+
+    private Microsoft.UI.Xaml.Controls.Primitives.Popup? fullScreen;
+
+    // Die Steuerung von WinUI hat kein Vollbild. Deshalb wandert der laufende Player in eine Ebene über der ganzen App.
+    private void EnterFullScreen(MediaPlayerElement view)
+    {
+        if (fullScreen is not null || video != view || XamlRoot is not { } root || view.MediaPlayer is not { } player) return;
+        view.SetMediaPlayer(null);
+        var big = new MediaPlayerElement
+        {
+            AreTransportControlsEnabled = true, Stretch = Microsoft.UI.Xaml.Media.Stretch.Uniform,
+            TransportControls = new() { IsZoomButtonVisible = false, IsPlaybackRateButtonVisible = false },
+        };
+        big.SetMediaPlayer(player);
+        var exit = ScreenButton("\uE73F", Texts.ExitFullScreen, LeaveFullScreen);
+        var layer = new Grid
+        {
+            Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Black), RequestedTheme = ElementTheme.Dark,
+            Width = root.Size.Width, Height = root.Size.Height, Children = { big, exit },
+        };
+        big.DoubleTapped += (_, e) => { e.Handled = true; LeaveFullScreen(); };
+        layer.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key != Windows.System.VirtualKey.Escape) return;
+            e.Handled = true;
+            LeaveFullScreen();
+        };
+        void Resize(XamlRoot sender, XamlRootChangedEventArgs args) => (layer.Width, layer.Height) = (sender.Size.Width, sender.Size.Height);
+        root.Changed += Resize;
+        var popup = fullScreen = new() { XamlRoot = root, Child = layer };
+        popup.Closed += (_, _) => root.Changed -= Resize;
+        leave = () =>
+        {
+            big.SetMediaPlayer(null);
+            if (video == view) view.SetMediaPlayer(player);
+        };
+        App.SetFullScreen(true);
+        popup.IsOpen = true;
+        exit.Focus(FocusState.Programmatic);
+    }
+
+    private Action? leave;
+
+    private void LeaveFullScreen()
+    {
+        if (fullScreen is not { } popup) return;
+        fullScreen = null;
+        leave?.Invoke();
+        leave = null;
+        popup.IsOpen = false;
+        App.SetFullScreen(false);
+    }
+
+    private static Button ScreenButton(string glyph, string name, Action action)
+    {
+        var button = new Button
+        {
+            Content = new FontIcon { Glyph = glyph, FontSize = 16, Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White) },
+            Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Windows.UI.Color.FromArgb(0x90, 0, 0, 0)), BorderThickness = new(0),
+            Padding = new(8), Margin = new(8), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
+        };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, name);
+        ToolTipService.SetToolTip(button, name);
+        button.Click += (_, _) => action();
+        return button;
+    }
+
+    private void StopVideo(MediaPlayerElement view)
+    {
+        LeaveFullScreen();
+        video = null;
+        if (playing == this) playing = null;
+        var player = view.MediaPlayer;
+        view.SetMediaPlayer(null);
+        Content = null;
+        var source = player?.Source as IDisposable;
+        player?.Dispose();
+        source?.Dispose();
+        Stopped?.Invoke();
+    }
+
     public void Stop()
     {
+        if (video is { } film) { StopVideo(film); return; }
         if (web is not { } view) return;
         web = null;
         if (playing == this) playing = null;

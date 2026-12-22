@@ -25,7 +25,9 @@ public sealed partial class PostView : UserControl
         {
             Watch(null);
             Player.Stop();
+            Video.Stop();
         };
+        Video.Stopped += () => { Video.Visibility = Visibility.Collapsed; if (Post is Post shown) ShowImages(shown); };
         Player.Stopped += () => ShowCardMedia(Post as Post);
     }
 
@@ -40,6 +42,7 @@ public sealed partial class PostView : UserControl
     private void Show(Post? post)
     {
         Player.Stop();
+        Video.Stop();
         if (post is null) { Watch(null); return; }
         if (IsLoaded) Watch(App.Actions.StateOf(post));
 
@@ -121,11 +124,19 @@ public sealed partial class PostView : UserControl
         Images.ColumnDefinitions.Clear();
         var covered = Covered(post);
         var images = covered ? [] : post.Images;
-        Images.Visibility = images.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        // Ein Video ohne Vorschaubild bekommt trotzdem eine Fläche zum Abspielen.
+        var blank = !covered && post.HasVideo && images.Count == 0;
+        Images.Visibility = images.Count == 0 && !blank ? Visibility.Collapsed : Visibility.Visible;
         SetText(MediaNote, covered ? Texts.SensitiveMedia
-            : post.HasVideo ? Texts.VideoInBrowser : "");
+            : post.HasVideo && post.VideoStream is null ? Texts.VideoInBrowser : "");
         RevealButton.Content = Texts.ShowMedia;
         RevealButton.Visibility = covered ? Visibility.Visible : Visibility.Collapsed;
+
+        if (!covered && post.HasVideo)
+        {
+            Images.Children.Add(VideoTile(post, images.Count > 0 ? images[0] : null));
+            return;
+        }
 
         var columns = images.Count == 1 ? 1 : 2;
         for (var i = 0; i < columns; i++) Images.ColumnDefinitions.Add(new());
@@ -160,6 +171,37 @@ public sealed partial class PostView : UserControl
             Grid.SetRow(tile, i / columns);
             Images.Children.Add(tile);
         }
+    }
+
+    // Das Standbild mit Abspielknopf; geladen wird das Video erst nach dem Klick.
+    private AspectPanel VideoTile(Post post, PostImage? still)
+    {
+        var ratio = still?.Ratio ?? 16.0 / 9;
+        var content = new Grid();
+        if (still is not null) content.Children.Add(new Image { Source = new BitmapImage(still.Thumb), Stretch = Stretch.UniformToFill });
+        content.Children.Add(new Border
+        {
+            Width = 56, Height = 56, CornerRadius = new(28), Background = new SolidColorBrush(Windows.UI.Color.FromArgb(0xB0, 0, 0, 0)),
+            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+            Child = new FontIcon { Glyph = "\uF5B0", FontSize = 24, Foreground = new SolidColorBrush(Microsoft.UI.Colors.White) },
+        });
+        var button = new Button
+        {
+            Padding = new(0), CornerRadius = new(8), Content = content,
+            HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch,
+        };
+        var alt = still is { Alt: { Length: > 0 } text } && text != "Video" ? text : null;
+        AutomationProperties.SetName(button, alt is null ? Texts.PlayVideo : $"{Texts.PlayVideo}: {alt}");
+        if (alt is not null) ToolTipService.SetToolTip(button, new ToolTip { Content = new TextBlock { Text = alt, TextWrapping = TextWrapping.Wrap } });
+        button.Click += async (_, _) =>
+        {
+            if (post.VideoStream is not { } stream) { await App.OpenAsync(post.WebUri); return; }
+            Images.Visibility = Visibility.Collapsed;
+            Video.Visibility = Visibility.Visible;
+            Video.PlayVideo(stream, ratio, () => App.ShowNotice(Texts.VideoPlayFailed, Texts.OpenInBrowserMenu, async () => await App.OpenAsync(post.WebUri)));
+        };
+        return new AspectPanel { Ratio = ratio, HorizontalAlignment = HorizontalAlignment.Left, Children = { button } };
     }
 
     private static void SetText(TextBlock block, string text)

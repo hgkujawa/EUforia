@@ -18,7 +18,7 @@ public partial class App : Application
     })
     {
         Timeout = TimeSpan.FromSeconds(30),
-        DefaultRequestHeaders = { { "User-Agent", "EUforia/1.0.1" } },
+        DefaultRequestHeaders = { { "User-Agent", "EUforia/1.0.2" } },
     }, Store);
 
     public static PostActions Actions { get; } = new(Source.Writer, Source.ResolveHandleAsync);
@@ -112,6 +112,9 @@ public partial class App : Application
 
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     private static extern bool SetForegroundWindow(nint window);
+
+    public static void SetFullScreen(bool on) => window?.AppWindow.SetPresenter(
+        on ? Microsoft.UI.Windowing.AppWindowPresenterKind.FullScreen : Microsoft.UI.Windowing.AppWindowPresenterKind.Default);
 
     public static void ShowHome() => window?.ShowHome();
 
