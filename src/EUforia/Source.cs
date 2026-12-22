@@ -102,9 +102,11 @@ public static class Source
         ? DemoAsync($"app.bsky.feed.searchPosts?q={Uri.EscapeDataString(query)}", cursor, ct)
         : App.Account.SearchAsync(query, cursor, ct);
 
-    public static Task<TimelinePage> AuthorPostsAsync(string did, string? cursor, CancellationToken ct) => Demo
-        ? DemoAsync($"app.bsky.feed.getAuthorFeed?filter=posts_and_author_threads&includePins=true&actor={did}", cursor, ct)
-        : App.Account.GetAuthorPostsAsync(did, cursor, ct);
+    public static async Task<TimelinePage> AuthorPostsAsync(string did, string? cursor, CancellationToken ct)
+    {
+        if (Demo && Environment.GetCommandLineArgs().Contains("--slow")) await Task.Delay(5000, ct);
+        return await (Demo ? DemoAsync($"app.bsky.feed.getAuthorFeed?filter=posts_and_author_threads&includePins=true&actor={did}", cursor, ct) : App.Account.GetAuthorPostsAsync(did, cursor, ct));
+    }
 
     public static async Task<Profile> ProfileAsync(string did, CancellationToken ct)
     {
@@ -300,7 +302,7 @@ public static class Source
             var text = file is null ? "{}" : await File.ReadAllTextAsync(file, ct);
             return System.Text.Json.JsonDocument.Parse(text.Replace("{base}", ShowcaseBase()));
         }
-        using var http = new HttpClient { DefaultRequestHeaders = { { "Accept-Language", "de,pl" }, { "User-Agent", "EUforia/1.0.3" } } };
+        using var http = new HttpClient { DefaultRequestHeaders = { { "Accept-Language", "de,pl" }, { "User-Agent", "EUforia/1.0.4" } } };
         return System.Text.Json.JsonDocument.Parse(await http.GetStringAsync($"https://api.bsky.app/xrpc/{call}", ct));
     }
 #else

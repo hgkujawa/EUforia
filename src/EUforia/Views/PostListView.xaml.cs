@@ -37,7 +37,21 @@ public sealed partial class PostListView : UserControl
     private void OnTop(object sender, RoutedEventArgs e) => scroller?.ChangeView(null, 0, null, true);
 
     /// <summary>Steht über den Beiträgen und rollt mit.</summary>
-    public object? Header { get => PostList.Header; set => PostList.Header = value; }
+    public object? Header
+    {
+        get => PostList.Header;
+        set
+        {
+            if (PostList.Header is FrameworkElement old) old.SizeChanged -= OnHeaderSize;
+            PostList.Header = value;
+            if (value is FrameworkElement header) header.SizeChanged += OnHeaderSize;
+        }
+    }
+
+    // Das Profil erscheint erst während des Ladens; die Platzhalter rücken dann darunter.
+    private void OnHeaderSize(object sender, SizeChangedEventArgs e) => PlaceSkeleton();
+
+    private void PlaceSkeleton() => Skeleton.Margin = new(0, (Header as FrameworkElement)?.ActualHeight ?? 0, 0, 0);
 
     /// <summary>Beginnt von vorn. Ohne <paramref name="load"/> wird die Liste nur geleert.</summary>
     public async void Start(Func<string?, CancellationToken, Task<TimelinePage>>? load, bool filter = true)
@@ -98,7 +112,7 @@ public sealed partial class PostListView : UserControl
         {
             // Von oben anfangen, die Platzhalter stehen gleich unter dem Kopf (etwa "Was gibt's Neues?" oder dem Profil).
             if (FindScroller(PostList) is { } scroller) scroller.ChangeView(null, 0, null, true);
-            Skeleton.Margin = new(0, (Header as FrameworkElement)?.ActualHeight ?? 0, 0, 0);
+            PlaceSkeleton();
         }
         Skeleton.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         if (show) Pulse.Begin(); else Pulse.Stop();
