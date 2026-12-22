@@ -1,6 +1,7 @@
 using EUforia.Core;
 using Windows.Graphics.Imaging;
 using Windows.Storage;
+using System.Runtime.InteropServices.WindowsRuntime;
 using Windows.Storage.Streams;
 
 namespace EUforia;
@@ -16,11 +17,25 @@ public static class ImagePrep
     public static async Task<ImageUpload> PrepareAsync(StorageFile file)
     {
         using var source = await file.OpenReadAsync();
+        return await PrepareAsync(source, 2000);
+    }
+
+    /// <summary>Für das Vorschaubild einer Linkkarte: geladene Bytes, kleiner gerechnet.</summary>
+    public static async Task<ImageUpload> PrepareAsync(byte[] data, uint maxSize)
+    {
+        using var source = new InMemoryRandomAccessStream();
+        await source.WriteAsync(data.AsBuffer());
+        source.Seek(0);
+        return await PrepareAsync(source, maxSize);
+    }
+
+    private static async Task<ImageUpload> PrepareAsync(IRandomAccessStream source, uint maxSize)
+    {
         var decoder = await BitmapDecoder.CreateAsync(source);
         var turned = decoder.OrientedPixelWidth != decoder.PixelWidth;
         var longest = Math.Max(decoder.PixelWidth, decoder.PixelHeight);
 
-        for (var size = Math.Min(2000u, longest); ; size = size * 3 / 4)
+        for (var size = Math.Min(maxSize, longest); ; size = size * 3 / 4)
         {
             var scale = (double)size / longest;
             uint width = Math.Max(1, (uint)Math.Round(decoder.PixelWidth * scale)), height = Math.Max(1, (uint)Math.Round(decoder.PixelHeight * scale));

@@ -256,4 +256,7 @@ public static class Source
 
     public static Task ReportAsync(System.Text.Json.Nodes.JsonObject subject, ReportReason reason, string details) =>
         Demo ? Task.Delay(300) : App.Account.ReportAsync(subject, reason, details);
+
+    /// <summary>Linkkarte für den Editor; die Seite wird direkt geladen, ohne fremden Dienst.</summary>
+    public static Task<LinkDraft?> LinkCardAsync(string uri, CancellationToken ct) => LinkCards.FetchAsync(uri, ct);
 }

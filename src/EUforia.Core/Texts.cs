@@ -69,6 +69,7 @@ public static class Texts
     public static string DiscardQuestion => "Odrzucić ten wpis? Tekst nie zostanie zapisany.";
     public static string SaveDraftQuestion => "Zapisać ten wpis jako szkic, aby dokończyć go później?";
     public static string SaveDraftMediaNote => "Zdjęcia i wideo nie są zapisywane w szkicu.";
+    public static string RemoveLinkCard => "Usuń podgląd linku";
     public static string SaveDraft => "Zapisz szkic";
     public static string Drafts => "Szkice";
     public static string DraftsCount(int count) => $"Szkice ({count})";

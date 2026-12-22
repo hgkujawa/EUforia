@@ -119,7 +119,7 @@ public sealed class PostActions(IRecordWriter writer, Func<string, Task<string?>
     /// <summary>Veröffentlicht einen Beitrag oder, mit parent, eine Antwort.</summary>
     public async Task<Post> PublishAsync(string text, string language, Post? parent, Profile author, string authorDid,
         IReadOnlyList<ImageUpload>? images = null, VideoUpload? video = null, IProgress<int>? progress = null,
-        InteractionSettings? interactions = null)
+        InteractionSettings? interactions = null, LinkDraft? link = null, ImageUpload? linkImage = null)
     {
         text = text.Trim();
         var record = new JsonObject { ["text"] = text };
@@ -144,6 +144,12 @@ public sealed class PostActions(IRecordWriter writer, Func<string, Task<string?>
             if (video.Alt.Trim() is { Length: > 0 } alt) embed["alt"] = alt;
             if (video is { Width: > 0, Height: > 0 }) embed["aspectRatio"] = new JsonObject { ["width"] = video.Width, ["height"] = video.Height };
             record["embed"] = embed;
+        }
+        else if (link is not null)
+        {
+            var external = new JsonObject { ["uri"] = link.Uri, ["title"] = link.Title, ["description"] = link.Description };
+            if (linkImage is not null) external["thumb"] = await writer.UploadBlobAsync(linkImage.Data, linkImage.MimeType);
+            record["embed"] = new JsonObject { ["$type"] = "app.bsky.embed.external", ["external"] = external };
         }
         if (parent is not null) record["reply"] = new JsonObject { ["root"] = Json(parent.Root ?? parent.Ref), ["parent"] = Json(parent.Ref) };
         if (await Facets.DetectAsync(text, resolveHandle) is { Count: > 0 } facets) record["facets"] = facets;

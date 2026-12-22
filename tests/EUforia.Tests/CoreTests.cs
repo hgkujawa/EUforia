@@ -427,6 +427,26 @@ public class ActionTests
     }
 
     [TestMethod]
+    public void LinkCardsReadOpenGraph()
+    {
+        const string html = """
+            <html><head><title>Fallback</title>
+            <meta content="Ein &amp; Titel" property="og:title">
+            <meta name='description' content='  Kurz
+              beschrieben '>
+            <meta property="og:image" content="/bild.jpg" /></head></html>
+            """;
+        var card = LinkCards.Parse(html, "https://www.example.org/a", new Uri("https://www.example.org/a/b"))!;
+        Assert.AreEqual("Ein & Titel", card.Title);
+        Assert.AreEqual("Kurz beschrieben", card.Description);
+        Assert.AreEqual("https://www.example.org/bild.jpg", card.ImageUrl);
+        Assert.AreEqual("example.org", card.Domain);
+        Assert.AreEqual("Fallback", LinkCards.Parse("<title> Fallback </title>", "https://x.org", new Uri("https://x.org"))!.Title);
+        Assert.IsNull(LinkCards.Parse("<p>nichts</p>", "https://x.org", new Uri("https://x.org")));
+        Assert.AreEqual("https://a.org/x", LinkCards.FirstLink("Siehe https://a.org/x. Und #tag"));
+    }
+
+    [TestMethod]
     public void DraftPreviewShowsTheFirstLine()
     {
         Assert.AreEqual("Erste Zeile", new Draft("  Erste Zeile\rZweite", "de", DateTime.Now).Preview);

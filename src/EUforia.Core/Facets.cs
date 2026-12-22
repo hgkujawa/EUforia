@@ -27,6 +27,9 @@ public static partial class Facets
         }
     }
 
+    /// <summary>Die Links im Text, in ihrer Reihenfolge.</summary>
+    public static IEnumerable<string> Links(string text) => Find(text).Where(f => f.Kind == Kind.Link).Select(f => f.Value);
+
     /// <summary>Facets für einen eigenen Text. Handles werden über resolve zu DIDs, unbekannte bleiben einfacher Text.</summary>
     public static async Task<JsonArray> DetectAsync(string text, Func<string, Task<string?>>? resolve)
     {

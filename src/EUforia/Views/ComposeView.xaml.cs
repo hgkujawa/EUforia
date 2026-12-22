@@ -81,6 +81,7 @@ public sealed partial class ComposeView : UserControl
             length > PostActions.MaxLength ? "SystemFillColorCriticalBrush" : "TextFillColorSecondaryBrush"];
         ShowLength(length);
         ShowDraftsButton();
+        UpdateLinkCard();
         // Bluesky erlaubt in einem Beitrag entweder Bilder oder ein Video.
         SendButton.IsEnabled = !sending && (length > 0 || images.Count > 0 || video is not null) && length <= PostActions.MaxLength;
         ImageButton.IsEnabled = !sending && video is null && images.Count < PostActions.MaxImages;
@@ -132,9 +133,83 @@ public sealed partial class ComposeView : UserControl
         images.Clear();
         video = null;
         Attachments.Children.Clear();
+        dismissedLinks.Clear();
+        ClearLinkCard();
         AttachNote.Visibility = Visibility.Collapsed;
         OnTextChanged(this, null);
         Closed?.Invoke();
+    }
+
+    // Linkkarte: der erste Link im Text, nach einer kurzen Pause beim Tippen geladen.
+    private LinkDraft? linkCard;
+    private ImageUpload? linkImage;
+    private string? linkFor;
+    private CancellationTokenSource? linkLoad;
+    private readonly HashSet<string> dismissedLinks = [];
+
+    private async void UpdateLinkCard()
+    {
+        var link = images.Count == 0 && video is null ? LinkCards.FirstLink(PostBox.Text) : null;
+        if (link is not null && dismissedLinks.Contains(link)) link = null;
+        if (link == linkFor) { LinkCardBox.Visibility = link is not null && (linkCard is not null || linkLoad is not null) ? Visibility.Visible : Visibility.Collapsed; return; }
+        ClearLinkCard();
+        if (link is null) return;
+        linkFor = link;
+        var load = linkLoad = new CancellationTokenSource();
+        try
+        {
+            await Task.Delay(700, load.Token);
+            LinkTitle.Text = link;
+            LinkDescription.Text = LinkDomain.Text = "";
+            LinkLoading.IsActive = true;
+            LinkCardBox.Visibility = Visibility.Visible;
+            var card = await Source.LinkCardAsync(link, load.Token);
+            if (card is null) { ClearLinkCard(); linkFor = link; return; }
+            linkCard = card;
+            LinkTitle.Text = card.Title;
+            LinkDescription.Text = card.Description;
+            LinkDescription.Visibility = card.Description.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            LinkDomain.Text = card.Domain;
+            if (card.ImageUrl is { } imageUrl && await LinkCards.FetchImageAsync(imageUrl, load.Token) is { } data)
+            {
+                linkImage = await ImagePrep.PrepareAsync(data, 1000);
+                var picture = new BitmapImage();
+                using var stream = new Windows.Storage.Streams.InMemoryRandomAccessStream();
+                await stream.WriteAsync(System.Runtime.InteropServices.WindowsRuntime.WindowsRuntimeBufferExtensions.AsBuffer(linkImage.Data));
+                stream.Seek(0);
+                await picture.SetSourceAsync(stream);
+                if (!load.IsCancellationRequested) LinkImage.Source = picture;
+            }
+        }
+        catch (Exception) when (load.IsCancellationRequested) { }
+        catch (Exception)
+        {
+            // Ohne Karte geht der Link trotzdem mit; ein Fehler beim Bild lässt die Karte ohne Bild.
+            if (linkCard is null) { ClearLinkCard(); linkFor = link; }
+        }
+        finally
+        {
+            if (linkLoad == load) { LinkLoading.IsActive = false; linkLoad = null; }
+        }
+    }
+
+    private void ClearLinkCard()
+    {
+        linkLoad?.Cancel();
+        linkLoad = null;
+        linkCard = null;
+        linkImage = null;
+        linkFor = null;
+        LinkImage.Source = null;
+        LinkLoading.IsActive = false;
+        LinkCardBox.Visibility = Visibility.Collapsed;
+    }
+
+    private void OnRemoveLinkCard(object sender, RoutedEventArgs e)
+    {
+        if (linkFor is not null) dismissedLinks.Add(linkFor);
+        ClearLinkCard();
+        UpdateLinkCard();
     }
 
     /// <summary>Die Entwürfe zeigt der Kopf nur, solange noch nichts geschrieben ist.</summary>
@@ -377,7 +452,8 @@ public sealed partial class ComposeView : UserControl
             // TextBox trennt Zeilen mit "\r".
             var parent = replyTo;
             var post = await App.Actions.PublishAsync(PostBox.Text.Replace('\r', '\n'), language, parent, await Source.OwnProfileAsync(), Source.CurrentDid!, images.ToList(), video,
-                new Progress<int>(percent => ShowNote(Texts.VideoProcessing(percent))), Interactions.Value);
+                new Progress<int>(percent => ShowNote(Texts.VideoProcessing(percent))), Interactions.Value,
+                images.Count == 0 && video is null ? linkCard : null, images.Count == 0 && video is null ? linkImage : null);
             if (App.Store.Settings.ReplyLanguage != language) App.Store.SaveSettings(App.Store.Settings with { ReplyLanguage = language });
             Close();
             if (parent is not null)
