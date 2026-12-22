@@ -353,6 +353,11 @@ public static class Texts
     public static string VideoFailed => L("Nie udało się przetworzyć wideo.", "Das Video konnte nicht verarbeitet werden.", "The video could not be processed.");
     public static string VideoUploading => L("Przesyłam wideo…", "Video wird hochgeladen…", "Uploading video…");
     public static string VideoProcessing(int percent) => L($"Przetwarzam wideo… {percent}%", $"Video wird verarbeitet… {percent} %", $"Processing video… {percent}%");
+    public static string AddGif => L("Dodaj GIF", "GIF hinzufügen", "Add GIF");
+    public static string RemoveGif => L("Usuń GIF", "GIF entfernen", "Remove GIF");
+    public static string GifSearch => L("Szukaj GIF-ów", "GIFs suchen", "Search GIFs");
+    public static string NoGifs => L("Nie znaleziono GIF-ów.", "Keine GIFs gefunden.", "No GIFs found.");
+    public static string GifsByKlipy => L("GIF-y dostarcza KLIPY", "GIFs von KLIPY", "GIFs by KLIPY");
     public static string GifSoon => L("Dodaj GIF (wkrótce)", "GIF hinzufügen (bald)", "Add GIF (soon)");
     public static string Emoji => "Emoji";
     public static string EmojiHint => "Emoji (Win+.)";

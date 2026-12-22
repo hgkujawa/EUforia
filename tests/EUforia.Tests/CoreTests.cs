@@ -427,6 +427,29 @@ public class ActionTests
     }
 
     [TestMethod]
+    public void GifsLikeBluesky()
+    {
+        const string json = """
+            {"result":true,"data":{"has_next":true,"data":[
+              {"type":"ad","file":{}},
+              {"type":"gif","title":"Kot","file":{
+                "md":{"gif":{"url":"https://static.klipy.com/ii/a/b/GIF1.gif","width":220,"height":229},
+                      "mp4":{"url":"https://static.klipy.com/ii/a/b/MP4x.mp4"},"webm":{"url":"https://static.klipy.com/ii/a/b/WEBMy.webm"},
+                      "jpg":{"url":"https://static.klipy.com/ii/a/b/still.jpg"}},
+                "sm":{"gif":{"url":"https://static.klipy.com/ii/a/b/small.gif","width":100,"height":104}}}}]}}
+            """;
+        using var doc = System.Text.Json.JsonDocument.Parse(json);
+        var (items, hasNext) = GifSearch.Parse(doc.RootElement);
+        Assert.IsTrue(hasNext);
+        Assert.HasCount(1, items);
+        var card = items[0].ToLinkDraft("");
+        Assert.AreEqual("https://static.klipy.com/ii/a/b/GIF1.gif?hh=229&ww=220&mp4=MP4x&webm=WEBMy", card.Uri);
+        Assert.AreEqual("ALT: Kot", card.Description);
+        Assert.AreEqual("Alt: Mruczący kot", items[0].ToLinkDraft(" Mruczący kot ").Description);
+        Assert.IsNotNull(Players.FindGif(new Uri(card.Uri)));
+    }
+
+    [TestMethod]
     public void LinkCardsReadOpenGraph()
     {
         const string html = """

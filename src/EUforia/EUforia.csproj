@@ -26,5 +26,7 @@
 
   <ItemGroup>
     <Content Include="Assets\**" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Schlüssel für die GIF-Suche, nur lokal vorhanden und nicht im Repository. -->
+    <Content Include="..\..\secrets\klipy.key" Link="klipy.key" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\secrets\klipy.key')" />
   </ItemGroup>
 </Project>

@@ -17,6 +17,9 @@ public sealed partial class ComposeView : UserControl
     {
         InitializeComponent();
         LanguageBox.ItemsSource = PostLanguages.ForWriting;
+        var gifName = GifPicker.Available ? Texts.AddGif : Texts.GifSoon;
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(GifButton, gifName);
+        ToolTipService.SetToolTip(GifButton, gifName);
         Interactions.Changed += _ => ShowInteractions();
         OnTextChanged(this, null);
     }
@@ -83,9 +86,10 @@ public sealed partial class ComposeView : UserControl
         ShowDraftsButton();
         UpdateLinkCard();
         // Bluesky erlaubt in einem Beitrag entweder Bilder oder ein Video.
-        SendButton.IsEnabled = !sending && (length > 0 || images.Count > 0 || video is not null) && length <= PostActions.MaxLength;
-        ImageButton.IsEnabled = !sending && video is null && images.Count < PostActions.MaxImages;
-        VideoButton.IsEnabled = !sending && video is null && images.Count == 0;
+        SendButton.IsEnabled = !sending && (length > 0 || images.Count > 0 || video is not null || gif is not null) && length <= PostActions.MaxLength;
+        ImageButton.IsEnabled = !sending && video is null && gif is null && images.Count < PostActions.MaxImages;
+        VideoButton.IsEnabled = !sending && video is null && gif is null && images.Count == 0;
+        GifButton.IsEnabled = !sending && GifPicker.Available && video is null && gif is null && images.Count == 0;
     }
 
     private void ShowLength(int length)
@@ -105,7 +109,7 @@ public sealed partial class ComposeView : UserControl
     {
         if (sending) return;
         var text = PostBox.Text.Trim();
-        var media = images.Count > 0 || video is not null;
+        var media = images.Count > 0 || video is not null || gif is not null;
         if (text.Length > 0 && replyTo is null)
         {
             // Neue Beiträge lassen sich als Entwurf aufheben; Kommentare gehören zu ihrem Beitrag und werden nur verworfen.
@@ -132,12 +136,43 @@ public sealed partial class ComposeView : UserControl
         PostBox.Text = "";
         images.Clear();
         video = null;
+        gif = null;
+        gifStill = null;
         Attachments.Children.Clear();
         dismissedLinks.Clear();
         ClearLinkCard();
         AttachNote.Visibility = Visibility.Collapsed;
         OnTextChanged(this, null);
         Closed?.Invoke();
+    }
+
+    // Ein GIF geht wie in Bluesky als Linkkarte mit, statt Bildern, Video oder Linkvorschau.
+    private GifItem? gif;
+    private string gifAlt = "";
+    private ImageUpload? gifStill;
+
+    private async void OnAddGif(object sender, RoutedEventArgs e)
+    {
+        if (await GifPicker.ShowAsync(this) is not { } item) return;
+        ImageButton.IsEnabled = VideoButton.IsEnabled = GifButton.IsEnabled = SendButton.IsEnabled = false;
+        try
+        {
+            gif = item;
+            gifAlt = "";
+            gifStill = null;
+            // Das Standbild wird zum Vorschaubild der Karte, wie bei Bluesky; ohne Bild geht das GIF trotzdem.
+            try
+            {
+                if (item.StillUrl is { } still && await LinkCards.FetchImageAsync(still, CancellationToken.None) is { } data)
+                    gifStill = await ImagePrep.PrepareAsync(data, 1000);
+            }
+            catch (Exception) { }
+            var cell = Thumbnail(new BitmapImage(new Uri(item.PreviewUrl)), Texts.RemoveGif, () => { gif = null; gifStill = null; }, alt => gifAlt = alt);
+            cell.Width = Math.Clamp(100.0 * item.Width / Math.Max(1, item.Height), 60, 200);
+            Attachments.Children.Add(cell);
+            AttachNote.Visibility = Visibility.Collapsed;
+        }
+        finally { OnTextChanged(this, null); }
     }
 
     // Linkkarte: der erste Link im Text, nach einer kurzen Pause beim Tippen geladen.
@@ -149,7 +184,7 @@ public sealed partial class ComposeView : UserControl
 
     private async void UpdateLinkCard()
     {
-        var link = images.Count == 0 && video is null ? LinkCards.FirstLink(PostBox.Text) : null;
+        var link = images.Count == 0 && video is null && gif is null ? LinkCards.FirstLink(PostBox.Text) : null;
         if (link is not null && dismissedLinks.Contains(link)) link = null;
         if (link == linkFor) { LinkCardBox.Visibility = link is not null && (linkCard is not null || linkLoad is not null) ? Visibility.Visible : Visibility.Collapsed; return; }
         ClearLinkCard();
@@ -453,7 +488,8 @@ public sealed partial class ComposeView : UserControl
             var parent = replyTo;
             var post = await App.Actions.PublishAsync(PostBox.Text.Replace('\r', '\n'), language, parent, await Source.OwnProfileAsync(), Source.CurrentDid!, images.ToList(), video,
                 new Progress<int>(percent => ShowNote(Texts.VideoProcessing(percent))), Interactions.Value,
-                images.Count == 0 && video is null ? linkCard : null, images.Count == 0 && video is null ? linkImage : null);
+                gif is not null ? gif.ToLinkDraft(gifAlt) : images.Count == 0 && video is null ? linkCard : null,
+                gif is not null ? gifStill : images.Count == 0 && video is null ? linkImage : null);
             if (App.Store.Settings.ReplyLanguage != language) App.Store.SaveSettings(App.Store.Settings with { ReplyLanguage = language });
             Close();
             if (parent is not null)
