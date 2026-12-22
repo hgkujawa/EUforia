@@ -378,7 +378,7 @@ public sealed partial class ComposeView : UserControl
         return (properties, size, width, height);
     }
 
-    private static async Task<IReadOnlyList<Windows.Storage.StorageFile>> PickAsync(string memory, Windows.Storage.Pickers.PickerLocationId start,
+    internal static async Task<IReadOnlyList<Windows.Storage.StorageFile>> PickAsync(string memory, Windows.Storage.Pickers.PickerLocationId start,
         IEnumerable<string> extensions, string testSwitch, bool multiple)
     {
 #if DEBUG

@@ -192,6 +192,9 @@ public partial class App : Application
         if (Account.Session is null) window?.ShowSignIn(); else window?.ShowHome();
     }
 
+    /// <summary>Zeigt Name und Bild des Kontos neu, etwa nach dem Bearbeiten des Profils.</summary>
+    public static void RefreshAccount() => window?.RefreshAccount();
+
     /// <summary>Name und Bild des Kontos. Ohne sie geht es auch, Verbindungsfehler meldet schon die Startseite.</summary>
     public static async Task<Profile?> TryGetProfileAsync()
     {

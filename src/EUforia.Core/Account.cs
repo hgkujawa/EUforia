@@ -182,6 +182,47 @@ public sealed class Account : IRecordWriter
         })).Dispose();
     }
 
+    /// <summary>
+    /// Ändert Name, Beschreibung und Pronomen des eigenen Profils, auf Wunsch auch Bild und Banner (neues Bild oder
+    /// entfernen). Alles andere im Profil bleibt, wie es ist, auch Angaben, die EUforia nicht kennt.
+    /// </summary>
+    public async Task UpdateProfileAsync(ProfileEdit edit)
+    {
+        const string collection = "app.bsky.actor.profile";
+        var did = Session?.Did ?? throw new SessionExpiredException();
+        JsonObject profile;
+        string? cid;
+        try
+        {
+            using var json = await GetAsync($"/xrpc/com.atproto.repo.getRecord?repo={Uri.EscapeDataString(did)}&collection={collection}&rkey=self", CancellationToken.None);
+            profile = JsonNode.Parse(json.RootElement.GetProperty("value").GetRawText())!.AsObject();
+            cid = json.RootElement.GetProperty("cid").GetString();
+        }
+        // Wer nie ein Profil angelegt hat, bekommt eines; jeder andere Fehler bricht ab, damit nichts überschrieben wird.
+        catch (EUforiaException e) when (e.Message.Contains("RecordNotFound", StringComparison.Ordinal))
+        {
+            profile = new JsonObject { ["$type"] = collection };
+            cid = null;
+        }
+        void Set(string key, string value)
+        {
+            if (value.Trim().Length == 0) profile.Remove(key); else profile[key] = value.Trim();
+        }
+        Set("displayName", edit.Name);
+        Set("description", edit.Description);
+        Set("pronouns", edit.Pronouns);
+        foreach (var (key, image) in new[] { ("avatar", edit.Avatar), ("banner", edit.Banner) })
+        {
+            if (image is ImageChange.Remove) profile.Remove(key);
+            else if (image is ImageChange.Replace { Data: var data, MimeType: var mime }) profile[key] = await UploadBlobAsync(data, mime);
+        }
+        var request = new JsonObject { ["collection"] = collection, ["rkey"] = "self", ["record"] = profile };
+        // swapRecord: Hat eine andere App das Profil inzwischen geändert, lehnt der Server ab, statt es zu überschreiben.
+        if (cid is not null) request["swapRecord"] = cid;
+        (await PostAsync("com.atproto.repo.putRecord", request)).Dispose();
+        knownProfile = null;
+    }
+
     /// <summary>Benachrichtigungen, neueste zuerst; mit mentionsOnly nur Antworten, Erwähnungen und Zitate.</summary>
     public async Task<NotificationPage> GetNotificationsAsync(string? cursor, bool mentionsOnly, CancellationToken ct = default)
     {

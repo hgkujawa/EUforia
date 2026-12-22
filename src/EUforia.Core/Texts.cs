@@ -454,6 +454,15 @@ public static class Texts
     public static string SignIn => L("Zaloguj się", "Anmelden", "Sign in");
     public static string SignOut => L("Wyloguj się", "Abmelden", "Sign out");
     public static string Cancel => L("Anuluj", "Abbrechen", "Cancel");
+    public static string Save => L("Zapisz", "Speichern", "Save");
+    public static string EditProfile => L("Edytuj profil", "Profil bearbeiten", "Edit profile");
+    public static string ProfileName => L("Nazwa wyświetlana", "Anzeigename", "Display name");
+    public static string ProfileDescription => L("Opis", "Beschreibung", "Description");
+    public static string ProfilePronouns => L("Zaimki", "Pronomen", "Pronouns");
+    public static string ProfilePicture => L("Zdjęcie profilowe", "Profilbild", "Profile picture");
+    public static string ProfileBanner => L("Baner", "Banner", "Banner");
+    public static string ChangePicture => L("Zmień", "Ändern", "Change");
+    public static string TooLong(int used, int max) => L($"{used} z {max} – za długie", $"{used} von {max}, zu lang", $"{used} of {max}, too long");
     public static string NotSignedIn => L("Niezalogowano", "Nicht angemeldet", "Not signed in");
     public static string SignedInVia(string host) => L($"Zalogowano przez {host}", $"Angemeldet über {host}", $"Signed in via {host}");
     public static string LookingUpAccount => L("Szukanie konta…", "Konto wird gesucht…", "Looking up account…");

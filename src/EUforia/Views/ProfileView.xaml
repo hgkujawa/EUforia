@@ -28,6 +28,9 @@
                                 <Border Width="96" Height="96" CornerRadius="48" HorizontalAlignment="Left" Background="{ThemeResource SolidBackgroundFillColorBaseBrush}">
                                     <PersonPicture x:Name="Avatar" Width="88" Height="88" />
                                 </Border>
+                                <!-- Nur im eigenen Profil. -->
+                                <Button x:Name="EditButton" Height="40" CornerRadius="20" Padding="18,0" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                        Visibility="Collapsed" Click="OnEdit" Content="{x:Bind core:Texts.EditProfile}" />
                                 <!-- Benachrichtigungen über neue Beiträge dieses Kontos. -->
                                 <StackPanel x:Name="Actions" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Bottom" Visibility="Collapsed">
                                 <Button x:Name="MessageButton" Width="40" Height="40" Padding="0" CornerRadius="20" Click="OnMessage"

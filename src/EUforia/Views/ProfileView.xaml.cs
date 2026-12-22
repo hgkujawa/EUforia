@@ -80,9 +80,20 @@ public sealed partial class ProfileView : Page
         // Knöpfe nur bei fremden Profilen und wenn man angemeldet ist.
         var other = profile.Did.Length > 0 && profile.Did != Source.CurrentDid && Source.CurrentDid is not null;
         Actions.Visibility = other ? Visibility.Visible : Visibility.Collapsed;
+        EditButton.Visibility = profile.Did.Length > 0 && profile.Did == Source.CurrentDid ? Visibility.Visible : Visibility.Collapsed;
         FollowsYou.Visibility = other && profile.FollowsYou ? Visibility.Visible : Visibility.Collapsed;
         ShowRelation();
         Details.Visibility = Visibility.Visible;
+    }
+
+    private async void OnEdit(object sender, RoutedEventArgs e)
+    {
+        if (shownProfile is not { } profile) return;
+        if (!await ProfileEditor.EditAsync(this, profile)) return;
+        // Der Server braucht einen Moment, bis das geänderte Profil überall ankommt.
+        if (!Source.Demo) await Task.Delay(1500);
+        App.RefreshAccount();
+        Load();
     }
 
     private async void OnMessage(object sender, RoutedEventArgs e)

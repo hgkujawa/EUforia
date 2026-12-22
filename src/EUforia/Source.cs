@@ -62,11 +62,34 @@ public static class Source
     public static async Task<Profile> ProfileAsync(string did, CancellationToken ct)
     {
         if (!Demo) return await App.Account.GetProfileAsync(did, ct);
+        if (did == DemoSession.Did && demoProfile is { } edited) return edited;
         using var json = await DemoJsonAsync($"app.bsky.actor.getProfile?actor={did}", ct);
         return FeedParser.ParseProfile(json.RootElement);
     }
 
     public static Task<Profile> OwnProfileAsync() => Demo ? ProfileAsync(DemoSession.Did, default) : App.Account.GetOwnProfileAsync();
+
+    // Im Demo-Modus bleiben Änderungen am eigenen Profil im Speicher.
+    private static Profile? demoProfile;
+
+    public static async Task UpdateProfileAsync(ProfileEdit edit)
+    {
+        if (!Demo) { await App.Account.UpdateProfileAsync(edit); return; }
+        var profile = await ProfileAsync(DemoSession.Did, default);
+        Uri? Picture(ImageChange? change, Uri? old, string name)
+        {
+            if (change is ImageChange.Remove) return null;
+            if (change is not ImageChange.Replace { Data: var data }) return old;
+            var path = Path.Combine(Path.GetTempPath(), $"euforia-demo-{name}-{Guid.NewGuid():N}.jpg");
+            File.WriteAllBytes(path, data);
+            return new Uri(path);
+        }
+        demoProfile = profile with
+        {
+            Name = edit.Name.Trim().Length > 0 ? edit.Name.Trim() : profile.Handle, Description = edit.Description.Trim(), Pronouns = edit.Pronouns.Trim(),
+            Avatar = Picture(edit.Avatar, profile.Avatar, "avatar"), Banner = Picture(edit.Banner, profile.Banner, "banner"),
+        };
+    }
 
     public static async Task<NotificationPage> NotificationsAsync(string? cursor, bool mentionsOnly, CancellationToken ct)
     {
@@ -247,6 +270,8 @@ public static class Source
     public static Task<Profile> ProfileAsync(string did, CancellationToken ct) => App.Account.GetProfileAsync(did, ct);
 
     public static Task<Profile> OwnProfileAsync() => App.Account.GetOwnProfileAsync();
+
+    public static Task UpdateProfileAsync(ProfileEdit edit) => App.Account.UpdateProfileAsync(edit);
 
     public static Task<List<UserList>> OwnListsAsync(CancellationToken ct) => App.Account.GetOwnListsAsync(ct);
 

@@ -355,6 +355,8 @@ public sealed partial class MainWindow : Window
         static Visibility Show(bool visible) => visible ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    public void RefreshAccount() => ShowAccount();
+
     private async void ShowAccount()
     {
         var session = App.Account.Session;

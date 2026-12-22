@@ -14,10 +14,10 @@ public static class ImagePrep
 {
     public static readonly string[] Extensions = [".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".heic", ".avif"];
 
-    public static async Task<ImageUpload> PrepareAsync(StorageFile file)
+    public static async Task<ImageUpload> PrepareAsync(StorageFile file, uint maxSize = 2000)
     {
         using var source = await file.OpenReadAsync();
-        return await PrepareAsync(source, 2000);
+        return await PrepareAsync(source, maxSize);
     }
 
     /// <summary>Für das Vorschaubild einer Linkkarte: geladene Bytes, kleiner gerechnet.</summary>

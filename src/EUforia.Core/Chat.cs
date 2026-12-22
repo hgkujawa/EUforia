@@ -62,3 +62,13 @@ public static class ChatParser
     public static int UnreadCount(IEnumerable<Conversation> conversations) =>
         conversations.Where(c => !c.Muted).Sum(c => c.IsRequest ? (c.Unread > 0 ? 1 : 0) : c.Unread);
 }
+
+/// <summary>Neue Angaben für das eigene Profil.</summary>
+public sealed record ProfileEdit(string Name, string Description, string Pronouns, ImageChange? Avatar, ImageChange? Banner);
+
+/// <summary>Bild oder Banner: neu setzen oder entfernen; null heißt unverändert.</summary>
+public abstract record ImageChange
+{
+    public sealed record Replace(byte[] Data, string MimeType) : ImageChange;
+    public sealed record Remove : ImageChange;
+}
