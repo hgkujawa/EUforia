@@ -515,6 +515,16 @@ public class ActionTests
     }
 
     [TestMethod]
+    public void ScopeIsWellFormed()
+    {
+        // Jeder Bestandteil hat die Form name=wert, ohne verirrte Gleichheitszeichen.
+        foreach (var atom in OAuthClient.MissingScopes(OAuthClient.Scope, ""))
+            foreach (var part in atom.Split(' ').Skip(1))
+                Assert.AreEqual(1, part.Count(c => c == '='), atom);
+        Assert.Contains("rpc aud=* lxm=chat.bsky.convo.sendMessage", OAuthClient.MissingScopes(OAuthClient.Scope, ""));
+    }
+
+    [TestMethod]
     public void SessionListKeepsOneSessionPerAccount()
     {
         Session S(string did, string token) => new()
