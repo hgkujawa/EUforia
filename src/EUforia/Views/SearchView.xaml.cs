@@ -13,6 +13,7 @@ public sealed partial class SearchView : Page
     public SearchView()
     {
         InitializeComponent();
+        MentionPopup.Attach(SearchBox);
         App.Account.Changed += () => DispatcherQueue.TryEnqueue(Update);
         App.Store.SettingsChanged += Update;
     }

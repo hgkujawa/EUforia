@@ -15,9 +15,14 @@ public static class Handles
     }
 
     /// <summary>Konten, deren Name oder Handle zur Suche passt; ebenfalls ohne Anmeldung über den öffentlichen Dienst.</summary>
-    public static async Task<IReadOnlyList<EUforia.Core.Profile>> SearchAsync(string query, CancellationToken ct)
+    public static Task<IReadOnlyList<EUforia.Core.Profile>> SearchAsync(string query, CancellationToken ct) => ActorsAsync("searchActors", query, ct);
+
+    /// <summary>Schnelle Vorschläge, während jemand noch tippt.</summary>
+    public static Task<IReadOnlyList<EUforia.Core.Profile>> SuggestAsync(string query, CancellationToken ct) => ActorsAsync("searchActorsTypeahead", query, ct);
+
+    private static async Task<IReadOnlyList<EUforia.Core.Profile>> ActorsAsync(string method, string query, CancellationToken ct)
     {
-        using var response = await Http.GetAsync($"https://public.api.bsky.app/xrpc/app.bsky.actor.searchActors?limit=6&q={Uri.EscapeDataString(query)}", ct);
+        using var response = await Http.GetAsync($"https://public.api.bsky.app/xrpc/app.bsky.actor.{method}?limit=6&q={Uri.EscapeDataString(query)}", ct);
         if (!response.IsSuccessStatusCode) return [];
         using var json = System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
         return EUforia.Core.FeedParser.ParseActors(json.RootElement);

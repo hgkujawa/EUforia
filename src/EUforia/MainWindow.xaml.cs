@@ -45,6 +45,7 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Views.MentionPopup.Attach(SearchBox);
         // Ein Fenster aktualisiert x:Bind sonst erst beim Aktivieren, im Testmodus also nie.
         Bindings.Update();
         ExtendsContentIntoTitleBar = true;
@@ -178,6 +179,14 @@ public sealed partial class MainWindow : Window
             NoticeBar.IsOpen = true;
         });
     }
+
+#if DEBUG
+    public void ShowCompose(string typed)
+    {
+        ShowCompose();
+        Composer.Type(typed);
+    }
+#endif
 
     public void ShowCompose(bool pickImages = false, Post? replyTo = null)
     {

@@ -63,6 +63,7 @@ public partial class App : Application
             // Tests dürfen nie den Fokus bekommen, sonst landen Eingaben des Benutzers im Testfenster.
             var handle = (nint)window.AppWindow.Id.Value;
             SetWindowLongPtr(handle, -20, GetWindowLongPtr(handle, -20) | 0x08000000); // WS_EX_NOACTIVATE
+            Views.MentionPopup.IgnoreFocus = true;
             // --profile <Handle> öffnet gleich ein Profil.
             var cli = Environment.GetCommandLineArgs();
             // --size 1920x1080 für Store-Screenshots, in Bildschirmpixeln.
@@ -73,6 +74,8 @@ public partial class App : Application
             if (Array.IndexOf(cli, "--thread") is var th and >= 0 && th + 1 < cli.Length) { var uri = cli[th + 1]; window.DispatcherQueue.TryEnqueue(() => ShowThread(uri)); }
             if (Array.IndexOf(cli, "--profile") is var at and >= 0 && at + 1 < cli.Length) { var actor = cli[at + 1]; window.DispatcherQueue.TryEnqueue(() => ShowProfile(actor)); }
             if (Array.IndexOf(cli, "--search") is var se and >= 0 && se + 1 < cli.Length) { var text = cli[se + 1]; window.DispatcherQueue.TryEnqueue(() => ShowSearch(text)); }
+            // --compose <Text> öffnet den Editor, als hätte man den Text gerade getippt.
+            if (Array.IndexOf(cli, "--compose") is var co and >= 0 && co + 1 < cli.Length) { var typed = cli[co + 1]; window.DispatcherQueue.TryEnqueue(() => window.ShowCompose(typed)); }
             return;
         }
 #endif

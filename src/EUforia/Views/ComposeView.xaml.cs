@@ -16,6 +16,7 @@ public sealed partial class ComposeView : UserControl
     public ComposeView()
     {
         InitializeComponent();
+        MentionPopup.Attach(PostBox);
         LanguageBox.ItemsSource = PostLanguages.ForWriting;
         var gifName = GifPicker.Available ? Texts.AddGif : Texts.GifSoon;
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(GifButton, gifName);
@@ -60,6 +61,15 @@ public sealed partial class ComposeView : UserControl
             if (pickImages) OnAddImages(this, new RoutedEventArgs());
         });
     }
+
+#if DEBUG
+    internal async void Type(string text)
+    {
+        await Task.Delay(1000);
+        PostBox.Text = text;
+        PostBox.SelectionStart = text.Length;
+    }
+#endif
 
     private void ShowInteractions()
     {

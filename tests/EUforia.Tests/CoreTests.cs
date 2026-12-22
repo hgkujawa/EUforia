@@ -551,6 +551,20 @@ public class ActionTests
     }
 
     [TestMethod]
+    public void MentionsAreFoundWhileTyping()
+    {
+        Assert.AreEqual((0, "donald"), Mentions.At("@donald", 7));
+        Assert.AreEqual((6, "scor"), Mentions.At("Hallo @scorpion", 11));
+        Assert.AreEqual((7, "a.b-c"), Mentions.At("Zeile1\r@a.b-c", 13));
+        Assert.IsNull(Mentions.At("@d", 2));
+        Assert.IsNull(Mentions.At("mail@rentenbaer.de", 18));
+        Assert.IsNull(Mentions.At("@donald ", 8));
+        Assert.IsNull(Mentions.At("", 0));
+        Assert.AreEqual(("Hi @donald.test ", 16), Mentions.Insert("Hi @don", 3, "donald.test"));
+        Assert.AreEqual(("Hi @donald.test du", 16), Mentions.Insert("Hi @donxx du", 3, "donald.test"));
+    }
+
+    [TestMethod]
     public void MiniCardsAreRecognized()
     {
         static Post Card(string link, string tile) => FeedParser.ParsePost(System.Text.Json.JsonDocument.Parse($$"""

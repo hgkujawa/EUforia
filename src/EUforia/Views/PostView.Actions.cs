@@ -68,6 +68,7 @@ public sealed partial class PostView
             MinHeight = 140, MaxHeight = 320, Width = 460,
         };
         ScrollViewer.SetVerticalScrollBarVisibility(box, ScrollBarVisibility.Auto);
+        MentionPopup.Attach(box);
         var count = new TextBlock { HorizontalAlignment = HorizontalAlignment.Right, Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"] };
         var error = new TextBlock { TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed, Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["SystemFillColorCriticalBrush"] };
         var panel = new StackPanel { Spacing = 8 };
