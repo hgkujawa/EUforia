@@ -46,6 +46,11 @@ public sealed record Post
     public required IReadOnlyList<string> Languages { get; init; }
     public Person? RepostedBy { get; init; }
     public Person? ReplyTo { get; init; }
+    /// <summary>In der Timeline: Anfang und direkter Vorgänger einer Antwort, soweit der Server sie mitliefert.</summary>
+    public Post? ThreadRoot { get; init; }
+    public Post? ThreadParent { get; init; }
+    /// <summary>Die letzten Kommentare, die die Timeline unter einem Beitrag zeigt.</summary>
+    public IReadOnlyList<Post> Comments { get; init; } = [];
     public IReadOnlyList<PostImage> Images { get; init; } = [];
     public LinkCard? Card { get; init; }
     public QuotedPost? Quote { get; init; }
@@ -120,8 +125,39 @@ public sealed record PostThread(IReadOnlyList<Post> Parents, Post Post, IReadOnl
 
 public sealed record TimelinePage(IReadOnlyList<Post> Posts, string? Cursor)
 {
-    /// <summary>Nur Beiträge, die einen Thread beginnen. Weitergegebene Kommentare bleiben, die hat jemand bewusst geteilt.</summary>
-    public TimelinePage WithoutComments() => this with { Posts = [.. Posts.Where(p => p.Root is null || p.RepostedBy is not null)] };
+    /// <summary>
+    /// Kommentare stehen nicht für sich, sondern unter ihrem Beitrag, höchstens die letzten zwei.
+    /// Weitergegebene Kommentare bleiben einzeln, die hat jemand bewusst geteilt.
+    /// </summary>
+    public TimelinePage WithLatestComments()
+    {
+        var result = new List<Post>();
+        var byRoot = new Dictionary<string, int>();
+        foreach (var post in Posts)
+        {
+            if (post.Root is null || post.RepostedBy is not null)
+            {
+                if (post.Root is null && byRoot.ContainsKey(post.AtUri)) continue;
+                if (post.Root is null) byRoot[post.AtUri] = result.Count;
+                result.Add(post);
+                continue;
+            }
+            if (post.ThreadRoot is not { } root) continue;
+            var chain = new List<Post>();
+            if (post.ThreadParent is { } parent && parent.AtUri != root.AtUri) chain.Add(parent);
+            chain.Add(post with { ThreadRoot = null, ThreadParent = null });
+            if (byRoot.TryGetValue(root.AtUri, out var at)) result[at] = result[at] with { Comments = Latest(result[at].Comments.Concat(chain)) };
+            else
+            {
+                byRoot[root.AtUri] = result.Count;
+                result.Add(root with { Comments = Latest(chain) });
+            }
+        }
+        return this with { Posts = result };
+    }
+
+    private static IReadOnlyList<Post> Latest(IEnumerable<Post> comments) =>
+        [.. comments.DistinctBy(c => c.AtUri).OrderBy(c => c.CreatedAt).TakeLast(2)];
 }
 
 /// <summary>Übersetzt die Antworten von app.bsky.feed.* in das schlanke Modell der App.</summary>
@@ -209,6 +245,14 @@ public static class FeedParser
 
     public static Post ParsePost(JsonElement view) => ParseItem(view, view);
 
+    // Gelöschte oder blockierte Beiträge kommen ohne record.
+    private static Post? TryParsePost(JsonElement view)
+    {
+        if (Prop(view, "record") is null) return null;
+        try { return ParsePost(view); }
+        catch (Exception e) when (e is InvalidOperationException or KeyNotFoundException or FormatException) { return null; }
+    }
+
     private static PostRef? ParseRef(JsonElement e) => Str(e, "uri") is { } uri && Str(e, "cid") is { } cid ? new(uri, cid) : null;
 
     private static Post ParseItem(JsonElement item, JsonElement post)
@@ -243,6 +287,8 @@ public static class FeedParser
             RepostedBy = Prop(item, "reason") is { } reason && Prop(reason, "by") is { } by ? ParsePerson(by) : null,
             ReplyTo = Prop(item, "reply") is { } reply && Prop(reply, "parent") is { } parent
                 && Prop(parent, "author") is { } parentAuthor ? ParsePerson(parentAuthor) : null,
+            ThreadRoot = Prop(item, "reply") is { } context && Prop(context, "root") is { } rootView ? TryParsePost(rootView) : null,
+            ThreadParent = Prop(item, "reply") is { } context2 && Prop(context2, "parent") is { } parentView ? TryParsePost(parentView) : null,
             HasSensitiveMedia = IsSensitive(post),
             WebUri = WebLink(author.GetProperty("did").GetString()!, uri),
         };

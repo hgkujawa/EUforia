@@ -141,8 +141,7 @@ public static class Texts
     public static string Blocked => "Zablokowano to konto.";
     public static string Copied => "Skopiowano.";
 
-    public static string ShowAsList => "Pokaż jako listę";
-    public static string ShowAsTree => "Pokaż jako drzewo";
+    public static string ShowWholeThread => "Pokaż cały wątek";
 
     public static string Comments => "Komentarze";
     public static string CommentsShowAs => "Pokazuj komentarze";

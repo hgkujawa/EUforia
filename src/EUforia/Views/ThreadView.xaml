@@ -37,13 +37,6 @@
                 </Border>
                 <TextBlock x:Name="Note" Margin="24,16" TextWrapping="Wrap" HorizontalTextAlignment="Center" Visibility="Collapsed"
                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                <Button x:Name="ModeButton" HorizontalAlignment="Right" Margin="8,4,8,0" Padding="8,4" Background="Transparent" BorderThickness="0"
-                        Visibility="Collapsed" Click="OnMode" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <FontIcon x:Name="ModeIcon" FontSize="14" />
-                        <TextBlock x:Name="ModeText" Style="{ThemeResource CaptionTextBlockStyle}" FontWeight="SemiBold" />
-                    </StackPanel>
-                </Button>
                 <StackPanel x:Name="Replies" />
                 <Button x:Name="MoreButton" Content="{x:Bind core:Texts.LoadMore}" Margin="16" HorizontalAlignment="Center" Click="OnMore" Visibility="Collapsed" />
             </StackPanel>

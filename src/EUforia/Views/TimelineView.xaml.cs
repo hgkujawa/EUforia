@@ -103,8 +103,8 @@ public sealed partial class TimelineView : Page
     private void Load(string feed)
     {
         Func<string?, CancellationToken, Task<TimelinePage>> load = feed == Following ? Source.TimelineAsync : (cursor, ct) => Source.FeedAsync(feed, cursor, ct);
-        // Auf der Startseite nur Beiträge, keine Kommentare.
-        lists[feed].Start(async (cursor, ct) => (await load(cursor, ct)).WithoutComments());
+        // Auf der Startseite Kommentare unter ihrem Beitrag, nicht einzeln.
+        lists[feed].Start(async (cursor, ct) => (await load(cursor, ct)).WithLatestComments());
     }
 
     private void Remove(string feed)

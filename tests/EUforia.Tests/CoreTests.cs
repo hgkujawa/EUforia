@@ -369,16 +369,26 @@ public class ActionTests
     }
 
     [TestMethod]
-    public void TimelineLeavesOutComments()
+    public void TimelineShowsCommentsUnderTheirPost()
     {
-        Post P(string uri, PostRef? root = null, Person? by = null) => new()
+        var t = DateTimeOffset.Now;
+        Post P(string uri, int minute, PostRef? root = null, Person? by = null, Post? top = null, Post? parent = null) => new()
         {
-            AtUri = uri, Cid = "c", Root = root, RepostedBy = by, AuthorDid = "d", AuthorName = "n", AuthorHandle = "h", CreatedAt = DateTimeOffset.Now,
-            Text = [], Languages = [], WebUri = new("https://bsky.app"),
+            AtUri = uri, Cid = "c", Root = root, RepostedBy = by, ThreadRoot = top, ThreadParent = parent, AuthorDid = "d", AuthorName = "n",
+            AuthorHandle = "h", CreatedAt = t.AddMinutes(minute), Text = [], Languages = [], WebUri = new("https://bsky.app"),
         };
-        var root = new PostRef("at://r", "c");
-        var page = new TimelinePage([P("1"), P("2", root), P("3", root, new("did:plc:x", "X"))], "next").WithoutComments();
-        Assert.AreEqual("1,3|next", string.Join(",", page.Posts.Select(p => p.AtUri)) + "|" + page.Cursor);
+        var r = new PostRef("at://r", "c");
+        var top = P("at://r", 0);
+        var page = new TimelinePage([
+            P("1", 0),
+            P("c3", 3, r, top: top, parent: P("c2", 2, r)),
+            P("c1", 1, r, top: top, parent: top),
+            P("x", 5, r, new("did:plc:x", "X")),
+            P("orphan", 4, r),
+            P("at://r", 0),
+        ], "next").WithLatestComments();
+        Assert.AreEqual("1,at://r,x|next", string.Join(",", page.Posts.Select(p => p.AtUri)) + "|" + page.Cursor);
+        Assert.AreEqual("c2,c3", string.Join(",", page.Posts[1].Comments.Select(p => p.AtUri)));
     }
 
     [TestMethod]

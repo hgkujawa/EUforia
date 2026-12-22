@@ -43,6 +43,7 @@ public sealed partial class PostView : UserControl
         if (post is null) { Watch(null); return; }
         if (IsLoaded) Watch(App.Actions.StateOf(post));
 
+        ShowComments(post);
         Avatar.DisplayName = post.AuthorName;
         Avatar.ProfilePicture = post.Avatar is null ? null : new BitmapImage(post.Avatar) { DecodePixelWidth = 88 };
         AutomationProperties.SetName(AvatarButton, Texts.OpenProfile(post.AuthorName));
@@ -195,8 +196,40 @@ public sealed partial class PostView : UserControl
     private void OnTapped(object sender, Microsoft.UI.Xaml.Input.TappedRoutedEventArgs e)
     {
         for (var element = e.OriginalSource as DependencyObject; element is not null && element != this; element = VisualTreeHelper.GetParent(element))
-            if (element is Microsoft.UI.Xaml.Controls.Primitives.ButtonBase or TextBox or PlayerHost) return;
-        if (Post is Post post) OpenUnlessLink(DispatcherQueue, post);
+            if (element is Microsoft.UI.Xaml.Controls.Primitives.ButtonBase or TextBox or PlayerHost or PostView) return;
+        if (Post is not Post post) return;
+        // Ein Kommentar unter dem Beitrag öffnet sich selbst, nicht den Beitrag darüber.
+        if (nested && !LinkClickedRecently)
+        {
+            App.ShowThread(post.AtUri);
+            MarkLinkClicked();
+        }
+        else if (!nested) OpenUnlessLink(DispatcherQueue, post);
+    }
+
+    private bool nested;
+    private bool lineBelow;
+
+    // Wie im Thread: die letzten Kommentare darunter, mit einer Linie zwischen den Bildern.
+    private void ShowComments(Post post)
+    {
+        CommentsPanel.Children.Clear();
+        ThreadLine.Visibility = post.Comments.Count > 0 || lineBelow ? Visibility.Visible : Visibility.Collapsed;
+        if (post.Comments.Count == 0) return;
+        if (post.Replies > post.Comments.Count)
+        {
+            var all = new HyperlinkButton { Content = Texts.ShowWholeThread, Margin = new(48, 8, 0, 0), Padding = new(8, 2, 8, 2) };
+            all.Click += (_, _) => App.ShowThread(post.AtUri);
+            CommentsPanel.Children.Add(all);
+        }
+        for (var i = 0; i < post.Comments.Count; i++)
+        {
+            var view = new PostView { nested = true, lineBelow = i < post.Comments.Count - 1 };
+            view.Surface.Padding = new(0, 12, 0, 0);
+            view.Surface.BorderThickness = new(0);
+            view.Post = post.Comments[i];
+            CommentsPanel.Children.Add(view);
+        }
     }
 
     private void OnOpenPost(object sender, RoutedEventArgs e) { if (Post is Post post) App.ShowThread(post.AtUri); }

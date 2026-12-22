@@ -80,18 +80,7 @@ public sealed partial class ThreadView : Page
             foreach (var answer in thread.Replies.Where(r => Shown(r.Post))) waiting.Enqueue(() => Branch(answer, 0));
         else
             foreach (var answer in thread.Linear(Shown)) waiting.Enqueue(() => View(answer));
-        // Der Knopf nennt die jeweils andere Ansicht; nur nötig, wenn es Antworten auf Kommentare gibt.
-        ModeButton.Visibility = thread.Replies.Any(r => r.Replies.Count > 0) ? Visibility.Visible : Visibility.Collapsed;
-        ModeText.Text = tree ? Texts.ShowAsList : Texts.ShowAsTree;
-        ModeIcon.Glyph = tree ? "\uE8FD" : "\uE8B7";
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(ModeButton, ModeText.Text);
         ShowMore();
-    }
-
-    private void OnMode(object sender, RoutedEventArgs e)
-    {
-        App.Store.SaveSettings(App.Store.Settings with { CommentTree = !App.Store.Settings.CommentTree });
-        ShowReplies();
     }
 
     private static bool Shown(Post post) => !App.Store.Settings.HiddenPosts.Contains(post.AtUri);
