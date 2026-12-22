@@ -26,6 +26,11 @@ public static class Source
 
     public static string? CurrentDid => App.Account.Session?.Did;
 
+    // Im Demo-Modus zwei Konten, um den Kontowechsel zu prüfen.
+    public static SessionList DemoSessions => new SessionList()
+        .With(DemoSession with { Did = "did:plc:demosecond", Handle = showcase is null ? "zweites.eurosky.social" : "tomek.rentenbaer.de" })
+        .With(DemoSession);
+
     public static Task<TimelinePage> TimelineAsync(string? cursor, CancellationToken ct) => Demo
         ? DemoAsync("app.bsky.feed.getFeed?feed=at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.generator/whats-hot", cursor, ct)
         : App.Account.GetTimelineAsync(cursor, ct);
@@ -218,6 +223,8 @@ public static class Source
     public const bool Demo = false;
 
     public static Session? DemoSession => null;
+
+    public static SessionList DemoSessions => new();
 
     public static string? CurrentDid => App.Account.Session?.Did;
 

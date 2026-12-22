@@ -76,6 +76,9 @@ public sealed record Draft(string Text, string Language, DateTime Saved)
     }
 }
 
+/// <summary>Was zu einem Konto gehört und beim Kontowechsel mitwandert.</summary>
+public sealed record AccountState(List<PinnedFeed> Feeds, List<Draft> Drafts, List<string> HiddenPosts);
+
 public sealed record AppSettings
 {
     public List<string> Languages { get; init; } = [.. PostLanguages.Defaults];
@@ -135,6 +138,12 @@ public sealed record AppSettings
 
     /// <summary>Einzeln ausgeblendete Beiträge, die neuesten zuletzt.</summary>
     public List<string> HiddenPosts { get; init; } = [];
+
+    /// <summary>Zu welchem Konto Feeds, Entwürfe und ausgeblendete Beiträge oben gehören.</summary>
+    public string? AccountDid { get; init; }
+
+    /// <summary>Diese Werte der anderen gespeicherten Konten, nach DID.</summary>
+    public Dictionary<string, AccountState> Accounts { get; init; } = [];
 
     public AppSettings Hide(string uri, bool hide)
     {

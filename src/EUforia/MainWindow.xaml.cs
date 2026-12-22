@@ -101,10 +101,10 @@ public sealed partial class MainWindow : Window
 
     public void ShowHome() => Select(typeof(TimelineView));
 
-    public void ShowSignIn()
+    public void ShowSignIn(bool adding = false)
     {
         Select(typeof(SettingsView));
-        ContentFrame.Navigate(typeof(AccountSettingsView));
+        ContentFrame.Navigate(typeof(AccountSettingsView), adding);
     }
 
     /// <summary>Öffnet ein Profil als Unterseite, der Zurück-Knopf führt zur vorigen Seite.</summary>
@@ -187,6 +187,31 @@ public sealed partial class MainWindow : Window
     }
 
     private void OnOwnProfile(object sender, RoutedEventArgs e) => Select(typeof(ProfileView));
+
+    /// <summary>Alle gespeicherten Konten zum Wechseln, dazu hinzufügen und abmelden.</summary>
+    private void OnAccountMenu(object sender, RoutedEventArgs e)
+    {
+        var menu = new MenuFlyout { Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.BottomEdgeAlignedLeft };
+        var active = App.Account.Session?.Did;
+        foreach (var session in App.Account.SavedSessions.OrderBy(s => s.Handle))
+        {
+            var item = new ToggleMenuFlyoutItem { Text = "@" + session.Handle, IsChecked = session.Did == active };
+            var did = session.Did;
+            item.Click += (_, _) => App.SwitchAccount(did);
+            menu.Items.Add(item);
+        }
+        if (menu.Items.Count > 0) menu.Items.Add(new MenuFlyoutSeparator());
+        var add = new MenuFlyoutItem { Text = Texts.AddAccount, Icon = new FontIcon { Glyph = "\uE8FA" } };
+        add.Click += (_, _) => ShowSignIn(adding: true);
+        menu.Items.Add(add);
+        if (App.Account.Session is { } current)
+        {
+            var signOut = new MenuFlyoutItem { Text = Texts.SignOutOf(current.Handle), Icon = new FontIcon { Glyph = "\uF3B1" } };
+            signOut.Click += async (_, _) => { await App.SignOutAsync(); if (App.Account.Session is null) ShowSignIn(); else ShowHome(); };
+            menu.Items.Add(signOut);
+        }
+        menu.ShowAt((FrameworkElement)sender);
+    }
 
     private ListViewItem MenuItem(string title, string glyph, bool withText)
     {

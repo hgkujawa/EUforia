@@ -18,11 +18,21 @@ public sealed partial class AccountSettingsView : Page
         ShowAccount();
     }
 
+    // Beim Hinzufügen eines Kontos die Anmeldung zeigen, obwohl schon eines angemeldet ist.
+    private bool adding;
+
+    protected override void OnNavigatedTo(NavigationEventArgs e)
+    {
+        adding = e.Parameter is true;
+        if (adding) HandleBox.Text = "";
+        ShowAccount();
+    }
+
     protected override void OnNavigatedFrom(NavigationEventArgs e) => signIn?.Cancel();
 
     private void ShowAccount()
     {
-        var session = App.Account.Session;
+        var session = adding ? null : App.Account.Session;
         SignedOut.Visibility = session is null ? Visibility.Visible : Visibility.Collapsed;
         SignedIn.Visibility = session is null ? Visibility.Collapsed : Visibility.Visible;
         AccountHandle.Text = "@" + session?.Handle;
@@ -46,6 +56,7 @@ public sealed partial class AccountSettingsView : Page
                 ProgressText.Text = Texts.ContinueInBrowser;
                 await App.OpenAsync(uri);
             }, cancel.Token);
+            adding = false;
             App.BringToFront();
             App.ShowHome();
         }

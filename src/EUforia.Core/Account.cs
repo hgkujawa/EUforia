@@ -7,9 +7,30 @@ namespace EUforia.Core;
 
 public interface ISessionStore
 {
+    /// <summary>Die aktive Anmeldung.</summary>
     Session? Load();
+    /// <summary>Speichert die Anmeldung und macht sie zur aktiven.</summary>
     void Save(Session session);
+    /// <summary>Entfernt die aktive Anmeldung; danach ist keine aktiv.</summary>
     void Clear();
+    /// <summary>Alle gespeicherten Anmeldungen, für den Kontowechsel.</summary>
+    IReadOnlyList<Session> Saved => Load() is { } session ? [session] : [];
+}
+
+/// <summary>Mehrere Anmeldungen, je Konto (DID) eine, und welche gerade gilt.</summary>
+public sealed record SessionList
+{
+    public List<Session> Sessions { get; init; } = [];
+    public string? Active { get; init; }
+
+    public Session? Current => Sessions.FirstOrDefault(s => s.Did == Active);
+
+    /// <summary>Neu oder erneuert: ersetzt die Anmeldung desselben Kontos und macht sie aktiv.</summary>
+    public SessionList With(Session session) =>
+        new() { Sessions = [.. Sessions.Where(s => s.Did != session.Did), session], Active = session.Did };
+
+    public SessionList Without(string did) =>
+        new() { Sessions = [.. Sessions.Where(s => s.Did != did)], Active = Active == did ? null : Active };
 }
 
 /// <summary>Hält die Anmeldung und ruft damit den Server des Kontos auf.</summary>
@@ -48,10 +69,28 @@ public sealed class Account : IRecordWriter
         Changed?.Invoke();
     }
 
+    /// <summary>Alle gespeicherten Konten, das aktive eingeschlossen.</summary>
+    public IReadOnlyList<Session> SavedSessions => store.Saved;
+
+    /// <summary>Wechselt zu einem anderen gespeicherten Konto, ohne neue Anmeldung.</summary>
+    public void SwitchTo(string did)
+    {
+        if (Session?.Did == did || store.Saved.FirstOrDefault(s => s.Did == did) is not { } target) return;
+        store.Save(target);
+        knownProfile = null;
+        nonce = null;
+        // Eine Anmeldung aus einer älteren Version reicht nicht für alle Funktionen: dann neu anmelden.
+        if (target.Scope == OAuthClient.Scope) (Session, PreviousHandle) = (target, null);
+        else (Session, PreviousHandle) = (null, target.Handle);
+        Changed?.Invoke();
+    }
+
+    /// <summary>Meldet das aktive Konto ab; ist ein weiteres gespeichert, gilt danach dieses.</summary>
     public async Task SignOutAsync()
     {
         var old = Session;
         Forget();
+        if (store.Saved.FirstOrDefault() is { } next) SwitchTo(next.Did);
         if (old is null) return;
         // Lokal ist man schon abgemeldet, der Widerruf beim Server ist ein Extra.
         try { await oauth.RevokeAsync(old); }

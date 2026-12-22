@@ -116,6 +116,6 @@ EUforia braucht ein Konto im AT Protocol. Für die Prüfer ein eigenes Testkonto
 
 ## Neuigkeiten in Version 1.0.1
 
-- pl: Wszystkie 24 języki urzędowe UE do filtrowania i oznaczania wpisów. Cytat dnia w języku aplikacji. Wersja dla komputerów z procesorem ARM. Wyszukiwarka GIF-ów z wyższym limitem.
-- de: Alle 24 Amtssprachen der EU für den Sprachfilter und eigene Beiträge. Zitat des Tages in der Sprache der App. Version für PCs mit ARM-Prozessor. GIF-Suche mit höherem Kontingent.
-- en: All 24 official EU languages for the language filter and your own posts. Quote of the day in the app's language. Version for PCs with ARM processors. GIF search with a higher quota.
+- pl: Wszystkie 24 języki urzędowe UE do filtrowania i oznaczania wpisów. Cytat dnia w języku aplikacji. Wersja dla komputerów z procesorem ARM. Wyszukiwarka GIF-ów z wyższym limitem. Kilka kont i szybkie przełączanie między nimi.
+- de: Alle 24 Amtssprachen der EU für den Sprachfilter und eigene Beiträge. Zitat des Tages in der Sprache der App. Version für PCs mit ARM-Prozessor. GIF-Suche mit höherem Kontingent. Mehrere Konten mit schnellem Wechsel.
+- en: All 24 official EU languages for the language filter and your own posts. Quote of the day in the app's language. Version for PCs with ARM processors. GIF search with a higher quota. Several accounts with quick switching.

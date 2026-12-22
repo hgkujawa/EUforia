@@ -37,6 +37,11 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
+                <Grid ColumnSpacing="2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
                 <Button Click="OnOwnProfile" IsTabStop="False" Padding="4" BorderThickness="0" Background="Transparent" HorizontalAlignment="Stretch"
                         HorizontalContentAlignment="Stretch" AutomationProperties.Name="{x:Bind core:Texts.Profile}">
                 <Grid ColumnSpacing="12">
@@ -53,6 +58,11 @@
                     </StackPanel>
                 </Grid>
                 </Button>
+                <Button x:Name="AccountMenuButton" Grid.Column="1" Click="OnAccountMenu" Padding="8" BorderThickness="0" Background="Transparent"
+                        VerticalAlignment="Center" AutomationProperties.Name="{x:Bind core:Texts.Accounts}" ToolTipService.ToolTip="{x:Bind core:Texts.Accounts}">
+                    <FontIcon Glyph="&#xE70D;" FontSize="12" />
+                </Button>
+                </Grid>
                 <ListView x:Name="SideMenu" Grid.Row="1" SelectionMode="Single" SelectionChanged="OnMenuSelected" IsItemClickEnabled="True" ItemClick="OnMenuClicked"
                           AutomationProperties.Name="{x:Bind core:Texts.Menu}" />
                 <Button x:Name="ComposeButton" Grid.Row="2" VerticalAlignment="Top" Style="{ThemeResource AccentButtonStyle}" MinHeight="44" CornerRadius="22" Padding="12,0"

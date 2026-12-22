@@ -31,6 +31,9 @@ public partial class App : Application
             Store.SaveSettings(Store.Settings with { UiLanguage = lang });
 #endif
         Texts.Use(Store.Settings.UiLanguage);
+        // Feeds, Entwürfe und ausgeblendete Beiträge des aktiven Kontos, auch nach einem Wechsel; vor allen Seiten.
+        Store.UseAccount(Account.Session?.Did);
+        Account.Changed += () => Store.UseAccount(Account.Session?.Did);
         // Auch eingebaute Texte wie "Schließen" in der Sprache der App statt der von Windows.
         Microsoft.Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride = Texts.Culture.Name;
         // Design und Akzentfarbe gelten für die ganze App und lassen sich nur beim Start festlegen.
@@ -136,6 +139,22 @@ public partial class App : Application
     public static bool CanGoBack => window?.CanGoBack == true;
 
     public static void GoBack() => window?.GoBack();
+
+    /// <summary>Meldet das aktive Konto ab und verwirft, was nur zu ihm gehörte.</summary>
+    public static async Task SignOutAsync()
+    {
+        var did = Account.Session?.Did;
+        var done = Account.SignOutAsync();
+        if (did is not null) Store.ForgetAccount(did);
+        await done;
+    }
+
+    /// <summary>Wechselt das Konto und zeigt dessen Startseite.</summary>
+    public static void SwitchAccount(string did)
+    {
+        Account.SwitchTo(did);
+        if (Account.Session is null) window?.ShowSignIn(); else window?.ShowHome();
+    }
 
     /// <summary>Name und Bild des Kontos. Ohne sie geht es auch, Verbindungsfehler meldet schon die Startseite.</summary>
     public static async Task<Profile?> TryGetProfileAsync()

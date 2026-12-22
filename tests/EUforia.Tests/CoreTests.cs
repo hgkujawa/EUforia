@@ -464,6 +464,24 @@ public class ActionTests
     }
 
     [TestMethod]
+    public void SessionListKeepsOneSessionPerAccount()
+    {
+        Session S(string did, string token) => new()
+        {
+            Did = did, Handle = did + ".test", Scope = OAuthClient.Scope, Pds = new("https://pds.test"), TokenEndpoint = new("https://pds.test"),
+            DpopKey = "", AccessToken = token, RefreshToken = "", ExpiresAt = DateTimeOffset.MaxValue,
+        };
+        var list = new SessionList().With(S("a", "1")).With(S("b", "1")).With(S("a", "2"));
+        Assert.HasCount(2, list.Sessions);
+        Assert.AreEqual("a", list.Active);
+        Assert.AreEqual("2", list.Current!.AccessToken);
+        var rest = list.Without("a");
+        Assert.IsNull(rest.Current);
+        Assert.AreEqual("b", rest.Sessions.Single().Did);
+        Assert.AreEqual("b", list.Without("x").With(S("b", "3")).Current!.Did);
+    }
+
+    [TestMethod]
     public void GifsLikeBluesky()
     {
         const string json = """

@@ -43,7 +43,7 @@ public sealed partial class SettingsView : Page
 
     private async void OnSignOut(object sender, RoutedEventArgs e)
     {
-        var done = App.Account.SignOutAsync();
+        var done = App.SignOutAsync();
         ShowProfile();
         await done;
     }

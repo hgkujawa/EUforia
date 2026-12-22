@@ -460,6 +460,9 @@ public static class Texts
     public static string PostLanguagesTitle => L("Języki wpisów", "Sprachen der Beiträge", "Post languages");
     /// <summary>Anführungszeichen nach der Sprache: „…” im Polnischen, „…“ im Deutschen, “…” im Englischen.</summary>
     public static string Quoted(string text) => L($"„{text}”", $"„{text}“", $"“{text}”");
+    public static string Accounts => L("Konta", "Konten", "Accounts");
+    public static string AddAccount => L("Dodaj konto", "Konto hinzufügen", "Add account");
+    public static string SignOutOf(string handle) => L($"Wyloguj @{handle}", $"@{handle} abmelden", $"Sign out @{handle}");
     public static string MoreLanguages => L("Więcej języków", "Weitere Sprachen", "More languages");
     public static string PostsWithoutLanguage => L("Wpisy bez podanego języka", "Beiträge ohne Sprachangabe", "Posts without a language");
     public static string Show => L("Pokazuj", "Anzeigen", "Show");
