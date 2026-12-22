@@ -77,13 +77,106 @@ public sealed partial class ProfileView : Page
         ShowLinks(profile.Links);
         Counts.Text = Texts.ProfileCounts(profile.Followers, profile.Follows, profile.Posts);
         shownProfile = profile;
-        BellButton.Visibility = profile.Did.Length > 0 && profile.Did != Source.CurrentDid && Source.CurrentDid is not null && (profile.CanSubscribe || Source.Demo)
-            ? Visibility.Visible : Visibility.Collapsed;
-        ShowBell(profile.Subscription);
+        // Knöpfe nur bei fremden Profilen und wenn man angemeldet ist.
+        var other = profile.Did.Length > 0 && profile.Did != Source.CurrentDid && Source.CurrentDid is not null;
+        Actions.Visibility = other ? Visibility.Visible : Visibility.Collapsed;
+        FollowsYou.Visibility = other && profile.FollowsYou ? Visibility.Visible : Visibility.Collapsed;
+        ShowRelation();
         Details.Visibility = Visibility.Visible;
     }
 
     private Profile? shownProfile;
+    private bool relating;
+
+    private void ShowRelation()
+    {
+        if (shownProfile is not { } profile) return;
+        BellButton.Visibility = (profile.CanSubscribe || Source.Demo) && profile.BlockUri is null ? Visibility.Visible : Visibility.Collapsed;
+        ShowBell(profile.Subscription);
+        FollowButton.Visibility = profile.BlockUri is null ? Visibility.Visible : Visibility.Collapsed;
+        FollowButton.Content = profile.YouFollow ? Texts.YouFollowThem : profile.FollowsYou ? Texts.FollowBack : Texts.Follow;
+        FollowButton.Style = profile.YouFollow ? null : (Style)Application.Current.Resources["AccentButtonStyle"];
+        var hint = profile.YouFollow ? Texts.Unfollow : (string)FollowButton.Content;
+        ToolTipService.SetToolTip(FollowButton, hint);
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(FollowButton, hint);
+    }
+
+    private async void OnFollow(object sender, RoutedEventArgs e)
+    {
+        if (shownProfile is not { } profile || relating) return;
+        relating = true;
+        try
+        {
+            shownProfile = profile.YouFollow
+                ? await Do(App.Actions.UnrelateAsync(profile.FollowUri!), profile with { FollowUri = null, Followers = profile.Followers - 1 })
+                : profile with { FollowUri = await App.Actions.RelateAsync("app.bsky.graph.follow", profile.Did), Followers = profile.Followers + 1 };
+            Counts.Text = Texts.ProfileCounts(shownProfile.Followers, shownProfile.Follows, shownProfile.Posts);
+            ShowRelation();
+        }
+        catch (Exception ex) { App.ShowError(ex); }
+        finally { relating = false; }
+    }
+
+    private static async Task<Profile> Do(Task task, Profile after) { await task; return after; }
+
+    // Das Menü richtet sich nach dem aktuellen Stand: stumm oder nicht, blockiert oder nicht.
+    private void OnMoreOpening(object? sender, object e)
+    {
+        MoreMenu.Items.Clear();
+        if (shownProfile is not { } profile) return;
+        Add(Texts.CopyProfileLink, "\uE71B", () => Copy($"https://bsky.app/profile/{profile.Handle}"));
+        Add(Texts.CopyHandle, "\uE8C8", () => Copy("@" + profile.Handle));
+        Add(Texts.SearchTheirPosts, "\uE721", () => App.ShowSearch($"from:{profile.Handle} "));
+        MoreMenu.Items.Add(new MenuFlyoutSeparator());
+        var muted = App.Actions.IsMuted(profile.Did, profile.IsMuted);
+        Add(muted ? Texts.UnmuteAccount : Texts.MuteAccount, "\uE74F", async () =>
+        {
+            await App.Actions.MuteAccountAsync(profile.Did, !muted);
+            shownProfile = profile with { IsMuted = !muted };
+            if (!muted) App.ShowUndo(Texts.AccountMuted(profile.Name), () => App.Actions.MuteAccountAsync(profile.Did, false));
+        });
+        Add(profile.BlockUri is null ? Texts.BlockAccount : Texts.UnblockAccount, "\uE8F8", async () =>
+        {
+            if (profile.BlockUri is { } block)
+            {
+                await App.Actions.UnrelateAsync(block);
+                shownProfile = profile with { BlockUri = null };
+            }
+            else
+            {
+                if (!await Confirm.AskAsync(this, Texts.BlockAccount, Texts.BlockQuestion(profile.Name), Texts.BlockAccount)) return;
+                shownProfile = profile with { BlockUri = await App.Actions.RelateAsync("app.bsky.graph.block", profile.Did) };
+                App.ShowNotice(Texts.Blocked, Texts.Undo, async () =>
+                {
+                    if (shownProfile?.BlockUri is not { } uri) return;
+                    await App.Actions.UnrelateAsync(uri);
+                    shownProfile = shownProfile with { BlockUri = null };
+                    ShowRelation();
+                });
+            }
+            ShowRelation();
+        });
+    }
+
+    private void Add(string text, string glyph, Func<Task> action)
+    {
+        var item = new MenuFlyoutItem { Text = text, Icon = new FontIcon { Glyph = glyph } };
+        item.Click += async (_, _) =>
+        {
+            try { await action(); }
+            catch (Exception ex) { App.ShowError(ex); }
+        };
+        MoreMenu.Items.Add(item);
+    }
+
+    private void Add(string text, string glyph, Action action) => Add(text, glyph, () => { action(); return Task.CompletedTask; });
+
+    private static void Copy(string text)
+    {
+        var data = new Windows.ApplicationModel.DataTransfer.DataPackage();
+        data.SetText(text);
+        Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(data);
+    }
 
     private void ShowBell(ActivitySubscription subscription)
     {

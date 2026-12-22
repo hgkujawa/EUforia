@@ -217,19 +217,29 @@ public sealed class PostActions(IRecordWriter writer, Func<string, Task<string?>
     }
 
     /// <summary>Stummgeschaltete Konten lässt der Server aus den Listen weg, die geladenen Beiträge blendet die App selbst aus.</summary>
-    public async Task MuteAsync(Post post, bool mute)
+    public Task MuteAsync(Post post, bool mute) => MuteAccountAsync(post.AuthorDid, mute);
+
+    public async Task MuteAccountAsync(string did, bool mute)
     {
-        await writer.MuteAsync(post.AuthorDid, mute);
-        muted[post.AuthorDid] = mute;
+        await writer.MuteAsync(did, mute);
+        muted[did] = mute;
         foreach (var (uri, state) in states)
         {
-            if (!uri.StartsWith($"at://{post.AuthorDid}/", StringComparison.Ordinal)) continue;
+            if (!uri.StartsWith($"at://{did}/", StringComparison.Ordinal)) continue;
             state.IsHidden = mute;
             state.Notify();
         }
     }
 
     public bool IsMuted(Post post) => muted.GetValueOrDefault(post.AuthorDid, post.AuthorIsMuted);
+
+    public bool IsMuted(string did, bool known) => muted.GetValueOrDefault(did, known);
+
+    /// <summary>Folgen oder Blockieren: ein Datensatz mit dem Konto als subject. Liefert dessen Adresse, zum späteren Löschen.</summary>
+    public async Task<string> RelateAsync(string collection, string did) =>
+        (await writer.CreateAsync(collection, new JsonObject { ["subject"] = did })).Uri;
+
+    public Task UnrelateAsync(string uri) => writer.DeleteAsync(uri);
 
     private static void Done(PostState state)
     {

@@ -49,11 +49,8 @@ public sealed partial class ThreadView : Page
             post = thread.Post;
             foreach (var parent in thread.Parents) Parents.Children.Add(View(parent));
             Main.Child = View(thread.Post);
-            if (App.Store.Settings.CommentTree)
-                foreach (var answer in thread.Replies.Where(r => Shown(r.Post))) waiting.Enqueue(() => Branch(answer, 0));
-            else
-                foreach (var answer in thread.Linear(Shown)) waiting.Enqueue(() => View(answer));
-            ShowMore();
+            shownThread = thread;
+            ShowReplies();
             Composer.Visibility = thread.Post.CanReply ? Visibility.Visible : Visibility.Collapsed;
             Note.Text = !thread.Post.CanReply ? Texts.RepliesDisabled : thread.Replies.Count == 0 ? Texts.NoReplies : "";
             Note.Visibility = Note.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
@@ -68,6 +65,33 @@ public sealed partial class ThreadView : Page
             ErrorBar.IsOpen = true;
         }
         Progress.Visibility = Visibility.Collapsed;
+    }
+
+    private PostThread? shownThread;
+
+    // Kommentare neu aufbauen, als Baum oder als Liste nach Zeit.
+    private void ShowReplies()
+    {
+        if (shownThread is not { } thread) return;
+        Replies.Children.Clear();
+        waiting.Clear();
+        var tree = App.Store.Settings.CommentTree;
+        if (tree)
+            foreach (var answer in thread.Replies.Where(r => Shown(r.Post))) waiting.Enqueue(() => Branch(answer, 0));
+        else
+            foreach (var answer in thread.Linear(Shown)) waiting.Enqueue(() => View(answer));
+        // Der Knopf nennt die jeweils andere Ansicht; nur nötig, wenn es Antworten auf Kommentare gibt.
+        ModeButton.Visibility = thread.Replies.Any(r => r.Replies.Count > 0) ? Visibility.Visible : Visibility.Collapsed;
+        ModeText.Text = tree ? Texts.ShowAsList : Texts.ShowAsTree;
+        ModeIcon.Glyph = tree ? "\uE8FD" : "\uE8B7";
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(ModeButton, ModeText.Text);
+        ShowMore();
+    }
+
+    private void OnMode(object sender, RoutedEventArgs e)
+    {
+        App.Store.SaveSettings(App.Store.Settings with { CommentTree = !App.Store.Settings.CommentTree });
+        ShowReplies();
     }
 
     private static bool Shown(Post post) => !App.Store.Settings.HiddenPosts.Contains(post.AtUri);

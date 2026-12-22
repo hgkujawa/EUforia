@@ -69,7 +69,11 @@ public sealed record Profile(string Name, string Handle, Uri? Avatar)
     public long Follows { get; init; }
     public long Posts { get; init; }
     public string Did { get; init; } = "";
-    public bool YouFollow { get; init; }
+    /// <summary>Der eigene follow-Datensatz, wenn man dem Konto folgt.</summary>
+    public string? FollowUri { get; init; }
+    public bool YouFollow => FollowUri is not null;
+    public string? BlockUri { get; init; }
+    public bool IsMuted { get; init; }
     public bool FollowsYou { get; init; }
 
     /// <summary>Wer Benachrichtigungen über neue Beiträge abonnieren darf: "followers", "mutuals" oder "none".</summary>
@@ -114,7 +118,11 @@ public sealed record PostThread(IReadOnlyList<Post> Parents, Post Post, IReadOnl
     }
 }
 
-public sealed record TimelinePage(IReadOnlyList<Post> Posts, string? Cursor);
+public sealed record TimelinePage(IReadOnlyList<Post> Posts, string? Cursor)
+{
+    /// <summary>Nur Beiträge, die einen Thread beginnen. Weitergegebene Kommentare bleiben, die hat jemand bewusst geteilt.</summary>
+    public TimelinePage WithoutComments() => this with { Posts = [.. Posts.Where(p => p.Root is null || p.RepostedBy is not null)] };
+}
 
 /// <summary>Übersetzt die Antworten von app.bsky.feed.* in das schlanke Modell der App.</summary>
 public static class FeedParser
@@ -146,7 +154,9 @@ public static class FeedParser
             Follows = Number(profile, "followsCount"),
             Posts = Number(profile, "postsCount"),
             Did = Str(profile, "did") ?? "",
-            YouFollow = Prop(profile, "viewer") is { } viewer && Str(viewer, "following") is not null,
+            FollowUri = Prop(profile, "viewer") is { } viewer ? Str(viewer, "following") : null,
+            BlockUri = Prop(profile, "viewer") is { } blocker ? Str(blocker, "blocking") : null,
+            IsMuted = Prop(profile, "viewer") is { } muter && IsTrue(muter, "muted"),
             FollowsYou = Prop(profile, "viewer") is { } by && Str(by, "followedBy") is not null,
             AllowSubscriptions = Prop(profile, "associated") is { } associated && Prop(associated, "activitySubscription") is { } allow
                 ? Str(allow, "allowSubscriptions") ?? "followers" : "followers",

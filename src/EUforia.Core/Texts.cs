@@ -127,6 +127,23 @@ public static class Texts
     public static string NotifyPostsAndReplies => "Nowe wpisy i odpowiedzi";
     public static string NotifyOn => "Powiadomienia o nowych wpisach są włączone";
 
+    public static string Follow => "Obserwuj";
+    public static string FollowBack => "Obserwuj również";
+    public static string YouFollowThem => "Obserwujesz";
+    public static string Unfollow => "Przestań obserwować";
+    public static string FollowsYou => "Obserwuje Cię";
+    public static string CopyProfileLink => "Kopiuj link do profilu";
+    public static string CopyHandle => "Kopiuj nazwę użytkownika";
+    public static string SearchTheirPosts => "Szukaj we wpisach";
+    public static string BlockAccount => "Zablokuj konto";
+    public static string UnblockAccount => "Odblokuj konto";
+    public static string BlockQuestion(string name) => $"Zablokować konto {name}? Nie będziecie widzieć swoich wpisów ani się nawzajem obserwować.";
+    public static string Blocked => "Zablokowano to konto.";
+    public static string Copied => "Skopiowano.";
+
+    public static string ShowAsList => "Pokaż jako listę";
+    public static string ShowAsTree => "Pokaż jako drzewo";
+
     public static string Comments => "Komentarze";
     public static string CommentsShowAs => "Pokazuj komentarze";
     public static string CommentTree => "Jako drzewo";

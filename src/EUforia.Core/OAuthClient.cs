@@ -30,7 +30,7 @@ public sealed class OAuthClient(HttpClient http)
     // Nur lesen: Timeline, Suche und Profil. Für neue Funktionen hier erweitern, danach ist eine neue Anmeldung nötig.
     // getFeedSkeleton verlangt der Server zusätzlich, weil er damit in unserem Namen den Betreiber des Feeds fragt.
     public const string Scope = "atproto "
-        + "repo?collection=app.bsky.feed.like&collection=app.bsky.feed.repost&collection=app.bsky.feed.post&collection=app.bsky.feed.threadgate&collection=app.bsky.feed.postgate&action=create&action=delete "
+        + "repo?collection=app.bsky.feed.like&collection=app.bsky.feed.repost&collection=app.bsky.feed.post&collection=app.bsky.feed.threadgate&collection=app.bsky.feed.postgate&collection=app.bsky.graph.follow&collection=app.bsky.graph.block&action=create&action=delete "
         + "repo:app.bsky.actor.profile?action=create&action=update "
         // Bilder und Videos für eigene Beiträge.
         + "blob?accept=image/*&accept=video/* "

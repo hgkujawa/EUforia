@@ -369,6 +369,19 @@ public class ActionTests
     }
 
     [TestMethod]
+    public void TimelineLeavesOutComments()
+    {
+        Post P(string uri, PostRef? root = null, Person? by = null) => new()
+        {
+            AtUri = uri, Cid = "c", Root = root, RepostedBy = by, AuthorDid = "d", AuthorName = "n", AuthorHandle = "h", CreatedAt = DateTimeOffset.Now,
+            Text = [], Languages = [], WebUri = new("https://bsky.app"),
+        };
+        var root = new PostRef("at://r", "c");
+        var page = new TimelinePage([P("1"), P("2", root), P("3", root, new("did:plc:x", "X"))], "next").WithoutComments();
+        Assert.AreEqual("1,3|next", string.Join(",", page.Posts.Select(p => p.AtUri)) + "|" + page.Cursor);
+    }
+
+    [TestMethod]
     public void NotificationsAreGrouped()
     {
         static string N(string reason, string who, string? subject = null, bool read = false) =>

@@ -100,8 +100,12 @@ public sealed partial class TimelineView : Page
         foreach (var (feed, list) in lists) list.Visibility = feed == selected ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private void Load(string feed) =>
-        lists[feed].Start(feed == Following ? Source.TimelineAsync : (cursor, ct) => Source.FeedAsync(feed, cursor, ct));
+    private void Load(string feed)
+    {
+        Func<string?, CancellationToken, Task<TimelinePage>> load = feed == Following ? Source.TimelineAsync : (cursor, ct) => Source.FeedAsync(feed, cursor, ct);
+        // Auf der Startseite nur Beiträge, keine Kommentare.
+        lists[feed].Start(async (cursor, ct) => (await load(cursor, ct)).WithoutComments());
+    }
 
     private void Remove(string feed)
     {
