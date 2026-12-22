@@ -85,6 +85,48 @@ public static class Texts
     public static string RestartNeeded => "Zmiany będą widoczne po ponownym uruchomieniu EUforii.";
     public static string RestartNow => "Uruchom ponownie";
 
+    public static string Notifications => "Powiadomienia";
+    public static string AllNotifications => "Wszystkie";
+    public static string MentionsOnly => "Wzmianki";
+    public static string NoNotifications => "Nie masz jeszcze powiadomień.";
+    public static string SignInForNotifications => "Zaloguj się, aby zobaczyć powiadomienia.";
+    public static string UnreadNotifications(int count) => $"Powiadomienia: {count} nowych";
+
+    /// <summary>Wer etwas getan hat: "Anna", "Anna i Jan", "Anna i 3 inne osoby".</summary>
+    public static string Who(IReadOnlyList<string> names) => names.Count switch
+    {
+        1 => names[0],
+        2 => $"{names[0]} i {names[1]}",
+        _ => $"{names[0]} i {Others(names.Count - 1)}",
+    };
+
+    private static string Others(int n) =>
+        n == 1 ? "1 inna osoba" : n % 10 is >= 2 and <= 4 && n % 100 is < 12 or > 14 ? $"{n} inne osoby" : $"{n} innych osób";
+
+    /// <summary>Was geschehen ist, nach dem Namen; many für mehrere Personen.</summary>
+    public static string NotificationText(string reason, bool many) => reason switch
+    {
+        "like" => many ? "polubili Twój wpis" : "polubił(a) Twój wpis",
+        "repost" => many ? "podali dalej Twój wpis" : "podał(a) dalej Twój wpis",
+        "like-via-repost" => many ? "polubili wpis, który podałeś(-aś) dalej" : "polubił(a) wpis, który podałeś(-aś) dalej",
+        "repost-via-repost" => many ? "podali dalej wpis, który podałeś(-aś) dalej" : "podał(a) dalej wpis, który podałeś(-aś) dalej",
+        "follow" => many ? "obserwują Cię" : "obserwuje Cię",
+        "reply" => "odpowiada na Twój wpis",
+        "mention" => "wspomina o Tobie",
+        "quote" => "cytuje Twój wpis",
+        "subscribed-post" => "ma nowy wpis",
+        "starterpack-joined" => "dołącza dzięki Twojemu pakietowi startowemu",
+        "verified" => "weryfikuje Twoje konto",
+        "unverified" => "cofa weryfikację Twojego konta",
+        _ => "",
+    };
+
+    public static string NotifyMe => "Powiadomienia o nowych wpisach";
+    public static string NotifyOff => "Wyłączone";
+    public static string NotifyPosts => "Nowe wpisy";
+    public static string NotifyPostsAndReplies => "Nowe wpisy i odpowiedzi";
+    public static string NotifyOn => "Powiadomienia o nowych wpisach są włączone";
+
     public static string Comments => "Komentarze";
     public static string CommentsShowAs => "Pokazuj komentarze";
     public static string CommentTree => "Jako drzewo";

@@ -88,7 +88,7 @@ public class FeedTests
             {"did":"did:plc:abc","handle":"ola.eurosky.social","displayName":" ","banner":"https://cdn.test/b","description":" Hej ","pronouns":"ona/jej","followersCount":36294927,"postsCount":3}
             """).RootElement);
         Assert.AreEqual(new Profile("ola.eurosky.social", "ola.eurosky.social", null)
-            { Banner = new("https://cdn.test/b"), Description = "Hej", Pronouns = "ona/jej", Links = profile.Links, Followers = 36294927, Posts = 3 }, profile);
+            { Banner = new("https://cdn.test/b"), Description = "Hej", Pronouns = "ona/jej", Links = profile.Links, Followers = 36294927, Posts = 3, Did = "did:plc:abc" }, profile);
         Assert.IsEmpty(profile.Links);
     }
 
@@ -366,6 +366,44 @@ public class ActionTests
         await actions.PublishAsync("Cześć @anna.bsky.social i @nikt.example!", "pl", null, new("Ja", "ja.test", null), "did:plc:me");
         StringAssert.Contains(writer.Record, """{"index":{"byteStart":8,"byteEnd":25},"features":[{"$type":"app.bsky.richtext.facet#mention","did":"did:plc:anna"}]}""");
         Assert.AreEqual(1, JsonDocument.Parse(writer.Record!).RootElement.GetProperty("facets").GetArrayLength());
+    }
+
+    [TestMethod]
+    public void NotificationsAreGrouped()
+    {
+        static string N(string reason, string who, string? subject = null, bool read = false) =>
+            "{\"uri\":\"at://did:plc:" + who + "/app.bsky.feed.post/" + who + reason + "\",\"reason\":\"" + reason + "\",\"isRead\":" + (read ? "true" : "false")
+            + ",\"indexedAt\":\"2026-12-22T10:00:00Z\"," + (subject is null ? "" : "\"reasonSubject\":\"" + subject + "\",")
+            + "\"author\":{\"did\":\"did:plc:" + who + "\",\"handle\":\"" + who + ".test\",\"displayName\":\"" + who + "\"}}";
+        const string mine = "at://did:plc:me/app.bsky.feed.post/1";
+        var page = NotificationParser.Parse(JsonDocument.Parse($$"""
+            {"cursor":"c","notifications":[{{N("like", "anna", mine)}},{{N("reply", "jan")}},{{N("like", "ewa", mine, read: true)}},{{N("like", "anna", mine)}},{{N("follow", "ola")}},{{N("follow", "piotr")}},{{N("weird", "x")}}]}
+            """).RootElement);
+        Assert.AreEqual("like:anna,ewa:False|reply:jan:False|follow:ola,piotr:False",
+            string.Join("|", page.Items.Select(n => $"{n.Reason}:{string.Join(",", n.Authors.Select(a => a.Name))}:{n.IsRead}")));
+        Assert.AreEqual(("c", mine, "at://did:plc:jan/app.bsky.feed.post/janreply"), (page.Cursor, page.Items[0].SubjectUri, page.Items[1].PostUri));
+        CollectionAssert.AreEqual(new[] { mine, "at://did:plc:jan/app.bsky.feed.post/janreply" }, NotificationParser.PostsToLoad(page.Items).ToArray());
+    }
+
+    [TestMethod]
+    public void WhoCountsOthersInPolish()
+    {
+        Assert.AreEqual("Anna", Texts.Who(["Anna"]));
+        Assert.AreEqual("Anna i Jan", Texts.Who(["Anna", "Jan"]));
+        Assert.AreEqual("Anna i 3 inne osoby", Texts.Who(["Anna", "B", "C", "D"]));
+        Assert.AreEqual("Anna i 5 innych osób", Texts.Who(["Anna", "B", "C", "D", "E", "F"]));
+        Assert.AreEqual("Anna i 12 innych osób", Texts.Who(["Anna", .. Enumerable.Repeat("x", 12)]));
+        Assert.AreEqual("Anna i 22 inne osoby", Texts.Who(["Anna", .. Enumerable.Repeat("x", 22)]));
+    }
+
+    [TestMethod]
+    public void ProfileKnowsWhetherOneMaySubscribe()
+    {
+        var profile = FeedParser.ParseProfile(JsonDocument.Parse("""
+            {"did":"did:plc:a","handle":"a.test","viewer":{"following":"at://f","activitySubscription":{"post":true,"reply":false}},"associated":{"activitySubscription":{"allowSubscriptions":"mutuals"}}}
+            """).RootElement);
+        Assert.AreEqual(("did:plc:a", true, false, ActivitySubscription.Posts, true), (profile.Did, profile.YouFollow, profile.FollowsYou, profile.Subscription, profile.CanSubscribe));
+        Assert.IsFalse((profile with { Subscription = ActivitySubscription.None }).CanSubscribe);
     }
 
     [TestMethod]

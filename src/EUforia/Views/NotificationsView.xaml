@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="EUforia.Views.NotificationsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:core="using:EUforia.Core"
+    xmlns:views="using:EUforia.Views">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <views:PageHeader Title="{x:Bind core:Texts.Notifications}" />
+        <SelectorBar x:Name="Filter" Grid.Row="1" HorizontalAlignment="Center" SelectionChanged="OnFilter"
+                     BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
+            <SelectorBarItem x:Name="AllItem" Text="{x:Bind core:Texts.AllNotifications}" IsSelected="True" />
+            <SelectorBarItem Text="{x:Bind core:Texts.MentionsOnly}" />
+        </SelectorBar>
+        <ScrollViewer x:Name="Scroller" Grid.Row="2" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0">
+            <StackPanel>
+                <InfoBar x:Name="ErrorBar" Margin="16,8" Severity="Error" />
+                <TextBlock x:Name="Note" Margin="24,24" TextWrapping="Wrap" HorizontalTextAlignment="Center" Visibility="Collapsed"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <StackPanel x:Name="Items" />
+                <ProgressRing x:Name="Progress" Margin="24" Visibility="Collapsed" />
+                <Button x:Name="MoreButton" Content="{x:Bind core:Texts.LoadMore}" Margin="16" HorizontalAlignment="Center" Click="OnMore" Visibility="Collapsed" />
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Page>

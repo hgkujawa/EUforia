@@ -24,11 +24,14 @@ public sealed partial class MainWindow : Window
     [
         (Texts.Home, "\uE80F", typeof(TimelineView)),
         (Texts.Explore, "\uE721", typeof(SearchView)),
+        (Texts.Notifications, "\uEA8F", typeof(NotificationsView)),
         (Texts.Profile, "\uE77B", typeof(ProfileView)),
         (Texts.Settings, "\uE713", typeof(SettingsView)),
     ];
 
     private readonly List<TextBlock> menuTexts = [];
+    private readonly List<InfoBadge> badges = [];
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? unreadTimer;
     private string? pendingSearch;
     private bool syncing;
     // Welcher Menüpunkt zu den Seiten im Verlauf gehört, damit die Markierung beim Zurückgehen mitwandert.
@@ -56,6 +59,35 @@ public sealed partial class MainWindow : Window
         ComposeLayer.KeyDown += OnComposeKey;
         ShowAccount();
         SideMenu.SelectedIndex = 0;
+        // Neue Benachrichtigungen jede Minute nachsehen.
+        unreadTimer = DispatcherQueue.CreateTimer();
+        unreadTimer.Interval = TimeSpan.FromMinutes(1);
+        unreadTimer.Tick += async (_, _) => await CheckUnreadAsync();
+        unreadTimer.Start();
+        _ = CheckUnreadAsync();
+        App.Account.Changed += () => DispatcherQueue.TryEnqueue(async () => await CheckUnreadAsync());
+    }
+
+    private async Task CheckUnreadAsync()
+    {
+        if (App.Account.Session is null && !Source.Demo) { SetUnread(0); return; }
+        // Auf der Seite selbst ist alles gesehen.
+        if (ContentFrame.Content is NotificationsView) return;
+        try { SetUnread(await Source.UnreadCountAsync(default)); }
+        catch { }
+    }
+
+    public void SetUnread(int count)
+    {
+        foreach (var badge in badges)
+        {
+            badge.Value = count;
+            badge.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+        var index = Array.FindIndex(Pages, p => p.View == typeof(NotificationsView));
+        foreach (var menu in new[] { SideMenu, BottomMenu })
+            if (menu.Items[index] is ListViewItem item)
+                AutomationProperties.SetName(item, count > 0 ? Texts.UnreadNotifications(count) : Texts.Notifications);
     }
 
     public void ShowHome() => Select(typeof(TimelineView));
@@ -151,7 +183,14 @@ public sealed partial class MainWindow : Window
     private ListViewItem MenuItem(string title, string glyph, bool withText)
     {
         var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 16 };
-        content.Children.Add(new FontIcon { Glyph = glyph, FontSize = 20 });
+        if (title == Texts.Notifications)
+        {
+            // Die Zahl neuer Benachrichtigungen oben rechts am Symbol.
+            var badge = new InfoBadge { Visibility = Visibility.Collapsed, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new(0, -6, -8, 0) };
+            badges.Add(badge);
+            content.Children.Add(new Grid { Children = { new FontIcon { Glyph = glyph, FontSize = 20 }, badge } });
+        }
+        else content.Children.Add(new FontIcon { Glyph = glyph, FontSize = 20 });
         if (withText)
         {
             var text = new TextBlock { Text = title, FontSize = 16 };

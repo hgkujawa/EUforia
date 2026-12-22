@@ -143,6 +143,51 @@ public sealed class Account : IRecordWriter
         })).Dispose();
     }
 
+    /// <summary>Benachrichtigungen, neueste zuerst; mit mentionsOnly nur Antworten, Erwähnungen und Zitate.</summary>
+    public async Task<NotificationPage> GetNotificationsAsync(string? cursor, bool mentionsOnly, CancellationToken ct = default)
+    {
+        using var json = await GetAsync("/xrpc/app.bsky.notification.listNotifications?limit=50"
+            + (mentionsOnly ? "&reasons=reply&reasons=mention&reasons=quote" : "")
+            + (cursor is null ? "" : $"&cursor={Uri.EscapeDataString(cursor)}"), ct);
+        return NotificationParser.Parse(json.RootElement);
+    }
+
+    /// <summary>Beiträge zu at://-Adressen, höchstens 25 auf einmal.</summary>
+    public async Task<List<Post>> GetPostsAsync(IEnumerable<string> uris, CancellationToken ct = default)
+    {
+        var posts = new List<Post>();
+        foreach (var chunk in uris.Chunk(25))
+        {
+            using var json = await GetAsync("/xrpc/app.bsky.feed.getPosts?" + string.Join("&", chunk.Select(u => $"uris={Uri.EscapeDataString(u)}")), ct);
+            posts.AddRange(NotificationParser.ParsePosts(json.RootElement));
+        }
+        return posts;
+    }
+
+    public async Task<int> GetUnreadCountAsync(CancellationToken ct = default)
+    {
+        using var json = await GetAsync("/xrpc/app.bsky.notification.getUnreadCount", ct);
+        return json.RootElement.TryGetProperty("count", out var count) && count.TryGetInt32(out var n) ? n : 0;
+    }
+
+    /// <summary>Markiert alle Benachrichtigungen bis jetzt als gelesen.</summary>
+    public async Task UpdateSeenAsync(DateTimeOffset seenAt) =>
+        (await SendAsync(HttpMethod.Post, "/xrpc/app.bsky.notification.updateSeen",
+            new JsonObject { ["seenAt"] = seenAt.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", System.Globalization.CultureInfo.InvariantCulture) }.ToJsonString(),
+            CancellationToken.None)).Dispose();
+
+    /// <summary>Benachrichtigungen über neue Beiträge eines Kontos ein- oder ausschalten.</summary>
+    public async Task SetActivitySubscriptionAsync(string did, ActivitySubscription subscription) =>
+        (await SendAsync(HttpMethod.Post, "/xrpc/app.bsky.notification.putActivitySubscription", new JsonObject
+        {
+            ["subject"] = did,
+            ["activitySubscription"] = new JsonObject
+            {
+                ["post"] = subscription != ActivitySubscription.None,
+                ["reply"] = subscription == ActivitySubscription.PostsAndReplies,
+            },
+        }.ToJsonString(), CancellationToken.None)).Dispose();
+
     /// <summary>Die eigenen Listen von Konten.</summary>
     public async Task<List<UserList>> GetOwnListsAsync(CancellationToken ct = default)
     {

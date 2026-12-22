@@ -68,7 +68,25 @@ public sealed record Profile(string Name, string Handle, Uri? Avatar)
     public long Followers { get; init; }
     public long Follows { get; init; }
     public long Posts { get; init; }
+    public string Did { get; init; } = "";
+    public bool YouFollow { get; init; }
+    public bool FollowsYou { get; init; }
+
+    /// <summary>Wer Benachrichtigungen über neue Beiträge abonnieren darf: "followers", "mutuals" oder "none".</summary>
+    public string AllowSubscriptions { get; init; } = "followers";
+    public ActivitySubscription Subscription { get; init; }
+
+    /// <summary>Ob man sich über neue Beiträge benachrichtigen lassen kann; das erlaubt das Konto selbst.</summary>
+    public bool CanSubscribe => AllowSubscriptions switch
+    {
+        "followers" => YouFollow,
+        "mutuals" => YouFollow && FollowsYou,
+        _ => false,
+    } || Subscription != ActivitySubscription.None;
 }
+
+/// <summary>Benachrichtigungen über neue Beiträge eines Kontos.</summary>
+public enum ActivitySubscription { None, Posts, PostsAndReplies }
 
 /// <summary>Ein Feed aus der Suche. Feeds sind Beitragslisten, die andere Betreiber nach eigenen Regeln zusammenstellen.</summary>
 public sealed record FeedInfo(PinnedFeed Feed, string CreatorHandle, string Description);
@@ -127,6 +145,14 @@ public static class FeedParser
             Followers = Number(profile, "followersCount"),
             Follows = Number(profile, "followsCount"),
             Posts = Number(profile, "postsCount"),
+            Did = Str(profile, "did") ?? "",
+            YouFollow = Prop(profile, "viewer") is { } viewer && Str(viewer, "following") is not null,
+            FollowsYou = Prop(profile, "viewer") is { } by && Str(by, "followedBy") is not null,
+            AllowSubscriptions = Prop(profile, "associated") is { } associated && Prop(associated, "activitySubscription") is { } allow
+                ? Str(allow, "allowSubscriptions") ?? "followers" : "followers",
+            Subscription = Prop(profile, "viewer") is { } own && Prop(own, "activitySubscription") is { } sub
+                ? (IsTrue(sub, "reply") ? ActivitySubscription.PostsAndReplies : IsTrue(sub, "post") ? ActivitySubscription.Posts : ActivitySubscription.None)
+                : ActivitySubscription.None,
         };
 
     private static IReadOnlyList<ProfileLink> ParseLinks(JsonElement profile)
@@ -305,25 +331,25 @@ public static class FeedParser
     private static string DisplayName(JsonElement author) =>
         Str(author, "displayName") is { } name && !string.IsNullOrWhiteSpace(name) ? name.Trim() : Str(author, "handle") ?? "?";
 
-    private static Uri? Web(string? value) =>
+    internal static Uri? Web(string? value) =>
         Uri.TryCreate(value, UriKind.Absolute, out var uri) && (uri.Scheme is "https" or "http") ? uri : null;
 
-    private static JsonElement? Prop(JsonElement e, string name) =>
+    internal static JsonElement? Prop(JsonElement e, string name) =>
         e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Object ? value : null;
 
-    private static string? Str(JsonElement e, string name) =>
+    internal static string? Str(JsonElement e, string name) =>
         e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 
     private static double? ParseRatio(JsonElement e) =>
         Prop(e, "aspectRatio") is { } ratio && Number(ratio, "width") is > 0 and var width && Number(ratio, "height") is > 0 and var height
             ? (double)width / height : null;
 
-    private static bool IsTrue(JsonElement e, string name) =>
+    internal static bool IsTrue(JsonElement e, string name) =>
         e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.True;
 
-    private static long Number(JsonElement e, string name) =>
+    internal static long Number(JsonElement e, string name) =>
         e.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out var number) ? number : 0;
 
-    private static IEnumerable<JsonElement> Items(JsonElement e, string name) =>
+    internal static IEnumerable<JsonElement> Items(JsonElement e, string name) =>
         e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Array ? value.EnumerateArray() : [];
 }

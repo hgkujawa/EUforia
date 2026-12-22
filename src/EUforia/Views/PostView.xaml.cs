@@ -163,7 +163,7 @@ public sealed partial class PostView : UserControl
         block.Visibility = text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
     }
 
-    private static string Ago(DateTimeOffset time) => (DateTimeOffset.Now - time) switch
+    internal static string Ago(DateTimeOffset time) => (DateTimeOffset.Now - time) switch
     {
         { TotalMinutes: < 1 } => Texts.Now,
         { TotalHours: < 1 } span => Texts.Minutes((int)span.TotalMinutes),

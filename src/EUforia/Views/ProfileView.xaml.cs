@@ -76,7 +76,44 @@ public sealed partial class ProfileView : Page
         Description.Visibility = profile.Description.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         ShowLinks(profile.Links);
         Counts.Text = Texts.ProfileCounts(profile.Followers, profile.Follows, profile.Posts);
+        shownProfile = profile;
+        BellButton.Visibility = profile.Did.Length > 0 && profile.Did != Source.CurrentDid && Source.CurrentDid is not null && (profile.CanSubscribe || Source.Demo)
+            ? Visibility.Visible : Visibility.Collapsed;
+        ShowBell(profile.Subscription);
         Details.Visibility = Visibility.Visible;
+    }
+
+    private Profile? shownProfile;
+
+    private void ShowBell(ActivitySubscription subscription)
+    {
+        NotifyOff.IsChecked = subscription == ActivitySubscription.None;
+        NotifyPosts.IsChecked = subscription == ActivitySubscription.Posts;
+        NotifyAll.IsChecked = subscription == ActivitySubscription.PostsAndReplies;
+        var on = subscription != ActivitySubscription.None;
+        BellIcon.Foreground = on ? (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["AccentTextFillColorPrimaryBrush"] : null;
+        if (!on) BellIcon.ClearValue(FontIcon.ForegroundProperty);
+        var hint = on ? Texts.NotifyOn : Texts.NotifyMe;
+        ToolTipService.SetToolTip(BellButton, hint);
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(BellButton, hint);
+    }
+
+    private async void OnNotify(object sender, RoutedEventArgs e)
+    {
+        if (shownProfile is not { } profile) return;
+        var wanted = sender == NotifyAll ? ActivitySubscription.PostsAndReplies : sender == NotifyPosts ? ActivitySubscription.Posts : ActivitySubscription.None;
+        if (wanted == profile.Subscription) return;
+        ShowBell(wanted);
+        try
+        {
+            await Source.SubscribeAsync(profile.Did, wanted);
+            shownProfile = profile with { Subscription = wanted };
+        }
+        catch (Exception ex)
+        {
+            ShowBell(profile.Subscription);
+            App.ShowError(ex);
+        }
     }
 
     private void ShowLinks(IReadOnlyList<ProfileLink> links)

@@ -108,6 +108,9 @@ public partial class App : Application
 
     public static void ShowCompose(bool pickImages = false) => window?.ShowCompose(pickImages);
 
+    /// <summary>Zahl der neuen Benachrichtigungen im Menü.</summary>
+    public static void SetUnread(int count) => window?.SetUnread(count);
+
     /// <summary>Zeigt Bilder groß in der App, beginnend mit dem angeklickten.</summary>
     public static void ShowImages(IReadOnlyList<PostImage> images, int index) => window?.ShowImages(images, index);
 

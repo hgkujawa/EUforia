@@ -50,6 +50,45 @@ public static class Source
 
     public static Task<Profile> OwnProfileAsync() => Demo ? ProfileAsync(DemoSession.Did, default) : App.Account.GetOwnProfileAsync();
 
+    public static async Task<NotificationPage> NotificationsAsync(string? cursor, bool mentionsOnly, CancellationToken ct)
+    {
+        if (!Demo) return await App.Account.GetNotificationsAsync(cursor, mentionsOnly, ct);
+        if (cursor is not null) return new([], null);
+        // Im Demo-Modus aus öffentlichen Beiträgen nachgestellt.
+        var posts = (await TimelineAsync(null, ct)).Posts.Where(p => p.RepostedBy is null).ToList();
+        Actor A(int i) => new(posts[i].AuthorDid, posts[i].AuthorName, posts[i].AuthorHandle, posts[i].Avatar);
+        var now = DateTimeOffset.Now;
+        List<Notification> all =
+        [
+            new() { Reason = "reply", Authors = [A(0)], PostUri = posts[0].AtUri, At = now.AddMinutes(-3) },
+            new() { Reason = "like", Authors = [A(1), A(2), A(3), A(4)], SubjectUri = posts[5].AtUri, At = now.AddMinutes(-20) },
+            new() { Reason = "follow", Authors = [A(6), A(7)], At = now.AddHours(-1) },
+            new() { Reason = "mention", Authors = [A(8)], PostUri = posts[8].AtUri, At = now.AddHours(-2), IsRead = true },
+            new() { Reason = "repost", Authors = [A(9)], SubjectUri = posts[5].AtUri, At = now.AddHours(-3), IsRead = true },
+            new() { Reason = "subscribed-post", Authors = [A(10)], PostUri = posts[10].AtUri, At = now.AddHours(-5), IsRead = true },
+        ];
+        return new([.. all.Where(n => !mentionsOnly || n.Reason is "reply" or "mention" or "quote")], null);
+    }
+
+    public static async Task<List<Post>> PostsAsync(IEnumerable<string> uris, CancellationToken ct)
+    {
+        if (!Demo) return await App.Account.GetPostsAsync(uris, ct);
+        var posts = new List<Post>();
+        foreach (var chunk in uris.Chunk(25))
+        {
+            using var json = await DemoJsonAsync("app.bsky.feed.getPosts?" + string.Join("&", chunk.Select(u => $"uris={Uri.EscapeDataString(u)}")), ct);
+            posts.AddRange(NotificationParser.ParsePosts(json.RootElement));
+        }
+        return posts;
+    }
+
+    public static Task<int> UnreadCountAsync(CancellationToken ct) => Demo ? Task.FromResult(3) : App.Account.GetUnreadCountAsync(ct);
+
+    public static Task UpdateSeenAsync() => Demo ? Task.CompletedTask : App.Account.UpdateSeenAsync(DateTimeOffset.UtcNow);
+
+    public static Task SubscribeAsync(string did, ActivitySubscription subscription) =>
+        Demo ? Task.CompletedTask : App.Account.SetActivitySubscriptionAsync(did, subscription);
+
     public static async Task<List<UserList>> OwnListsAsync(CancellationToken ct) => Demo
         ? [new($"at://{DemoSession.Did}/app.bsky.graph.list/1", "Rodzina"), new($"at://{DemoSession.Did}/app.bsky.graph.list/2", "Przyjaciele z Krakowa")]
         : await App.Account.GetOwnListsAsync(ct);
@@ -117,6 +156,17 @@ public static class Source
     public static Task<Profile> OwnProfileAsync() => App.Account.GetOwnProfileAsync();
 
     public static Task<List<UserList>> OwnListsAsync(CancellationToken ct) => App.Account.GetOwnListsAsync(ct);
+
+    public static Task<NotificationPage> NotificationsAsync(string? cursor, bool mentionsOnly, CancellationToken ct) =>
+        App.Account.GetNotificationsAsync(cursor, mentionsOnly, ct);
+
+    public static Task<List<Post>> PostsAsync(IEnumerable<string> uris, CancellationToken ct) => App.Account.GetPostsAsync(uris, ct);
+
+    public static Task<int> UnreadCountAsync(CancellationToken ct) => App.Account.GetUnreadCountAsync(ct);
+
+    public static Task UpdateSeenAsync() => App.Account.UpdateSeenAsync(DateTimeOffset.UtcNow);
+
+    public static Task SubscribeAsync(string did, ActivitySubscription subscription) => App.Account.SetActivitySubscriptionAsync(did, subscription);
 
     public static Task<PostThread> ThreadAsync(string uri, CancellationToken ct) => App.Account.GetThreadAsync(uri, ct);
 
