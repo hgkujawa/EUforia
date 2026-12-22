@@ -48,7 +48,8 @@ public static class ProfileEditor
         void Check() => dialog.IsPrimaryButtonEnabled = name.Fits && pronouns.Fits && description.Fits;
         name.Changed = pronouns.Changed = description.Changed = Check;
 
-        var content = new StackPanel { Spacing = 12, Width = 460 };
+        // Rechts Platz für die Bildlaufleiste, damit sie nicht über den Feldern liegt.
+        var content = new StackPanel { Spacing = 12, Width = 460, Margin = new(0, 0, 20, 0) };
         content.Children.Add(new TextBlock { Text = Texts.ProfileBanner, Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"] });
         content.Children.Add(bannerBox);
         content.Children.Add(Choices(dialog, 3000, data => { banner = data; bannerImage.Source = Show(data, 920); },
