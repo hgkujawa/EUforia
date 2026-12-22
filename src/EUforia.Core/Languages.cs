@@ -26,6 +26,23 @@ public sealed record PinnedFeed(string Uri, string Name, Uri? Avatar)
 /// <summary>Fenster in nicht maximierter Größe, dazu ob es maximiert war.</summary>
 public sealed record WindowBounds(int X, int Y, int Width, int Height, bool Maximized);
 
+/// <summary>Ein Beitrag, der noch nicht veröffentlicht ist.</summary>
+public sealed record Draft(string Text, string Language, DateTime Saved)
+{
+    /// <summary>Höchstens so viele Entwürfe, ältere fallen weg.</summary>
+    public const int Max = 20;
+
+    /// <summary>Für die Auswahl: die erste Zeile, gekürzt.</summary>
+    public string Preview
+    {
+        get
+        {
+            var line = Text.Trim().Split('\r', '\n')[0].Trim();
+            return line.Length > 60 ? line[..57].TrimEnd() + "…" : line;
+        }
+    }
+}
+
 public sealed record AppSettings
 {
     public List<string> Languages { get; init; } = [.. PostLanguages.Available.Select(l => l.Code)];
@@ -54,6 +71,9 @@ public sealed record AppSettings
 
     /// <summary>Akzentfarbe als #RRGGBB, null wie in Windows.</summary>
     public string? Accent { get; init; }
+
+    /// <summary>Gespeicherte Entwürfe, der neueste zuerst. Nur der Text und die Sprache, keine Bilder.</summary>
+    public List<Draft> Drafts { get; init; } = [];
 
     public bool CanPlay(PlayerService service) => !BlockedPlayers.Contains(service.Id);
 

@@ -9,6 +9,7 @@ Ein schlanker Client für Eurosky/Bluesky (AT Protocol) unter Windows 11.
 - Startseite mit "Folge ich" und angehefteten Feeds, Auswahl der Feeds in den Einstellungen (nur auf diesem PC gespeichert)
 - Eigenes Profil und Profile anderer mit Banner, Beschreibung, Pronomen, Links und Beiträgen
 - Neue Beiträge schreiben, mit Links, Hashtags und bis zu vier Bildern oder einem Video, jeweils mit Alternativtext; zu lange oder zu große Videos lassen sich zuschneiden (Anfang, Ende, 720p/1080p), das Original bleibt unverändert
+- Entwürfe: beim Verwerfen als Szkic speichern und später im Editor wieder öffnen
 - Design hell, dunkel oder wie Windows, dazu eine Akzentfarbe
 - Wer kommentieren und zitieren darf, voreingestellt und für jeden neuen Beitrag
 - Bilder groß in der App ansehen, @Handles in Beiträgen und Profilen mit Kurzinfo

@@ -427,6 +427,14 @@ public class ActionTests
     }
 
     [TestMethod]
+    public void DraftPreviewShowsTheFirstLine()
+    {
+        Assert.AreEqual("Erste Zeile", new Draft("  Erste Zeile\rZweite", "de", DateTime.Now).Preview);
+        var preview = new Draft(new string('x', 100), "de", DateTime.Now).Preview;
+        Assert.IsTrue(preview.Length <= 58 && preview.EndsWith('…'));
+    }
+
+    [TestMethod]
     public void ContentFiltersFollowTheAccount()
     {
         using var json = System.Text.Json.JsonDocument.Parse("""

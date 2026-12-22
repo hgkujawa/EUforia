@@ -47,6 +47,7 @@ public sealed partial class ComposeView : UserControl
         InteractionButton.Visibility = replyTo is null ? Visibility.Visible : Visibility.Collapsed;
         LanguageBox.SelectedItem = PostLanguages.ForWriting.FirstOrDefault(l => l.Code == App.Store.Settings.ReplyLanguage) ?? PostLanguages.ForWriting[0];
         ShowAuthor();
+        ShowDraftsButton();
         // Jeder neue Beitrag beginnt mit der Voreinstellung aus den Einstellungen.
         Interactions.Value = App.Store.Settings.Interactions;
         ShowInteractions();
@@ -79,6 +80,7 @@ public sealed partial class ComposeView : UserControl
         Remaining.Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources[
             length > PostActions.MaxLength ? "SystemFillColorCriticalBrush" : "TextFillColorSecondaryBrush"];
         ShowLength(length);
+        ShowDraftsButton();
         // Bluesky erlaubt in einem Beitrag entweder Bilder oder ein Video.
         SendButton.IsEnabled = !sending && (length > 0 || images.Count > 0 || video is not null) && length <= PostActions.MaxLength;
         ImageButton.IsEnabled = !sending && video is null && images.Count < PostActions.MaxImages;
@@ -101,7 +103,24 @@ public sealed partial class ComposeView : UserControl
     public async void Discard()
     {
         if (sending) return;
-        if ((PostBox.Text.Trim().Length > 0 || images.Count > 0 || video is not null) && !await Confirm.AskAsync(this, Texts.Discard, Texts.DiscardQuestion, Texts.Discard)) return;
+        var text = PostBox.Text.Trim();
+        var media = images.Count > 0 || video is not null;
+        if (text.Length > 0 && replyTo is null)
+        {
+            // Neue Beiträge lassen sich als Entwurf aufheben; Kommentare gehören zu ihrem Beitrag und werden nur verworfen.
+            var question = media ? $"{Texts.SaveDraftQuestion} {Texts.SaveDraftMediaNote}" : Texts.SaveDraftQuestion;
+            switch (await Confirm.ChooseAsync(this, Texts.Discard, question, Texts.SaveDraft, Texts.Discard))
+            {
+                case ContentDialogResult.None: return;
+                case ContentDialogResult.Primary:
+                    var settings = App.Store.Settings;
+                    var draft = new Draft(PostBox.Text, ((PostLanguage)LanguageBox.SelectedItem).Code, DateTime.Now);
+                    App.Store.SaveSettings(settings with { Drafts = [draft, .. settings.Drafts.Take(Draft.Max - 1)] });
+                    App.ShowNotice(Texts.DraftSaved);
+                    break;
+            }
+        }
+        else if ((text.Length > 0 || media) && !await Confirm.AskAsync(this, Texts.Discard, Texts.DiscardQuestion, Texts.Discard)) return;
         Close();
     }
 
@@ -116,6 +135,43 @@ public sealed partial class ComposeView : UserControl
         AttachNote.Visibility = Visibility.Collapsed;
         OnTextChanged(this, null);
         Closed?.Invoke();
+    }
+
+    /// <summary>Die Entwürfe zeigt der Kopf nur, solange noch nichts geschrieben ist.</summary>
+    private void ShowDraftsButton()
+    {
+        var count = App.Store.Settings.Drafts.Count;
+        DraftsButton.Visibility = replyTo is null && count > 0 && PostBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        DraftsButton.Content = Texts.DraftsCount(count);
+    }
+
+    private void OnDrafts(object sender, RoutedEventArgs e)
+    {
+        var menu = new MenuFlyout();
+        foreach (var draft in App.Store.Settings.Drafts)
+        {
+            var item = new MenuFlyoutItem { Text = $"{draft.Preview}   ·   {draft.Saved.ToString("d MMM, HH:mm", Texts.Culture)}" };
+            item.Click += (_, _) =>
+            {
+                var settings = App.Store.Settings;
+                App.Store.SaveSettings(settings with { Drafts = [.. settings.Drafts.Where(d => d != draft)] });
+                LanguageBox.SelectedItem = PostLanguages.ForWriting.FirstOrDefault(l => l.Code == draft.Language) ?? LanguageBox.SelectedItem;
+                PostBox.Text = draft.Text;
+                PostBox.SelectionStart = PostBox.Text.Length;
+                PostBox.Focus(FocusState.Programmatic);
+            };
+            menu.Items.Add(item);
+        }
+        menu.Items.Add(new MenuFlyoutSeparator());
+        var clear = new MenuFlyoutItem { Text = Texts.DeleteAllDrafts, Icon = new FontIcon { Glyph = "\uE74D" } };
+        clear.Click += async (_, _) =>
+        {
+            if (!await Confirm.AskAsync(this, Texts.Drafts, Texts.DeleteAllDrafts + "?", Texts.DeleteAllDrafts)) return;
+            App.Store.SaveSettings(App.Store.Settings with { Drafts = [] });
+            ShowDraftsButton();
+        };
+        menu.Items.Add(clear);
+        menu.ShowAt(DraftsButton);
     }
 
     private async void OnAddImages(object sender, RoutedEventArgs e)

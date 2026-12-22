@@ -24,6 +24,8 @@
             <Grid Padding="12,10">
                 <Button Content="{x:Bind core:Texts.Discard}" Click="OnDiscard" Background="Transparent" BorderThickness="0"
                         Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                <Button x:Name="DraftsButton" Click="OnDrafts" HorizontalAlignment="Center" Visibility="Collapsed"
+                        Background="Transparent" BorderThickness="0" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
                 <Button x:Name="SendButton" HorizontalAlignment="Right" Style="{ThemeResource AccentButtonStyle}"
                         Click="OnSend" ToolTipService.ToolTip="{x:Bind core:Texts.PublishHint}" CornerRadius="16" Padding="16,6">
                     <Button.KeyboardAccelerators>

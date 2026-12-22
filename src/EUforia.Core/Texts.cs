@@ -67,6 +67,13 @@ public static class Texts
     public static string WhatsUp => "Co leży Ci na sercu?";
     public static string Discard => "Odrzuć";
     public static string DiscardQuestion => "Odrzucić ten wpis? Tekst nie zostanie zapisany.";
+    public static string SaveDraftQuestion => "Zapisać ten wpis jako szkic, aby dokończyć go później?";
+    public static string SaveDraftMediaNote => "Zdjęcia i wideo nie są zapisywane w szkicu.";
+    public static string SaveDraft => "Zapisz szkic";
+    public static string Drafts => "Szkice";
+    public static string DraftsCount(int count) => $"Szkice ({count})";
+    public static string DeleteAllDrafts => "Usuń wszystkie szkice";
+    public static string DraftSaved => "Szkic został zapisany.";
     public static string AddImage => "Dodaj zdjęcia";
     public static string RemoveImage => "Usuń zdjęcie";
     public static string AltText => "ALT";
