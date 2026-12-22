@@ -72,6 +72,7 @@ public partial class App : Application
             // --thread <at-Adresse> öffnet gleich einen Beitrag mit Kommentaren.
             if (Array.IndexOf(cli, "--thread") is var th and >= 0 && th + 1 < cli.Length) { var uri = cli[th + 1]; window.DispatcherQueue.TryEnqueue(() => ShowThread(uri)); }
             if (Array.IndexOf(cli, "--profile") is var at and >= 0 && at + 1 < cli.Length) { var actor = cli[at + 1]; window.DispatcherQueue.TryEnqueue(() => ShowProfile(actor)); }
+            if (Array.IndexOf(cli, "--search") is var se and >= 0 && se + 1 < cli.Length) { var text = cli[se + 1]; window.DispatcherQueue.TryEnqueue(() => ShowSearch(text)); }
             return;
         }
 #endif

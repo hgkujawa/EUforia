@@ -202,6 +202,10 @@ public static class FeedParser
         return new(posts, Str(response, "cursor"));
     }
 
+    /// <summary>Gefundene Konten (app.bsky.actor.searchActors), ohne solche mit Warnhinweisen für Erwachseneninhalte.</summary>
+    public static IReadOnlyList<Profile> ParseActors(JsonElement response) =>
+        [.. Items(response, "actors").Where(a => !IsSensitive(a) && Str(a, "did") is not null).Select(ParseProfile)];
+
     public static Profile ParseProfile(JsonElement profile) =>
         new(DisplayName(profile), Str(profile, "handle") ?? "", Web(Str(profile, "avatar")))
         {

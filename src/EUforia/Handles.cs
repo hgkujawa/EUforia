@@ -13,4 +13,13 @@ public static class Handles
         using var json = System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         return json.RootElement.TryGetProperty("did", out var did) ? did.GetString() : null;
     }
+
+    /// <summary>Konten, deren Name oder Handle zur Suche passt; ebenfalls ohne Anmeldung über den öffentlichen Dienst.</summary>
+    public static async Task<IReadOnlyList<EUforia.Core.Profile>> SearchAsync(string query, CancellationToken ct)
+    {
+        using var response = await Http.GetAsync($"https://public.api.bsky.app/xrpc/app.bsky.actor.searchActors?limit=6&q={Uri.EscapeDataString(query)}", ct);
+        if (!response.IsSuccessStatusCode) return [];
+        using var json = System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
+        return EUforia.Core.FeedParser.ParseActors(json.RootElement);
+    }
 }
