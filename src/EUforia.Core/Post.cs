@@ -17,6 +17,8 @@ public sealed record LinkCard(Uri Uri, string Title, string Description)
     public Uri? Thumb { get; init; }
     /// <summary>Gesetzt, wenn sich der Link direkt im Beitrag abspielen lässt.</summary>
     public Player? Player { get; } = Players.Find(Uri);
+    /// <summary>Ein Mini von mu (eine kleine Web-App im Beitrag); EUforia spielt es nicht selbst ab, sondern öffnet es in mu.</summary>
+    public bool IsMini { get; init; } = Uri.Host.Equals("tiles.mu.social", StringComparison.OrdinalIgnoreCase);
 }
 public sealed record QuotedPost(string AuthorName, string AuthorHandle, string Text, string AtUri);
 /// <summary>Verweist auf genau eine Fassung eines Eintrags.</summary>
@@ -297,7 +299,18 @@ public static class FeedParser
             Labels = SensitiveOf(post),
             WebUri = WebLink(author.GetProperty("did").GetString()!, uri),
         };
-        return Prop(post, "embed") is { } embed ? WithEmbed(result, embed) : result;
+        result = Prop(post, "embed") is { } embed ? WithEmbed(result, embed) : result;
+        // Ein mu-Mini ist eine Linkkarte, deren Eintrag zusätzlich auf das Mini zeigt (embed.external.tile).
+        if (result.Card is { } found && (found.IsMini || IsMiniRecord(post))) result = result with { Card = found with { IsMini = true } };
+        return result;
+    }
+
+    private static bool IsMiniRecord(JsonElement post)
+    {
+        if (Prop(post, "record") is not { } record || Prop(record, "embed") is not { } embed) return false;
+        if (Prop(embed, "media") is { } media) embed = media;
+        return Prop(embed, "external") is { } external && Prop(external, "tile") is { } tile && Str(tile, "uri") is { } uri
+            && uri.StartsWith("at://", StringComparison.Ordinal) && uri.Contains("/ing.dasl.masl/", StringComparison.Ordinal);
     }
 
     private static Post WithEmbed(Post post, JsonElement embed)

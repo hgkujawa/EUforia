@@ -70,7 +70,7 @@ public sealed partial class PostView : UserControl
         Card.Visibility = post.Card is null ? Visibility.Collapsed : Visibility.Visible;
         CardTitle.ShowText(post.Card?.Title ?? "");
         SetText(CardDescription, post.Card?.Description ?? "");
-        CardHost.Text = post.Card?.Uri.Host ?? "";
+        CardHost.Text = post.Card is { IsMini: true } ? Texts.MiniNote : post.Card?.Uri.Host ?? "";
 
         ShowCardMedia(post);
 

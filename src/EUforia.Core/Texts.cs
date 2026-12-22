@@ -491,6 +491,7 @@ public static class Texts
     public static string FeedbackByChat => L("Napisz na czacie", "Per Chat schreiben", "Send as chat");
     public static string FeedbackByMail => L("Napisz e-mail", "Per E-Mail schreiben", "Send by email");
     public static string FeedbackSubject => L("EUforia: opinia", "EUforia: Feedback", "EUforia: feedback");
+    public static string MiniNote => L("Mini z mu · otwiera się w mu", "Mini aus mu · öffnet sich in mu", "Mini from mu · opens in mu");
     public static string Chats => L("Czaty", "Chats", "Chats");
     public static string ChatRequests => L("Prośby", "Anfragen", "Requests");
     public static string NoChats => L("Nie masz jeszcze czatów. Napisz do kogoś z jego profilu.", "Noch keine Chats. Schreib jemandem über sein Profil.", "No chats yet. Message someone from their profile.");

@@ -515,6 +515,19 @@ public class ActionTests
     }
 
     [TestMethod]
+    public void MiniCardsAreRecognized()
+    {
+        static Post Card(string link, string tile) => FeedParser.ParsePost(System.Text.Json.JsonDocument.Parse($$"""
+            {"uri":"at://did:plc:a/app.bsky.feed.post/1","cid":"c","author":{"did":"did:plc:a","handle":"a.test"},"indexedAt":"2026-12-22T10:00:00Z",
+             "record":{"text":"","createdAt":"2026-12-22T10:00:00Z","embed":{"$type":"app.bsky.embed.external","external":{"uri":"{{link}}","title":"T","description":""{{tile}} } } },
+             "embed":{"$type":"app.bsky.embed.external#view","external":{"uri":"{{link}}","title":"Spiel","description":"D"} } }
+            """).RootElement);
+        Assert.IsTrue(Card("https://tiles.mu.social/profile/did:plc:a/post/1", "").Card!.IsMini);
+        Assert.IsTrue(Card("https://mu.social/profile/did:plc:a/post/1", ",\"tile\":{\"uri\":\"at://did:plc:b/ing.dasl.masl/x\",\"cid\":\"c\"}").Card!.IsMini);
+        Assert.IsFalse(Card("https://example.org/", "").Card!.IsMini);
+    }
+
+    [TestMethod]
     public void ProfileLinksAreHttps()
     {
         Assert.AreEqual("https://example.org/", ProfileLinks.Normalize(" example.org "));
