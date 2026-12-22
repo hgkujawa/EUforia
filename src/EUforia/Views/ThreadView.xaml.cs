@@ -115,7 +115,7 @@ public sealed partial class ThreadView : Page
         ShowMore();
     }
 
-    private static bool Shown(Post post) => !App.Store.Settings.HiddenPosts.Contains(post.AtUri);
+    private static bool Shown(Post post) => !App.Store.Settings.HiddenPosts.Contains(post.AtUri) && !App.Store.Settings.Mutes(post);
 
     // Weiter eingerückt wird nur bis zu dieser Tiefe, damit der Text nicht zu schmal wird.
     private const int MaxIndent = 4;

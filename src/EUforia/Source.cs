@@ -93,6 +93,38 @@ public static class Source
         ? [new($"at://{DemoSession.Did}/app.bsky.graph.list/1", "Rodzina"), new($"at://{DemoSession.Did}/app.bsky.graph.list/2", "Przyjaciele z Krakowa")]
         : await App.Account.GetOwnListsAsync(ct);
 
+    /// <summary>Stummgeschaltete Wörter vom Konto; die App merkt sie sich für die Filter.</summary>
+    public static async Task<List<MutedWord>> LoadMutedWordsAsync(CancellationToken ct)
+    {
+        if (Demo) return App.Store.Settings.MutedWords;
+        using var prefs = await App.Account.GetPreferencesAsync(ct);
+        var words = MutedWords.Parse(prefs.RootElement);
+        App.Store.SaveSettings(App.Store.Settings with { MutedWords = words });
+        return words;
+    }
+
+    /// <summary>Liest die Einstellungen frisch, damit Änderungen anderer Apps erhalten bleiben, und ersetzt nur die Wörter.</summary>
+    public static async Task SaveMutedWordsAsync(List<MutedWord> words)
+    {
+        if (!Demo)
+        {
+            using var prefs = await App.Account.GetPreferencesAsync();
+            await App.Account.PutPreferencesAsync(MutedWords.WithWords(prefs.RootElement, words));
+        }
+        App.Store.SaveSettings(App.Store.Settings with { MutedWords = words });
+    }
+
+    public static async Task<(List<Profile> Profiles, string? Cursor)> ModeratedAccountsAsync(bool blocked, string? cursor, CancellationToken ct)
+    {
+        if (!Demo) return await App.Account.GetModeratedAccountsAsync(blocked, cursor, ct);
+        // Im Demo-Modus: ein paar Leute aus der Timeline.
+        var posts = (await TimelineAsync(null, ct)).Posts.DistinctBy(p => p.AuthorDid).Skip(blocked ? 3 : 0).Take(3);
+        return ([.. posts.Select(p => new Profile(p.AuthorName, p.AuthorHandle, p.Avatar)
+        {
+            Did = p.AuthorDid, IsMuted = !blocked, BlockUri = blocked ? $"at://{DemoSession.Did}/app.bsky.graph.block/{p.AuthorDid.GetHashCode():x}" : null,
+        })], null);
+    }
+
     public static async Task<PostThread> ThreadAsync(string uri, CancellationToken ct)
     {
         if (!Demo) return await App.Account.GetThreadAsync(uri, ct);

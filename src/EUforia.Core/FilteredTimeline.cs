@@ -27,6 +27,7 @@ public sealed class FilteredTimeline(Func<string?, CancellationToken, Task<Timel
             foreach (var post in page.Posts)
             {
                 if (!seen.Add(post.AtUri) || settings?.HiddenPosts.Contains(post.AtUri) == true) continue;
+                if (settings?.Mutes(post) == true) { Hidden++; continue; }
                 // Was jemand im Profil anheftet, zeigt die App immer.
                 if (settings is null || post.IsPinned || settings.Accepts(post)) result.Add(post); else Hidden++;
             }

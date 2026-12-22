@@ -68,9 +68,18 @@ public sealed partial class MainWindow : Window
         App.Account.Changed += () => DispatcherQueue.TryEnqueue(async () => await CheckUnreadAsync());
     }
 
+    private string? wordsFor;
+
     private async Task CheckUnreadAsync()
     {
-        if (App.Account.Session is null && !Source.Demo) { SetUnread(0); return; }
+        if (App.Account.Session is null && !Source.Demo) { SetUnread(0); wordsFor = null; return; }
+        // Stummgeschaltete Wörter einmal je Anmeldung vom Konto holen; bis dahin gelten die gemerkten.
+        if (!Source.Demo && wordsFor != App.Account.Session?.Did)
+        {
+            wordsFor = App.Account.Session?.Did;
+            try { await Source.LoadMutedWordsAsync(default); }
+            catch { wordsFor = null; }
+        }
         // Auf der Seite selbst ist alles gesehen.
         if (ContentFrame.Content is NotificationsView) return;
         try { SetUnread(await Source.UnreadCountAsync(default)); }

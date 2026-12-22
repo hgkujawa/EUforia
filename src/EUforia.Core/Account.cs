@@ -189,6 +189,23 @@ public sealed class Account : IRecordWriter
         }.ToJsonString(), CancellationToken.None)).Dispose();
 
     /// <summary>Die eigenen Listen von Konten.</summary>
+    /// <summary>Alle Einstellungen des Kontos, wie sie der Server speichert. Der PDS beantwortet das selbst.</summary>
+    public async Task<JsonDocument> GetPreferencesAsync(CancellationToken ct = default) =>
+        await GetAsync("/xrpc/app.bsky.actor.getPreferences", ct);
+
+    public async Task PutPreferencesAsync(JsonArray preferences) =>
+        (await SendAsync(HttpMethod.Post, "/xrpc/app.bsky.actor.putPreferences",
+            new JsonObject { ["preferences"] = preferences }.ToJsonString(), CancellationToken.None)).Dispose();
+
+    /// <summary>Stummgeschaltete oder blockierte Konten, je Seite bis zu 100.</summary>
+    public async Task<(List<Profile> Profiles, string? Cursor)> GetModeratedAccountsAsync(bool blocked, string? cursor, CancellationToken ct = default)
+    {
+        var call = blocked ? "app.bsky.graph.getBlocks" : "app.bsky.graph.getMutes";
+        using var json = await GetAsync($"/xrpc/{call}?limit=100" + (cursor is null ? "" : $"&cursor={Uri.EscapeDataString(cursor)}"), ct);
+        var list = FeedParser.Items(json.RootElement, blocked ? "blocks" : "mutes").Select(FeedParser.ParseProfile).ToList();
+        return (list, FeedParser.Str(json.RootElement, "cursor"));
+    }
+
     public async Task<List<UserList>> GetOwnListsAsync(CancellationToken ct = default)
     {
         var did = Session?.Did ?? throw new SessionExpiredException();

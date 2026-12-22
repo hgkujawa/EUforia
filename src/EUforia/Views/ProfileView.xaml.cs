@@ -128,6 +128,14 @@ public sealed partial class ProfileView : Page
         Add(Texts.CopyHandle, "\uE8C8", () => Copy("@" + profile.Handle));
         Add(Texts.SearchTheirPosts, "\uE721", () => App.ShowSearch($"from:{profile.Handle} "));
         MoreMenu.Items.Add(new MenuFlyoutSeparator());
+        var hidden = App.Store.Settings.HiddenReposters.Contains(profile.Did);
+        Add(hidden ? Texts.ShowReposts : Texts.HideReposts, "\uE8EE", () =>
+        {
+            var others = App.Store.Settings.HiddenReposters.Where(d => d != profile.Did);
+            App.Store.SaveSettings(App.Store.Settings with { HiddenReposters = [.. hidden ? others : others.Append(profile.Did)] });
+            if (!hidden) App.ShowNotice(Texts.RepostsHidden(profile.Name), Texts.Undo, () =>
+                App.Store.SaveSettings(App.Store.Settings with { HiddenReposters = [.. App.Store.Settings.HiddenReposters.Where(d => d != profile.Did)] }));
+        });
         var muted = App.Actions.IsMuted(profile.Did, profile.IsMuted);
         Add(muted ? Texts.UnmuteAccount : Texts.MuteAccount, "\uE74F", async () =>
         {

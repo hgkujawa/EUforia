@@ -143,6 +143,33 @@ public static class Texts
 
     public static string ShowWholeThread => "Pokaż cały wątek";
 
+    public static string Moderation => "Moderacja";
+    public static string MutedWordsTitle => "Wyciszone słowa i tagi";
+    public static string MutedWordsHint => "Wpisy z tymi słowami lub tagami nie pojawiają się na stronie głównej, w kanałach ani w wyszukiwaniu. Lista jest zapisywana na Twoim koncie, więc działa też w innych aplikacjach.";
+    public static string MutedWordPlaceholder => "Słowo, wyrażenie lub #tag";
+    public static string MuteInTextAndTags => "Tekst i tagi";
+    public static string MuteInTagsOnly => "Tylko tagi";
+    public static string MuteFor => "Na jak długo";
+    public static string Forever => "Na zawsze";
+    public static string For24Hours => "24 godziny";
+    public static string For7Days => "7 dni";
+    public static string For30Days => "30 dni";
+    public static string Add => "Dodaj";
+    public static string Remove => "Usuń";
+    public static string NoMutedWords => "Nie wyciszono jeszcze żadnych słów.";
+    public static string Until(DateTimeOffset at) => "do " + at.ToLocalTime().ToString("d MMMM yyyy, HH:mm", Culture);
+    public static string Expired => "wygasło";
+    public static string MutedAccounts => "Wyciszone konta";
+    public static string MutedAccountsHint => "Wpisy tych kont nie są pokazywane. One o tym nie wiedzą.";
+    public static string BlockedAccounts => "Zablokowane konta";
+    public static string BlockedAccountsHint => "Zablokowane konta nie mogą odpowiadać na Twoje wpisy, wspominać Cię ani wchodzić z Tobą w interakcje.";
+    public static string NoMutedAccounts => "Nie wyciszono żadnych kont.";
+    public static string NoBlockedAccounts => "Nie zablokowano żadnych kont.";
+    public static string SignInForModeration => "Zaloguj się, aby zarządzać moderacją.";
+    public static string HideReposts => "Ukryj podania dalej";
+    public static string ShowReposts => "Pokaż podania dalej";
+    public static string RepostsHidden(string name) => $"Podania dalej konta {name} są ukryte.";
+
     public static string Comments => "Komentarze";
     public static string CommentsShowAs => "Pokazuj komentarze";
     public static string CommentTree => "Jako drzewo";

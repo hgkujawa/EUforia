@@ -392,6 +392,41 @@ public class ActionTests
     }
 
     [TestMethod]
+    public void MutedWordsHideWholeWordsPhrasesAndTags()
+    {
+        var now = DateTimeOffset.UtcNow;
+        Post P(params TextSegment[] text) => new()
+        {
+            AtUri = "u", Cid = "c", AuthorDid = "d", AuthorName = "n", AuthorHandle = "h", CreatedAt = now, Text = text, Languages = [], WebUri = new("https://bsky.app"),
+        };
+        var post = P(new("Heute wieder Gaspreise und kalte "), new("#Wohnung", Tag: "Wohnung"), new(" in Kraków."));
+        List<MutedWord> M(MutedWord w) => [w];
+        Assert.IsTrue(MutedWords.Hides(post, M(new MutedWord("gaspreise")), now));
+        Assert.IsFalse(MutedWords.Hides(post, M(new MutedWord("gas")), now), "only whole words");
+        Assert.IsTrue(MutedWords.Hides(post, M(new MutedWord("wieder gas")), now), "phrases anywhere");
+        Assert.IsTrue(MutedWords.Hides(post, M(new MutedWord("wohnung", TagsOnly: true)), now));
+        Assert.IsFalse(MutedWords.Hides(post, M(new MutedWord("kraków", TagsOnly: true)), now), "tags only");
+        Assert.IsTrue(MutedWords.Hides(post, M(new MutedWord("KRAKÓW")), now));
+        Assert.IsFalse(MutedWords.Hides(post, M(new MutedWord("gaspreise", Expires: now.AddMinutes(-1))), now), "expired");
+    }
+
+    [TestMethod]
+    public void MutedWordsKeepOtherPreferences()
+    {
+        using var json = System.Text.Json.JsonDocument.Parse("""
+            {"preferences":[{"$type":"app.bsky.actor.defs#adultContentPref","enabled":false},
+            {"$type":"app.bsky.actor.defs#mutedWordsPref","items":[{"id":"a","value":"gas","targets":["tag"],"actorTarget":"all"}]}]}
+            """);
+        var words = MutedWords.Parse(json.RootElement);
+        Assert.AreEqual("gas|True", $"{words[0].Value}|{words[0].TagsOnly}");
+        var put = MutedWords.WithWords(json.RootElement, [.. words, new("prąd")]).ToJsonString();
+        StringAssert.Contains(put, "adultContentPref");
+        StringAssert.Contains(put, "\"id\":\"a\"");
+        StringAssert.Contains(put, "\"targets\":[\"content\",\"tag\"]");
+        Assert.AreEqual(1, System.Text.RegularExpressions.Regex.Count(put, "mutedWordsPref"));
+    }
+
+    [TestMethod]
     public void NotificationsAreGrouped()
     {
         static string N(string reason, string who, string? subject = null, bool read = false) =>
