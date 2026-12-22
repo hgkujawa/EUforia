@@ -132,7 +132,7 @@ public partial class App : Application
         window?.Close();
     }
 
-    public static void ShowCompose(bool pickImages = false, Post? replyTo = null) => window?.ShowCompose(pickImages, replyTo);
+    public static void ShowCompose(bool pickImages = false, Post? replyTo = null, Post? quote = null) => window?.ShowCompose(pickImages, replyTo, quote);
 
     /// <summary>Zahl der neuen Benachrichtigungen im Menü.</summary>
     public static void SetUnread(int count) => window?.SetUnread(count);

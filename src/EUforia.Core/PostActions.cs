@@ -116,10 +116,10 @@ public sealed class PostActions(IRecordWriter writer, Func<string, Task<string?>
     public Task<Post> ReplyAsync(Post parent, string text, string language, Profile author, string authorDid, InteractionSettings? interactions = null) =>
         PublishAsync(text, language, parent, author, authorDid, interactions: interactions);
 
-    /// <summary>Veröffentlicht einen Beitrag oder, mit parent, eine Antwort.</summary>
+    /// <summary>Veröffentlicht einen Beitrag oder, mit parent, eine Antwort. Mit quote steht der zitierte Beitrag darunter.</summary>
     public async Task<Post> PublishAsync(string text, string language, Post? parent, Profile author, string authorDid,
         IReadOnlyList<ImageUpload>? images = null, VideoUpload? video = null, IProgress<int>? progress = null,
-        InteractionSettings? interactions = null, LinkDraft? link = null, ImageUpload? linkImage = null)
+        InteractionSettings? interactions = null, LinkDraft? link = null, ImageUpload? linkImage = null, Post? quote = null)
     {
         text = text.Trim();
         var record = new JsonObject { ["text"] = text };
@@ -150,6 +150,17 @@ public sealed class PostActions(IRecordWriter writer, Func<string, Task<string?>
             var external = new JsonObject { ["uri"] = link.Uri, ["title"] = link.Title, ["description"] = link.Description };
             if (linkImage is not null) external["thumb"] = await writer.UploadBlobAsync(linkImage.Data, linkImage.MimeType);
             record["embed"] = new JsonObject { ["$type"] = "app.bsky.embed.external", ["external"] = external };
+        }
+        if (quote is not null)
+        {
+            var quoted = new JsonObject { ["$type"] = "app.bsky.embed.record", ["record"] = Json(quote.Ref) };
+            // Zusammen mit Bildern, Video oder Linkkarte braucht das Zitat eine gemeinsame Hülle.
+            if (record["embed"] is { } media)
+            {
+                record.Remove("embed");
+                quoted = new JsonObject { ["$type"] = "app.bsky.embed.recordWithMedia", ["record"] = quoted, ["media"] = media };
+            }
+            record["embed"] = quoted;
         }
         if (parent is not null) record["reply"] = new JsonObject { ["root"] = Json(parent.Root ?? parent.Ref), ["parent"] = Json(parent.Ref) };
         if (await Facets.DetectAsync(text, resolveHandle) is { Count: > 0 } facets) record["facets"] = facets;
@@ -197,9 +208,9 @@ public sealed class PostActions(IRecordWriter writer, Func<string, Task<string?>
     /// </summary>
     public async Task<Post> PublishLongAsync(IReadOnlyList<string> parts, string language, Post? parent, Profile author, string authorDid,
         IReadOnlyList<ImageUpload>? images = null, VideoUpload? video = null, IProgress<int>? progress = null,
-        InteractionSettings? interactions = null, LinkDraft? link = null, ImageUpload? linkImage = null)
+        InteractionSettings? interactions = null, LinkDraft? link = null, ImageUpload? linkImage = null, Post? quote = null)
     {
-        var first = await PublishAsync(parts[0], language, parent, author, authorDid, images, video, progress, interactions, link, linkImage);
+        var first = await PublishAsync(parts[0], language, parent, author, authorDid, images, video, progress, interactions, link, linkImage, quote);
         var previous = first;
         foreach (var part in parts.Skip(1)) previous = await PublishAsync(part, language, previous, author, authorDid, interactions: interactions);
         return first;

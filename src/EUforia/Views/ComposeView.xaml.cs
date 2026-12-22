@@ -31,11 +31,22 @@ public sealed partial class ComposeView : UserControl
     public static event Action<Post, Post>? Replied;
 
     private Post? replyTo;
+    private Post? quoting;
 
-    /// <summary>Öffnet den Editor, auf Wunsch gleich mit der Bildauswahl, oder als Kommentar zu replyTo.</summary>
-    public void Open(bool pickImages = false, Post? replyTo = null)
+    /// <summary>Öffnet den Editor, auf Wunsch gleich mit der Bildauswahl, als Kommentar zu replyTo oder mit quote als Zitat.</summary>
+    public void Open(bool pickImages = false, Post? replyTo = null, Post? quote = null)
     {
         this.replyTo = replyTo;
+        quoting = quote;
+        QuoteBox.Visibility = quote is null ? Visibility.Collapsed : Visibility.Visible;
+        if (quote is not null)
+        {
+            QuoteAuthor.Text = $"{quote.AuthorName} @{quote.AuthorHandle}";
+            QuoteText.Text = string.Concat(quote.Text.Select(s => s.Text));
+            QuoteText.Visibility = QuoteText.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            QuoteImage.Source = quote.Images.Count > 0 && !quote.HasSensitiveMedia ? new BitmapImage(quote.Images[0].Thumb) { DecodePixelWidth = 144 } : null;
+            QuoteImage.Visibility = QuoteImage.Source is null ? Visibility.Collapsed : Visibility.Visible;
+        }
         ReplyPreview.Visibility = replyTo is null ? Visibility.Collapsed : Visibility.Visible;
         if (replyTo is not null)
         {
@@ -44,14 +55,15 @@ public sealed partial class ComposeView : UserControl
             ReplyAuthor.Text = replyTo.AuthorName;
             ReplyText.Text = string.Concat(replyTo.Text.Select(s => s.Text));
         }
-        PostBox.PlaceholderText = replyTo is null ? Texts.WhatsUp : Texts.WriteReply;
+        PostBox.PlaceholderText = quote is not null ? Texts.WriteQuote : replyTo is null ? Texts.WhatsUp : Texts.WriteReply;
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(PostBox, replyTo is null ? Texts.NewPost : Texts.WriteReply);
         SendButton.Content = replyTo is null ? Texts.Publish : Texts.CommentAction;
         // Wer kommentieren darf, legt nur der Beitrag fest, der den Thread beginnt.
         InteractionButton.Visibility = replyTo is null ? Visibility.Visible : Visibility.Collapsed;
         LanguageBox.SelectedItem = PostLanguages.ForWriting.FirstOrDefault(l => l.Code == App.Store.Settings.ReplyLanguage) ?? PostLanguages.ForWriting[0];
         ShowAuthor();
-        ShowDraftsButton();
+        // Ein Zitat lässt sich auch ohne eigenen Text veröffentlichen.
+        OnTextChanged(this, null);
         // Jeder neue Beitrag beginnt mit der Voreinstellung aus den Einstellungen.
         Interactions.Value = App.Store.Settings.Interactions;
         ShowInteractions();
@@ -99,7 +111,7 @@ public sealed partial class ComposeView : UserControl
         ShowDraftsButton();
         UpdateLinkCard();
         // Bluesky erlaubt in einem Beitrag entweder Bilder oder ein Video.
-        SendButton.IsEnabled = !sending && (length > 0 || images.Count > 0 || video is not null || gif is not null) && !tooMany;
+        SendButton.IsEnabled = !sending && (length > 0 || images.Count > 0 || video is not null || gif is not null || quoting is not null) && !tooMany;
         ImageButton.IsEnabled = !sending && video is null && gif is null && images.Count < PostActions.MaxImages;
         VideoButton.IsEnabled = !sending && video is null && gif is null && images.Count == 0;
         GifButton.IsEnabled = !sending && GifPicker.Available && video is null && gif is null && images.Count == 0;
@@ -126,9 +138,9 @@ public sealed partial class ComposeView : UserControl
         if (sending) return;
         var text = PostBox.Text.Trim();
         var media = images.Count > 0 || video is not null || gif is not null;
-        if (text.Length > 0 && replyTo is null)
+        if (text.Length > 0 && replyTo is null && quoting is null)
         {
-            // Neue Beiträge lassen sich als Entwurf aufheben; Kommentare gehören zu ihrem Beitrag und werden nur verworfen.
+            // Neue Beiträge lassen sich als Entwurf aufheben; Kommentare und Zitate gehören zu ihrem Beitrag und werden nur verworfen.
             var question = media ? $"{Texts.SaveDraftQuestion} {Texts.SaveDraftMediaNote}" : Texts.SaveDraftQuestion;
             switch (await Confirm.ChooseAsync(this, Texts.Discard, question, Texts.SaveDraft, Texts.Discard))
             {
@@ -267,7 +279,7 @@ public sealed partial class ComposeView : UserControl
     private void ShowDraftsButton()
     {
         var count = App.Store.Settings.Drafts.Count;
-        DraftsButton.Visibility = replyTo is null && count > 0 && PostBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        DraftsButton.Visibility = replyTo is null && quoting is null && count > 0 && PostBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         DraftsButton.Content = Texts.DraftsCount(count);
     }
 
@@ -505,7 +517,7 @@ public sealed partial class ComposeView : UserControl
             var post = await App.Actions.PublishLongAsync(LongPosts.Split(PostBox.Text.Replace('\r', '\n')), language, parent, await Source.OwnProfileAsync(), Source.CurrentDid!, images.ToList(), video,
                 new Progress<int>(percent => ShowNote(Texts.VideoProcessing(percent))), Interactions.Value,
                 gif is not null ? gif.ToLinkDraft(gifAlt) : images.Count == 0 && video is null ? linkCard : null,
-                gif is not null ? gifStill : images.Count == 0 && video is null ? linkImage : null);
+                gif is not null ? gifStill : images.Count == 0 && video is null ? linkImage : null, quoting);
             if (App.Store.Settings.ReplyLanguage != language) App.Store.SaveSettings(App.Store.Settings with { ReplyLanguage = language });
             Close();
             if (parent is not null)

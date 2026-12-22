@@ -298,6 +298,30 @@ public class ActionTests
     }
 
     [TestMethod]
+    public async Task QuotesAreEmbeddedAloneOrWithMedia()
+    {
+        var writer = new FakeWriter();
+        var actions = new PostActions(writer);
+        var me = new Profile("Ja", "ja.test", null);
+        await actions.PublishAsync("Hej", "pl", null, me, "did:plc:me", quote: Post);
+        var embed = JsonDocument.Parse(writer.Record!).RootElement.GetProperty("embed");
+        Assert.AreEqual("app.bsky.embed.record", embed.GetProperty("$type").GetString());
+        Assert.AreEqual((Post.AtUri, Post.Cid), (embed.GetProperty("record").GetProperty("uri").GetString(), embed.GetProperty("record").GetProperty("cid").GetString()));
+
+        await actions.PublishAsync("", "pl", null, me, "did:plc:me", [new ImageUpload(new byte[1], "image/jpeg", 4, 3, "")], quote: Post);
+        embed = JsonDocument.Parse(writer.Created[1].Record).RootElement.GetProperty("embed");
+        Assert.AreEqual("app.bsky.embed.recordWithMedia", embed.GetProperty("$type").GetString());
+        Assert.AreEqual("app.bsky.embed.images", embed.GetProperty("media").GetProperty("$type").GetString());
+        Assert.AreEqual(Post.AtUri, embed.GetProperty("record").GetProperty("record").GetProperty("uri").GetString());
+
+        // Bei einem langen Beitrag zitiert nur der erste Teil.
+        var parts = new FakeWriter();
+        await new PostActions(parts).PublishLongAsync(["Eins", "Zwei"], "pl", null, me, "did:plc:me", quote: Post);
+        Assert.Contains("app.bsky.embed.record", parts.Created[0].Record);
+        Assert.DoesNotContain("app.bsky.embed.record", parts.Created[1].Record);
+    }
+
+    [TestMethod]
     public async Task ImagesAreUploadedAndEmbedded()
     {
         var writer = new FakeWriter();

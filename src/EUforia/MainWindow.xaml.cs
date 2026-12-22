@@ -188,12 +188,12 @@ public sealed partial class MainWindow : Window
     }
 #endif
 
-    public void ShowCompose(bool pickImages = false, Post? replyTo = null)
+    public void ShowCompose(bool pickImages = false, Post? replyTo = null, Post? quote = null)
     {
         if (App.Account.Session is null) { ShowSignIn(); return; }
         if (ComposeLayer.Visibility == Visibility.Visible) return;
         ComposeLayer.Visibility = Visibility.Visible;
-        Composer.Open(pickImages, replyTo);
+        Composer.Open(pickImages, replyTo, quote);
     }
 
     private void OnComposerClosed() => ComposeLayer.Visibility = Visibility.Collapsed;

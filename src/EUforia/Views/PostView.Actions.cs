@@ -48,7 +48,22 @@ public sealed partial class PostView
 
     private void OnComment(object sender, RoutedEventArgs e) { if (Post is Post post) App.ShowCompose(replyTo: post); }
 
-    private void OnRepost(object sender, RoutedEventArgs e) => Run(App.Actions.ToggleRepostAsync);
+    private void OnRepost(object sender, RoutedEventArgs e)
+    {
+        if (Post is not Post post) return;
+        var reposted = App.Actions.StateOf(post).RepostUri is not null;
+        var repost = new MenuFlyoutItem { Text = reposted ? Texts.UndoRepostAction : Texts.RepostAction, Icon = new FontIcon { Glyph = "\uE8EE" } };
+        repost.Click += (_, _) => Run(App.Actions.ToggleRepostAsync);
+        var quote = new MenuFlyoutItem
+        {
+            Text = post.CanQuote ? Texts.QuoteAction : Texts.QuoteDisabled, IsEnabled = post.CanQuote, Icon = new FontIcon { Glyph = "\uE9B2" },
+        };
+        quote.Click += (_, _) => App.ShowCompose(quote: post);
+        var menu = new MenuFlyout();
+        menu.Items.Add(repost);
+        menu.Items.Add(quote);
+        menu.ShowAt(RepostButton);
+    }
 
     private void OnLike(object sender, RoutedEventArgs e) => Run(App.Actions.ToggleLikeAsync);
 

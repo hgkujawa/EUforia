@@ -37,6 +37,8 @@ public sealed record Post
     public long Reposts { get; init; }
     public long Replies { get; init; }
     public bool CanReply { get; init; } = true;
+    /// <summary>Falsch, wenn der Autor das Zitieren nicht erlaubt.</summary>
+    public bool CanQuote { get; init; } = true;
     public bool IsPinned { get; init; }
     public bool AuthorIsMuted { get; init; }
     public required string AuthorDid { get; init; }
@@ -304,6 +306,7 @@ public static class FeedParser
             Reposts = Number(post, "repostCount"),
             Replies = Number(post, "replyCount"),
             CanReply = !IsTrue(viewer, "replyDisabled"),
+            CanQuote = !IsTrue(viewer, "embeddingDisabled"),
             AuthorIsMuted = Prop(author, "viewer") is { } relation && IsTrue(relation, "muted"),
             IsPinned = Prop(item, "reason") is { } why && Str(why, "$type") == "app.bsky.feed.defs#reasonPin",
             AtUri = uri,

@@ -388,6 +388,11 @@ public static class Texts
     public static string Unlike(long count) => L($"Cofnij polubienie (polubienia: {count})", $"Gefällt mir zurücknehmen (bisher {count})", $"Unlike ({count} likes)");
     public static string Repost(long count) => L($"Podaj dalej (podane dalej: {count})", $"Teilen (bisher {count}-mal geteilt)", $"Repost ({count} reposts)");
     public static string UndoRepost(long count) => L($"Cofnij podanie dalej (podane dalej: {count})", $"Teilen zurücknehmen (bisher {count}-mal geteilt)", $"Undo repost ({count} reposts)");
+    public static string RepostAction => L("Podaj dalej", "Teilen", "Repost");
+    public static string UndoRepostAction => L("Cofnij podanie dalej", "Teilen zurücknehmen", "Undo repost");
+    public static string QuoteAction => L("Cytuj", "Zitieren", "Quote");
+    public static string QuoteDisabled => L("Autor nie zezwala na cytowanie", "Zitieren nicht erlaubt", "Quoting not allowed");
+    public static string WriteQuote => L("Dodaj komentarz do cytatu", "Schreib etwas zum Zitat", "Add a comment to the quote");
     public static string Count(long count) => count switch
     {
         0 => "",
