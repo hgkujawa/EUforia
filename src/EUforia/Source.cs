@@ -205,5 +205,23 @@ public static class Source
     public static IRecordWriter Writer => App.Account;
 
     public static Task<string?> ResolveHandleAsync(string handle) => Handles.ResolveAsync(handle);
+
+    public static async Task<List<MutedWord>> LoadMutedWordsAsync(CancellationToken ct)
+    {
+        using var prefs = await App.Account.GetPreferencesAsync(ct);
+        var words = MutedWords.Parse(prefs.RootElement);
+        App.Store.SaveSettings(App.Store.Settings with { MutedWords = words });
+        return words;
+    }
+
+    public static async Task SaveMutedWordsAsync(List<MutedWord> words)
+    {
+        using (var prefs = await App.Account.GetPreferencesAsync())
+            await App.Account.PutPreferencesAsync(MutedWords.WithWords(prefs.RootElement, words));
+        App.Store.SaveSettings(App.Store.Settings with { MutedWords = words });
+    }
+
+    public static Task<(List<Profile> Profiles, string? Cursor)> ModeratedAccountsAsync(bool blocked, string? cursor, CancellationToken ct) =>
+        App.Account.GetModeratedAccountsAsync(blocked, cursor, ct);
 #endif
 }
