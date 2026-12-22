@@ -31,9 +31,14 @@ public static class Source
         .With(DemoSession with { Did = "did:plc:demosecond", Handle = showcase is null ? "zweites.eurosky.social" : "tomek.rentenbaer.de" })
         .With(DemoSession);
 
-    public static Task<TimelinePage> TimelineAsync(string? cursor, CancellationToken ct) => Demo
-        ? DemoAsync("app.bsky.feed.getFeed?feed=at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.generator/whats-hot", cursor, ct)
-        : App.Account.GetTimelineAsync(cursor, ct);
+    public static async Task<TimelinePage> TimelineAsync(string? cursor, CancellationToken ct)
+    {
+        // "--slow" lässt die Startseite fünf Sekunden laden, um die Platzhalter zu prüfen.
+        if (Demo && Environment.GetCommandLineArgs().Contains("--slow")) await Task.Delay(5000, ct);
+        return await (Demo
+            ? DemoAsync("app.bsky.feed.getFeed?feed=at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.generator/whats-hot", cursor, ct)
+            : App.Account.GetTimelineAsync(cursor, ct));
+    }
 
     public static Task<TimelinePage> FeedAsync(string uri, string? cursor, CancellationToken ct) => Demo
         ? DemoAsync($"app.bsky.feed.getFeed?feed={Uri.EscapeDataString(uri)}", cursor, ct)

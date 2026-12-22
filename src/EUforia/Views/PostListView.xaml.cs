@@ -48,7 +48,8 @@ public sealed partial class PostListView : UserControl
         ErrorBar.IsOpen = false;
         MoreButton.Visibility = Visibility.Collapsed;
         FooterText.Text = "";
-        Progress.IsActive = true;
+        ShowSkeleton(posts.Count == 0);
+        Progress.IsActive = posts.Count > 0;
         try
         {
             var next = await current.NextAsync(ct);
@@ -69,7 +70,67 @@ public sealed partial class PostListView : UserControl
             ErrorBar.IsOpen = true;
         }
         Progress.IsActive = false;
+        ShowSkeleton(false);
         MoreButton.Visibility = current.AtEnd ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void ShowSkeleton(bool show)
+    {
+        if (show && SkeletonPosts.Children.Count == 0)
+        {
+            // Unterschiedlich lange Zeilen, damit es nach Text aussieht.
+            double[][] lines = [[0.9, 0.75, 0.4], [0.8, 0.55], [0.95, 0.85, 0.7, 0.3], [0.6, 0.45]];
+            foreach (var widths in lines) SkeletonPosts.Children.Add(SkeletonPost(widths));
+        }
+        Skeleton.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        if (show) Pulse.Begin(); else Pulse.Stop();
+    }
+
+    private Microsoft.UI.Xaml.Media.Animation.Storyboard Pulse => pulse ??= CreatePulse();
+    private Microsoft.UI.Xaml.Media.Animation.Storyboard? pulse;
+
+    // Sanftes Pulsieren der Platzhalter, solange geladen wird.
+    private Microsoft.UI.Xaml.Media.Animation.Storyboard CreatePulse()
+    {
+        var animation = new Microsoft.UI.Xaml.Media.Animation.DoubleAnimation
+        {
+            From = 1, To = 0.45, Duration = TimeSpan.FromSeconds(0.9), AutoReverse = true,
+            RepeatBehavior = Microsoft.UI.Xaml.Media.Animation.RepeatBehavior.Forever,
+        };
+        Microsoft.UI.Xaml.Media.Animation.Storyboard.SetTarget(animation, SkeletonPosts);
+        Microsoft.UI.Xaml.Media.Animation.Storyboard.SetTargetProperty(animation, "Opacity");
+        var board = new Microsoft.UI.Xaml.Media.Animation.Storyboard();
+        board.Children.Add(animation);
+        return board;
+    }
+
+    private static Grid SkeletonPost(double[] widths)
+    {
+        var fill = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["ControlFillColorSecondaryBrush"];
+        var post = new Grid
+        {
+            ColumnSpacing = 16, Padding = new(16, 16, 16, 20),
+            BorderThickness = new(0, 0, 0, 1), BorderBrush = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["DividerStrokeColorDefaultBrush"],
+        };
+        post.ColumnDefinitions.Add(new() { Width = new(48) });
+        post.ColumnDefinitions.Add(new());
+        post.Children.Add(new Border { Width = 48, Height = 48, CornerRadius = new(24), Background = fill, VerticalAlignment = VerticalAlignment.Top });
+        var text = new Grid { RowSpacing = 10 };
+        Grid.SetColumn(text, 1);
+        text.ColumnDefinitions.Add(new());
+        void Bar(int row, double width, double height)
+        {
+            text.RowDefinitions.Add(new() { Height = GridLength.Auto });
+            var bar = new Border { Height = height, CornerRadius = new(4), Background = fill, HorizontalAlignment = HorizontalAlignment.Left };
+            // Breite als Anteil der Spalte, sobald sie bekannt ist.
+            text.SizeChanged += (_, e) => bar.Width = Math.Max(0, e.NewSize.Width * width);
+            Grid.SetRow(bar, row);
+            text.Children.Add(bar);
+        }
+        Bar(0, 0.35, 14);
+        for (var i = 0; i < widths.Length; i++) Bar(i + 1, widths[i], 12);
+        post.Children.Add(text);
+        return post;
     }
 
     private async void OnMore(object sender, RoutedEventArgs e) => await LoadAsync();

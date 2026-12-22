@@ -27,11 +27,18 @@
                 </DataTemplate>
             </ListView.ItemTemplate>
             <ListView.Footer>
+                <StackPanel>
+                <!-- Beim ersten Laden: graue Platzhalter in Form von Beiträgen, darüber groß der Ladekreis. -->
+                <Grid x:Name="Skeleton" Visibility="Collapsed" IsHitTestVisible="False">
+                    <StackPanel x:Name="SkeletonPosts" />
+                    <ProgressRing Width="64" Height="64" IsActive="True" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,180,0,0" />
+                </Grid>
                 <StackPanel HorizontalAlignment="Center" Padding="16" Spacing="12">
                     <ProgressRing x:Name="Progress" IsActive="False" />
                     <TextBlock x:Name="FooterText" TextWrapping="Wrap" HorizontalTextAlignment="Center"
                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                     <Button x:Name="MoreButton" Content="{x:Bind core:Texts.LoadMore}" HorizontalAlignment="Center" Click="OnMore" Visibility="Collapsed" />
+                </StackPanel>
                 </StackPanel>
             </ListView.Footer>
         </ListView>
