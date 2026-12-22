@@ -39,7 +39,7 @@ Logujesz się bezpiecznie w przeglądarce u swojego dostawcy. EUforia nigdy nie 
 - jasny i ciemny motyw, wybór koloru
 - interfejs po polsku, niemiecku i angielsku
 
-**Słowa kluczowe:** Bluesky, Eurosky, AT Protocol, sieć społecznościowa, media społecznościowe, Fediverse, klient
+**Słowa kluczowe:** Bluesky, Eurosky, AT Protocol, sieć społecznościowa, media społecznościowe, klient, Europa
 
 **Co nowego (pierwsze wydanie):** Pierwsza wersja w Sklepie Microsoft.
 
@@ -67,7 +67,7 @@ Du meldest dich sicher im Browser bei deinem Anbieter an. EUforia sieht dein Pas
 - helles und dunkles Design, Akzentfarbe wählbar
 - Oberfläche auf Polnisch, Deutsch und Englisch
 
-**Suchbegriffe:** Bluesky, Eurosky, AT Protocol, soziales Netzwerk, Social Media, Fediverse, Client
+**Suchbegriffe:** Bluesky, Eurosky, AT Protocol, soziales Netzwerk, Social Media, Client, Europa
 
 **Neuigkeiten (erste Version):** Erste Version im Microsoft Store.
 
@@ -95,7 +95,7 @@ You sign in securely in your browser with your provider. EUforia never sees your
 - light and dark theme, choice of accent colour
 - interface in Polish, German and English
 
-**Keywords:** Bluesky, Eurosky, AT Protocol, social network, social media, Fediverse, client
+**Keywords:** Bluesky, Eurosky, AT Protocol, social network, social media, client, Europe
 
 **What's new (first release):** First release in the Microsoft Store.
 
