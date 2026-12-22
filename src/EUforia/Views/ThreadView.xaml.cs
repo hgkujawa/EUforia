@@ -92,29 +92,44 @@ public sealed partial class ThreadView : Page
     private static UIElement Branch(ThreadReply reply, int depth)
     {
         var shown = reply.Replies.Where(r => Shown(r.Post)).ToList();
-        var view = View(reply.Post);
+        var indent = shown.Count > 0 && depth < MaxIndent;
+        var view = View(reply.Post, indent);
         if (shown.Count == 0) return view;
         var panel = new StackPanel();
         panel.Children.Add(view);
         var children = new StackPanel();
-        foreach (var answer in shown) children.Children.Add(Branch(answer, depth + 1));
-        if (depth >= MaxIndent) { panel.Children.Add(children); return panel; }
-        panel.Children.Add(new Border
+        // Die Linie läuft unter dem Bild des Kommentars und biegt zu jeder Antwort ab, die auf Höhe seines Textes beginnt.
+        if (indent) children.Margin = new(37, 0, 0, 0);
+        for (var i = 0; i < shown.Count; i++)
         {
-            Child = children,
-            // Die Linie läuft unter dem Bild des Kommentars, die Antworten beginnen auf Höhe seines Textes.
-            Margin = new(37, 0, 0, 0),
-            Padding = new(17, 0, 0, 0),
-            BorderThickness = new(2, 0, 0, 0),
-            BorderBrush = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["DividerStrokeColorDefaultBrush"],
-        });
+            var child = Branch(shown[i], depth + 1);
+            if (!indent) { children.Children.Add(child); continue; }
+            var row = new Grid();
+            var brush = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["DividerStrokeColorDefaultBrush"];
+            // Bis zur letzten Antwort geht die Linie weiter nach unten.
+            if (i < shown.Count - 1)
+                row.Children.Add(new Microsoft.UI.Xaml.Shapes.Rectangle { Width = 2, Fill = brush, HorizontalAlignment = HorizontalAlignment.Left });
+            row.Children.Add(new Microsoft.UI.Xaml.Shapes.Path
+            {
+                Data = (Microsoft.UI.Xaml.Media.Geometry)Microsoft.UI.Xaml.Markup.XamlBindingHelper.ConvertValue(
+                    typeof(Microsoft.UI.Xaml.Media.Geometry), "M1,0 L1,22 Q1,34 13,34 L31,34"),
+                Stroke = brush,
+                StrokeThickness = 2,
+                HorizontalAlignment = HorizontalAlignment.Left,
+                VerticalAlignment = VerticalAlignment.Top,
+            });
+            if (child is FrameworkElement element) element.Margin = new(17, 0, 0, 0);
+            row.Children.Add(child);
+            children.Children.Add(row);
+        }
+        panel.Children.Add(children);
         return panel;
     }
 
-    private static PostView View(Post post)
+    private static PostView View(Post post, bool lineBelow = false)
     {
         App.Actions.Refresh(post);
-        return new() { Post = post };
+        return new() { LineBelow = lineBelow, Post = post };
     }
 
     private void ShowMore()

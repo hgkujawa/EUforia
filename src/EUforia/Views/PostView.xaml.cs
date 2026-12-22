@@ -210,11 +210,16 @@ public sealed partial class PostView : UserControl
     private bool nested;
     private bool lineBelow;
 
+    /// <summary>Linie unter dem Profilbild nach unten, zu den Antworten darunter. Vor Post setzen.</summary>
+    internal bool LineBelow { get => lineBelow; set => lineBelow = value; }
+
     // Wie im Thread: die letzten Kommentare darunter, mit einer Linie zwischen den Bildern.
     private void ShowComments(Post post)
     {
         CommentsPanel.Children.Clear();
         ThreadLine.Visibility = post.Comments.Count > 0 || lineBelow ? Visibility.Visible : Visibility.Collapsed;
+        // Keine Trennlinie zwischen einem Kommentar und seinen Antworten, die Linie verbindet sie.
+        if (lineBelow) Surface.BorderThickness = new(0);
         if (post.Comments.Count == 0) return;
         if (post.Replies > post.Comments.Count)
         {
