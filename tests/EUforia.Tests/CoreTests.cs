@@ -427,6 +427,19 @@ public class ActionTests
     }
 
     [TestMethod]
+    public void PublishedClientMetadataMatchesTheApp()
+    {
+        var dir = AppContext.BaseDirectory;
+        while (!File.Exists(Path.Combine(dir, "web", "euforia-client-metadata.json"))) dir = Path.GetDirectoryName(dir)!;
+        using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(dir, "web", "euforia-client-metadata.json")));
+        var root = doc.RootElement;
+        Assert.AreEqual(OAuthClient.PublicClientId, root.GetProperty("client_id").GetString());
+        Assert.AreEqual(OAuthClient.Scope, root.GetProperty("scope").GetString());
+        Assert.AreEqual("native", root.GetProperty("application_type").GetString());
+        Assert.AreEqual("http://127.0.0.1/callback", root.GetProperty("redirect_uris")[0].GetString());
+    }
+
+    [TestMethod]
     public void GifsLikeBluesky()
     {
         const string json = """

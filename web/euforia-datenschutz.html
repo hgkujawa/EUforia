@@ -11,7 +11,7 @@
 </head>
 <body>
 <h1>Ochrona danych w aplikacji EUforia</h1>
-<p>Stan na: 21 grudnia 2026 r.</p>
+<p>Stan na: 22 grudnia 2026 r.</p>
 
 <h2>1. Czego dotyczy ten dokument</h2>
 <p>EUforia to program dla systemu Windows 11 do czytania i komentowania wpisów w sieci AT Protocol, na przykład z kontem Eurosky lub Bluesky.</p>
@@ -24,16 +24,18 @@
   <li>nazwa użytkownika, identyfikator konta (DID), nazwa wyświetlana i zdjęcie profilowe,</li>
   <li>wpisy z Twojej osi czasu oraz profile i wpisy kont, które otwierasz,</li>
   <li>kanały, które przypinasz lub wyszukujesz,</li>
-  <li>Twoje polubienia, podania dalej, komentarze, nowe wpisy, wyciszenia kont oraz wpis przypięty do profilu, jeśli korzystasz z tych funkcji,</li>
+  <li>Twoje polubienia, podania dalej, komentarze, nowe wpisy, obserwowane, wyciszone i zablokowane konta, Twoje listy oraz wpis przypięty do profilu, jeśli korzystasz z tych funkcji,</li>
+  <li>ustawienia moderacji: wyciszone słowa i tagi oraz ustawienia treści dla dorosłych. Są zapisywane na Twoim koncie, dlatego działają też w innych aplikacjach, ale nie są publiczne,</li>
+  <li>zgłoszenia kont i wpisów, jeśli je wysyłasz. Trafiają z wybranym powodem i Twoim opcjonalnym opisem do moderacji Bluesky,</li>
   <li>zdjęcia, które dodajesz do wpisu. Przed wysłaniem EUforia zmniejsza je i zapisuje na nowo, dzięki czemu dane z aparatu, takie jak miejsce wykonania zdjęcia, nie są wysyłane. Zdjęcia są publiczne, tak jak sam wpis,</li>
   <li>filmy, które dodajesz do wpisu. Trafiają najpierw do serwisu wideo Bluesky (video.bsky.app), który je przetwarza i sprawdza, a potem zapisuje na Twoim serwerze. Filmy są publiczne, tak jak sam wpis,</li>
   <li>wyszukiwane przez Ciebie hasła i wyniki wyszukiwania.</li>
 </ul>
-<p>Logujesz się w przeglądarce bezpośrednio u swojego dostawcy. EUforia nie widzi Twojego hasła i prosi tylko o uprawnienia potrzebne do tych funkcji. Polubienia, podania dalej i komentarze są zapisywane na Twoim koncie i publicznie widoczne w sieci. Lista kont wyciszonych nie jest publiczna.</p>
+<p>Logujesz się w przeglądarce bezpośrednio u swojego dostawcy. EUforia nie widzi Twojego hasła i prosi tylko o uprawnienia potrzebne do tych funkcji. Polubienia, podania dalej i komentarze są zapisywane na Twoim koncie i publicznie widoczne w sieci. Listy kont wyciszonych nie są publiczne, blokady i listy są publiczne, tak jak w każdej aplikacji tej sieci.</p>
 
 <h2>4. Gdzie dane są przetwarzane</h2>
 <p>EUforia działa lokalnie na Twoim komputerze i nie ma własnego serwera. Autor nie otrzymuje, nie zapisuje i nie widzi żadnych danych z aplikacji.</p>
-<p>Na komputerze, w folderze %LOCALAPPDATA%\EUforia, zapisywane są tylko ustawienia (w tym lista ukrytych wpisów), dane sesji logowania i pliki robocze odtwarzacza multimediów. Dane sesji są zaszyfrowane za pomocą funkcji systemu Windows (DPAPI) i powiązane z Twoim kontem Windows.</p>
+<p>Na komputerze, w folderze %LOCALAPPDATA%\EUforia (w wersji ze Sklepu Microsoft w folderze danych aplikacji, który zakłada Windows), zapisywane są tylko ustawienia (w tym lista ukrytych wpisów i Twoje szkice), dane sesji logowania i pliki robocze odtwarzacza multimediów. Przycięte filmy powstają na Twoim komputerze w folderze tymczasowym i są usuwane po jednym dniu; oryginał pozostaje bez zmian. Dane sesji są zaszyfrowane za pomocą funkcji systemu Windows (DPAPI) i powiązane z Twoim kontem Windows.</p>
 
 <h2>5. Z jakimi usługami łączy się aplikacja</h2>
 <ul>
@@ -41,6 +43,8 @@
   <li>za pośrednictwem tego serwera z operatorami kanałów, które otwierasz (np. foryou.club dla kanału For You); operator otrzymuje przy tym identyfikator Twojego konta (DID), aby dobrać wpisy,</li>
   <li>podczas logowania z domeną Twojej nazwy użytkownika, z katalogiem plc.directory oraz w razie potrzeby z usługą Bluesky (public.api.bsky.app), aby odnaleźć Twoje konto,</li>
   <li>z serwerami, na których znajdują się obrazy i zdjęcia profilowe, zwykle cdn.bsky.app, a dla GIF-ów t.gifs.bsky.app i k.gifs.bsky.app,</li>
+  <li>ze stroną, do której prowadzi link w Twoim nowym wpisie: EUforia pobiera ją bezpośrednio, bez innych pośredników, aby pokazać podgląd z tytułem, opisem i obrazem,</li>
+  <li>z serwisem KLIPY (api.klipy.com i static.klipy.com), gdy wyszukujesz GIF-y. KLIPY otrzymuje wpisane hasło, język aplikacji oraz losowy identyfikator, który zmienia się przy każdym uruchomieniu EUforii i nie jest powiązany z Twoim kontem. Wybrany GIF jest zapisywany we wpisie jako link, tak jak w aplikacji Bluesky,</li>
   <li>z serwisami multimedialnymi (YouTube, Vimeo, Twitch, GIPHY, Spotify, Apple Music, SoundCloud, Flickr, Bandcamp, plyr.fm i FreeMix), ale dopiero wtedy, gdy naciśniesz przycisk odtwarzania we wpisie. Serwis może wtedy zbierać informacje o Tobie i Twoim urządzeniu oraz używać plików cookie. EUforia otwiera odtwarzacz w trybie prywatnym, dlatego pliki cookie nie są zachowywane na później. Każdy serwis możesz wyłączyć: Ustawienia → Multimedia i treści → Multimedia zewnętrzne.</li>
 </ul>
 <p>Usługi te otrzymują przy tym, jak przy każdym połączeniu internetowym, Twój adres IP. Mogą działać także poza Unią Europejską. Obowiązują ich własne zasady ochrony danych. Linki, obrazy w pełnym rozmiarze i filmy dodane bezpośrednio do wpisu otwierają się w przeglądarce.</p>
@@ -49,7 +53,7 @@
 <p>Autor nie przekazuje ani nie sprzedaje danych i nie używa ich do reklam. Aplikacja nie zawiera narzędzi analitycznych ani śledzących.</p>
 
 <h2>7. Cofnięcie dostępu i usunięcie danych</h2>
-<p>Dostęp możesz zakończyć w każdej chwili w aplikacji: Ustawienia → Wyloguj się. Po usunięciu programu i folderu %LOCALAPPDATA%\EUforia na komputerze nie pozostają żadne dane aplikacji.</p>
+<p>Dostęp możesz zakończyć w każdej chwili w aplikacji: Ustawienia → Wyloguj się. Wpisy, polubienia i ustawienia zapisane na Twoim koncie pozostają tam; możesz nimi zarządzać także w innych aplikacjach. Po odinstalowaniu programu i usunięciu folderu %LOCALAPPDATA%\EUforia na komputerze nie pozostają żadne dane aplikacji; wersję ze Sklepu Microsoft Windows usuwa razem z jej danymi.</p>
 
 <h2>8. Twoje prawa</h2>
 <p>Zgodnie z RODO masz prawo dostępu do danych, ich sprostowania, usunięcia, ograniczenia przetwarzania, sprzeciwu oraz wniesienia skargi do organu nadzorczego. Ponieważ autor nie otrzymuje danych z aplikacji, znajdują się one wyłącznie u Ciebie i w usługach, z których korzystasz.</p>

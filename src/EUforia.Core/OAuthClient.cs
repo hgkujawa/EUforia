@@ -37,10 +37,21 @@ public sealed class OAuthClient(HttpClient http)
         // uploadBlob und getUploadLimits für Zugangsmarken des Videodienstes.
         + "rpc?lxm=com.atproto.repo.uploadBlob&lxm=app.bsky.video.getUploadLimits&lxm=app.bsky.feed.getTimeline&lxm=app.bsky.feed.getPostThread&lxm=app.bsky.graph.muteActor&lxm=app.bsky.graph.unmuteActor&lxm=app.bsky.feed.getFeed&lxm=app.bsky.feed.getFeedSkeleton&lxm=app.bsky.unspecced.getPopularFeedGenerators&lxm=app.bsky.feed.searchPosts&lxm=app.bsky.feed.getAuthorFeed&lxm=app.bsky.actor.getProfile&lxm=app.bsky.graph.getLists&lxm=app.bsky.feed.getPosts&lxm=app.bsky.notification.listNotifications&lxm=app.bsky.notification.getUnreadCount&lxm=app.bsky.notification.updateSeen&lxm=app.bsky.notification.putActivitySubscription&lxm=app.bsky.actor.getPreferences&lxm=app.bsky.actor.putPreferences&lxm=app.bsky.graph.getMutes&lxm=app.bsky.graph.getBlocks&lxm=app.bsky.graph.getListMutes&lxm=app.bsky.graph.getListBlocks&lxm=app.bsky.graph.muteActorList&lxm=app.bsky.graph.unmuteActorList&lxm=app.bsky.graph.getList&lxm=app.bsky.graph.getListsWithMembership&lxm=com.atproto.moderation.createReport&lxm=app.bsky.labeler.getServices&aud=*";
 
-    // Entwicklungs-Client ohne veröffentlichte Metadaten. Vor einer Weitergabe der App durch die
-    // https-Adresse einer client-metadata.json ersetzen.
-    public static readonly string ClientId =
+    /// <summary>
+    /// Veröffentlichte Beschreibung der App (web/euforia-client-metadata.json, auf rentenbaer.de). Ihr scope muss
+    /// genau Scope entsprechen; ein Test prüft das. Nach einer Änderung von Scope die Datei neu hochladen.
+    /// </summary>
+    public const string PublicClientId = "https://rentenbaer.de/euforia-client-metadata.json";
+
+    // Entwicklungs-Client ohne veröffentlichte Metadaten, für Debug-Builds: neue Rechte lassen sich so ohne Hochladen ausprobieren.
+    public static readonly string DevelopmentClientId =
         $"http://localhost?redirect_uri={Uri.EscapeDataString("http://127.0.0.1/callback")}&scope={Uri.EscapeDataString(Scope)}";
+
+#if DEBUG
+    public static readonly string ClientId = DevelopmentClientId;
+#else
+    public static readonly string ClientId = PublicClientId;
+#endif
 
     private readonly Dictionary<string, string> nonces = [];
 
