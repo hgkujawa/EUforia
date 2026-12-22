@@ -322,6 +322,28 @@ public class ActionTests
     }
 
     [TestMethod]
+    public void QuotesShowTheirMedia()
+    {
+        static QuotedPost Quote(string embeds, string labels = "") => FeedParser.Parse(JsonDocument.Parse($$"""
+            {"posts":[{"uri":"at://did:plc:a/app.bsky.feed.post/1","cid":"c","author":{"did":"did:plc:a","handle":"a.test"},"record":{"text":"Seht"},
+             "embed":{"$type":"app.bsky.embed.record#view","record":{"$type":"app.bsky.embed.record#viewRecord","uri":"at://did:plc:b/app.bsky.feed.post/2","cid":"d",
+              "author":{"did":"did:plc:b","handle":"b.test","avatar":"https://x.test/b.jpg"},"value":{"text":""},"labels":[{{labels}}],"embeds":[{{embeds}}] } } } ]}
+            """).RootElement).Posts[0].Quote!;
+
+        var pictures = Quote("""{"$type":"app.bsky.embed.images#view","images":[{"alt":"Bild","thumb":"https://x.test/t.jpg","fullsize":"https://x.test/f.jpg","aspectRatio":{"width":600,"height":500}}]}""",
+            """{"val":"nudity"}""");
+        Assert.AreEqual(1.2, pictures.Images.Single().Ratio);
+        Assert.AreEqual("https://x.test/b.jpg", pictures.Avatar!.AbsoluteUri);
+        CollectionAssert.AreEqual(new[] { "nudity" }, pictures.Labels.ToArray());
+
+        Assert.IsTrue(Quote("""{"$type":"app.bsky.embed.video#view","playlist":"https://x.test/v.m3u8","thumbnail":"https://x.test/v.jpg"}""").HasVideo);
+        Assert.AreEqual("Titel", Quote("""{"$type":"app.bsky.embed.external#view","external":{"uri":"https://y.test/","title":"Titel","description":""}}""").Card!.Title);
+        // Ein Zitat im Zitat mit Bildern: nur die Bilder zählen.
+        Assert.HasCount(1, Quote("""{"$type":"app.bsky.embed.recordWithMedia#view","media":{"$type":"app.bsky.embed.images#view","images":[{"thumb":"https://x.test/t.jpg"}]},"record":{"record":{"$type":"app.bsky.embed.record#viewNotFound"}}}""").Images);
+        Assert.IsEmpty(Quote("").Images);
+    }
+
+    [TestMethod]
     public async Task ContentWarningsAreSelfLabels()
     {
         var writer = new FakeWriter();

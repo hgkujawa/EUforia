@@ -20,7 +20,14 @@ public sealed record LinkCard(Uri Uri, string Title, string Description)
     /// <summary>Ein Mini von mu (eine kleine Web-App im Beitrag); EUforia spielt es nicht selbst ab, sondern öffnet es in mu.</summary>
     public bool IsMini { get; init; } = Uri.Host.Equals("tiles.mu.social", StringComparison.OrdinalIgnoreCase);
 }
-public sealed record QuotedPost(string AuthorName, string AuthorHandle, string Text, string AtUri);
+public sealed record QuotedPost(string AuthorName, string AuthorHandle, string Text, string AtUri)
+{
+    public Uri? Avatar { get; init; }
+    public IReadOnlyList<PostImage> Images { get; init; } = [];
+    public bool HasVideo { get; init; }
+    public LinkCard? Card { get; init; }
+    public IReadOnlyList<string> Labels { get; init; } = [];
+}
 /// <summary>Verweist auf genau eine Fassung eines Eintrags.</summary>
 public sealed record PostRef(string Uri, string Cid);
 
@@ -387,9 +394,22 @@ public static class FeedParser
     {
         if (Str(quoted, "$type") != "app.bsky.embed.record#viewRecord") return null;
         var author = quoted.GetProperty("author");
-        return new(DisplayName(author), author.GetProperty("handle").GetString()!,
-            Prop(quoted, "value") is { } value ? Str(value, "text") ?? "" : "",
-            quoted.GetProperty("uri").GetString()!);
+        var name = DisplayName(author);
+        var handle = author.GetProperty("handle").GetString()!;
+        var uri = quoted.GetProperty("uri").GetString()!;
+        var did = Str(author, "did") ?? "";
+        // Bilder, Video und Linkkarte stehen beim Zitat in einer Liste, sonst gleich aufgebaut wie im Beitrag.
+        var media = new Post
+        {
+            AtUri = uri, Cid = "", AuthorDid = did, AuthorName = name, AuthorHandle = handle,
+            CreatedAt = default, Text = [], Languages = [], WebUri = WebLink(did, uri),
+        };
+        foreach (var embed in Items(quoted, "embeds"))
+            if (Str(embed, "$type") != "app.bsky.embed.record#view") media = WithEmbed(media, embed);
+        return new(name, handle, Prop(quoted, "value") is { } value ? Str(value, "text") ?? "" : "", uri)
+        {
+            Avatar = Web(Str(author, "avatar")), Images = media.Images, HasVideo = media.HasVideo, Card = media.Card, Labels = SensitiveOf(quoted),
+        };
     }
 
     /// <summary>Zerlegt den Text anhand der Facets. Deren Positionen sind UTF-8-Bytes, nicht Zeichen.</summary>

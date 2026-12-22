@@ -81,7 +81,60 @@ public sealed partial class PostView : UserControl
         Quote.Visibility = post.Quote is null ? Visibility.Collapsed : Visibility.Visible;
         QuoteAuthor.ShowText(post.Quote is { } quote ? $"{quote.AuthorName} @{quote.AuthorHandle}" : "");
         SetText(QuoteText, post.Quote?.Text ?? "");
+        ShowQuoteMedia(post.Quote);
     }
+
+    // Im Zitat sind Bilder und Videos nur Vorschau: Ein Klick öffnet den zitierten Beitrag, dort lassen sie sich vergrößern und abspielen.
+    private void ShowQuoteMedia(QuotedPost? quote)
+    {
+        QuoteMedia.Children.Clear();
+        QuoteMedia.RowDefinitions.Clear();
+        QuoteMedia.ColumnDefinitions.Clear();
+        QuoteAvatar.DisplayName = quote?.AuthorName ?? "";
+        QuoteAvatar.ProfilePicture = quote?.Avatar is { } avatar ? new BitmapImage(avatar) { DecodePixelWidth = 40 } : null;
+        var covered = quote is { Labels.Count: > 0 } && App.Store.Settings.Content.ModeFor(quote.Labels) != LabelMode.Show;
+        var images = quote is null || covered ? [] : quote.Images;
+        var card = quote?.Card;
+        SetText(QuoteNote, covered ? Texts.SensitiveMedia : card is not null ? $"{card.Title}\n{card.Uri.Host}" : "");
+        if (!covered && images.Count == 0 && card?.Thumb is { } thumb) images = [new(thumb, card.Uri, card.Title) { Ratio = 1.91 }];
+        var blank = !covered && quote is { HasVideo: true } && images.Count == 0;
+        QuoteMedia.Visibility = images.Count == 0 && !blank ? Visibility.Collapsed : Visibility.Visible;
+
+        var columns = images.Count > 1 ? 2 : 1;
+        for (var i = 0; i < columns; i++) QuoteMedia.ColumnDefinitions.Add(new());
+        for (var i = 0; i < Math.Max(images.Count, blank ? 1 : 0); i++)
+        {
+            if (i % columns == 0) QuoteMedia.RowDefinitions.Add(new() { Height = GridLength.Auto });
+            var image = blank ? null : images[i];
+            var content = new Grid { CornerRadius = new(8), Background = (Brush)Application.Current.Resources["ControlFillColorSecondaryBrush"] };
+            var source = image is null ? null : new BitmapImage(image.Thumb);
+            if (source is not null)
+            {
+                var picture = new Image { Source = source, Stretch = Stretch.UniformToFill, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+                AutomationProperties.SetName(picture, image!.Alt.Length > 0 ? image.Alt : Texts.ImageWithoutDescription);
+                content.Children.Add(picture);
+            }
+            if (quote!.HasVideo) content.Children.Add(PlayBadge());
+            FrameworkElement tile = content;
+            if (columns == 1)
+            {
+                var panel = new AspectPanel { Ratio = image?.Ratio ?? (quote.HasVideo ? 16.0 / 9 : 1), HorizontalAlignment = HorizontalAlignment.Left, Children = { content } };
+                if (source is not null && image!.Ratio is null) source.ImageOpened += (_, _) => panel.Ratio = (double)source.PixelWidth / source.PixelHeight;
+                tile = panel;
+            }
+            else content.Height = 140;
+            Grid.SetColumn(tile, i % columns);
+            Grid.SetRow(tile, i / columns);
+            QuoteMedia.Children.Add(tile);
+        }
+    }
+
+    private static Border PlayBadge() => new()
+    {
+        Width = 56, Height = 56, CornerRadius = new(28), Background = new SolidColorBrush(Windows.UI.Color.FromArgb(0xB0, 0, 0, 0)),
+        HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+        Child = new FontIcon { Glyph = "\uF5B0", FontSize = 24, Foreground = new SolidColorBrush(Microsoft.UI.Colors.White) },
+    };
 
     private void ShowCardMedia(Post? post)
     {
@@ -179,12 +232,7 @@ public sealed partial class PostView : UserControl
         var ratio = still?.Ratio ?? 16.0 / 9;
         var content = new Grid();
         if (still is not null) content.Children.Add(new Image { Source = new BitmapImage(still.Thumb), Stretch = Stretch.UniformToFill });
-        content.Children.Add(new Border
-        {
-            Width = 56, Height = 56, CornerRadius = new(28), Background = new SolidColorBrush(Windows.UI.Color.FromArgb(0xB0, 0, 0, 0)),
-            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-            Child = new FontIcon { Glyph = "\uF5B0", FontSize = 24, Foreground = new SolidColorBrush(Microsoft.UI.Colors.White) },
-        });
+        content.Children.Add(PlayBadge());
         var button = new Button
         {
             Padding = new(0), CornerRadius = new(8), Content = content,

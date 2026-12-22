@@ -66,11 +66,21 @@
                     </StackPanel>
                 </Button>
                 </StackPanel>
-                <Button x:Name="Quote" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="12" Click="OnOpenQuote">
-                    <StackPanel>
-                        <TextBlock x:Name="QuoteAuthor" Style="{ThemeResource CaptionTextBlockStyle}"
+                <Button x:Name="Quote" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12" Click="OnOpenQuote">
+                    <StackPanel Spacing="6">
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <PersonPicture x:Name="QuoteAvatar" Width="20" Height="20" />
+                        <TextBlock x:Name="QuoteAuthor" Grid.Column="1" VerticalAlignment="Center" Style="{ThemeResource CaptionTextBlockStyle}"
                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                        </Grid>
                         <TextBlock x:Name="QuoteText" TextWrapping="Wrap" MaxLines="8" TextTrimming="CharacterEllipsis" />
+                        <Grid x:Name="QuoteMedia" ColumnSpacing="4" RowSpacing="4" />
+                        <TextBlock x:Name="QuoteNote" Style="{ThemeResource CaptionTextBlockStyle}" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                     </StackPanel>
                 </Button>
                 <Grid Margin="-8,0,0,-4">
