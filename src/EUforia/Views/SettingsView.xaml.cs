@@ -17,6 +17,7 @@ public sealed partial class SettingsView : Page
         (Texts.Interactions, "\uE8F2", typeof(InteractionSettingsView)),
         (Texts.Moderation, "\uE83D", typeof(ModerationView)),
         (Texts.Appearance, "\uE790", typeof(AppearanceView)),
+        (Texts.Feedback, "\uED15", typeof(AboutView)),
         (Texts.About, "\uE946", typeof(AboutView)),
     ];
 

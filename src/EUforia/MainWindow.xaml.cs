@@ -121,10 +121,10 @@ public sealed partial class MainWindow : Window
     /// <summary>Zahlen im Menü sofort neu holen, etwa nachdem ein Chat gelesen wurde.</summary>
     public void RefreshUnread() => _ = CheckUnreadAsync();
 
-    public void ShowChat(string id)
+    public void ShowChat(string id, string? draft = null)
     {
-        if (ContentFrame.Content is ChatView shown && shown.Id == id) return;
-        ContentFrame.Navigate(typeof(ChatView), id);
+        if (ContentFrame.Content is ChatView shown && shown.Id == id && draft is null) return;
+        ContentFrame.Navigate(typeof(ChatView), new ChatRequest(id, draft));
     }
 
     public void ShowHome() => Select(typeof(TimelineView));

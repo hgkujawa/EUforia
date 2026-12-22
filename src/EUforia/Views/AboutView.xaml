@@ -16,6 +16,14 @@
             <TextBlock Text="EUforia" Style="{ThemeResource SubtitleTextBlockStyle}" HorizontalTextAlignment="Center" />
             <TextBlock Text="{x:Bind core:Texts.AboutText}" TextWrapping="Wrap" HorizontalTextAlignment="Center" />
             <TextBlock x:Name="VersionText" HorizontalTextAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            <StackPanel Spacing="8" Margin="0,16,0,8" HorizontalAlignment="Center">
+                <TextBlock Text="{x:Bind core:Texts.Feedback}" Style="{ThemeResource BodyStrongTextBlockStyle}" HorizontalTextAlignment="Center" />
+                <TextBlock Text="{x:Bind core:Texts.FeedbackInfo}" TextWrapping="Wrap" HorizontalTextAlignment="Center" />
+                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                    <Button Content="{x:Bind core:Texts.FeedbackByChat}" Style="{ThemeResource AccentButtonStyle}" Click="OnFeedbackChat" />
+                    <Button Content="{x:Bind core:Texts.FeedbackByMail}" Click="OnFeedbackMail" />
+                </StackPanel>
+            </StackPanel>
             <views:LegalLinks HorizontalAlignment="Center" />
             <TextBlock HorizontalTextAlignment="Center" TextWrapping="Wrap">
                 <Run Text="{x:Bind core:Texts.OpenSource}" />

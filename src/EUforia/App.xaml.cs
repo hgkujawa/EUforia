@@ -137,16 +137,37 @@ public partial class App : Application
 
     public static void ShowChat(string id) => window?.ShowChat(id);
 
-    /// <summary>Öffnet den Chat mit einer Person, legt ihn bei Bedarf an.</summary>
-    public static async Task ShowChatWithAsync(string did)
+    /// <summary>Öffnet den Chat mit einer Person, legt ihn bei Bedarf an; draft steht dann schon im Eingabefeld.</summary>
+    public static async Task<bool> ShowChatWithAsync(string did, string? draft = null)
     {
         try
         {
-            if (!await ChatSource.CanMessageAsync(did, default)) { window?.ShowError(Texts.CannotMessage); return; }
-            ShowChat((await ChatSource.ConversationWithAsync(did, default)).Id);
+            if (!await ChatSource.CanMessageAsync(did, default)) { window?.ShowError(Texts.CannotMessage); return false; }
+            window?.ShowChat((await ChatSource.ConversationWithAsync(did, default)).Id, draft);
+            return true;
         }
-        catch (Exception e) { window?.ShowError(Describe(e)); }
+        catch (Exception e) { window?.ShowError(Describe(e)); return false; }
     }
+
+    /// <summary>Wer Feedback per Chat bekommt.</summary>
+    public const string FeedbackHandle = "rentenbaer.de";
+
+    public const string FeedbackMail = "mail@rentenbaer.de";
+
+    /// <summary>Erste Zeile jeder Rückmeldung: Version der App und von Windows, damit Fehler nachvollziehbar sind.</summary>
+    public static string FeedbackHeader =>
+        $"EUforia {typeof(App).Assembly.GetName().Version!.ToString(3)}, Windows {Environment.OSVersion.Version}, {System.Runtime.InteropServices.RuntimeInformation.OSArchitecture}";
+
+    public static async Task SendFeedbackByChatAsync()
+    {
+        if (Account.Session is null && !Source.Demo) { ShowSignIn(); return; }
+        var did = Source.Demo ? "did:plc:demofeedback" : await Source.ResolveHandleAsync(FeedbackHandle);
+        if (did is null) { window?.ShowError(Texts.CannotMessage); return; }
+        await ShowChatWithAsync(did, FeedbackHeader + "\n");
+    }
+
+    public static async Task SendFeedbackByMailAsync() =>
+        await OpenAsync(new($"mailto:{FeedbackMail}?subject={Uri.EscapeDataString(Texts.FeedbackSubject)}&body={Uri.EscapeDataString(FeedbackHeader + "\n\n")}"));
 
     /// <summary>Zeigt Bilder groß in der App, beginnend mit dem angeklickten.</summary>
     public static void ShowImages(IReadOnlyList<PostImage> images, int index) => window?.ShowImages(images, index);

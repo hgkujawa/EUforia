@@ -10,6 +10,9 @@ using Windows.System;
 
 namespace EUforia.Views;
 
+/// <summary>Welcher Chat geöffnet wird, wahlweise mit einem Anfang der Nachricht im Eingabefeld.</summary>
+public sealed record ChatRequest(string Id, string? Draft);
+
 /// <summary>Ein Chat: Verlauf, älteste Nachricht oben, und das Eingabefeld unten.</summary>
 public sealed partial class ChatView : Page
 {
@@ -32,7 +35,12 @@ public sealed partial class ChatView : Page
 
     protected override async void OnNavigatedTo(NavigationEventArgs e)
     {
-        Id = e.Parameter as string ?? "";
+        Id = e.Parameter switch { ChatRequest request => request.Id, string id => id, _ => "" };
+        if (e.Parameter is ChatRequest { Draft: { } draft })
+        {
+            MessageBox.Text = draft;
+            MessageBox.SelectionStart = draft.Length;
+        }
         Progress.Visibility = Visibility.Visible;
         try
         {

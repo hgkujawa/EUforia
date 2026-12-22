@@ -471,6 +471,11 @@ public static class Texts
     public static string ActiveAccounts => L("Najaktywniejsze konta", "Aktivste Konten", "Most active accounts");
     public static string TrendsNote => L("Z Twojej osi czasu, ostatnie 24 godziny", "Aus deiner Timeline, letzte 24 Stunden", "From your timeline, last 24 hours");
     public static string PostsCount(int count) => L(count == 1 ? "1 wpis" : count % 10 is >= 2 and <= 4 && count % 100 is < 12 or > 14 ? $"{count} wpisy" : $"{count} wpisów", count == 1 ? "1 Beitrag" : $"{count} Beiträge", count == 1 ? "1 post" : $"{count} posts");
+    public static string Feedback => L("Opinie i błędy", "Feedback und Fehler", "Feedback and bugs");
+    public static string FeedbackInfo => L("Znalazłeś błąd albo masz pomysł? Napisz do autora EUforii.", "Einen Fehler gefunden oder eine Idee? Schreib dem Autor von EUforia.", "Found a bug or have an idea? Write to the author of EUforia.");
+    public static string FeedbackByChat => L("Napisz na czacie", "Per Chat schreiben", "Send as chat");
+    public static string FeedbackByMail => L("Napisz e-mail", "Per E-Mail schreiben", "Send by email");
+    public static string FeedbackSubject => L("EUforia: opinia", "EUforia: Feedback", "EUforia: feedback");
     public static string Chats => L("Czaty", "Chats", "Chats");
     public static string ChatRequests => L("Prośby", "Anfragen", "Requests");
     public static string NoChats => L("Nie masz jeszcze czatów. Napisz do kogoś z jego profilu.", "Noch keine Chats. Schreib jemandem über sein Profil.", "No chats yet. Message someone from their profile.");
