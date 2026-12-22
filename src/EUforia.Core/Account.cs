@@ -273,6 +273,80 @@ public sealed class Account : IRecordWriter
     /// <summary>Der Moderationsdienst von Bluesky; Meldungen leitet der PDS dorthin weiter.</summary>
     private const string ModerationService = "did:plc:ar7c4by46qjdydhdevvrndac#atproto_labeler";
 
+    // Direktnachrichten laufen über den Chat-Dienst von Bluesky; der Server des Kontos leitet weiter.
+    private const string ChatService = "did:web:api.bsky.chat#bsky_chat";
+
+    private async Task<JsonDocument> ChatGetAsync(string query, CancellationToken ct) =>
+        await SendAsync(HttpMethod.Get, "/xrpc/chat.bsky.convo." + query, null, ct, proxy: ChatService);
+
+    private async Task<JsonDocument> ChatPostAsync(string method, JsonObject body) =>
+        await SendAsync(HttpMethod.Post, "/xrpc/chat.bsky.convo." + method, body.ToJsonString(), CancellationToken.None, proxy: ChatService);
+
+    /// <summary>Chats, zuletzt aktive zuerst; mit requests nur die noch nicht angenommenen Anfragen.</summary>
+    public async Task<(List<Conversation> Items, string? Cursor)> GetConversationsAsync(bool requests, string? cursor, CancellationToken ct = default)
+    {
+        using var json = await ChatGetAsync($"listConvos?limit=50&status={(requests ? "request" : "accepted")}"
+            + (cursor is null ? "" : $"&cursor={Uri.EscapeDataString(cursor)}"), ct);
+        return ChatParser.ParseConversations(json.RootElement);
+    }
+
+    /// <summary>Ungelesene Nachrichten aller Chats, für die Zahl im Menü.</summary>
+    public async Task<int> GetUnreadMessagesAsync(CancellationToken ct = default)
+    {
+        using var json = await ChatGetAsync("listConvos?limit=100&readState=unread", ct);
+        return ChatParser.UnreadCount(ChatParser.ParseConversations(json.RootElement).Items);
+    }
+
+    public async Task<Conversation> GetConversationAsync(string id, CancellationToken ct = default)
+    {
+        using var json = await ChatGetAsync($"getConvo?convoId={Uri.EscapeDataString(id)}", ct);
+        return ChatParser.ParseConversation(json.RootElement.GetProperty("convo"));
+    }
+
+    /// <summary>Der Chat mit einer Person; der Dienst legt ihn an, falls es noch keinen gibt.</summary>
+    public async Task<Conversation> GetConversationWithAsync(string did, CancellationToken ct = default)
+    {
+        using var json = await ChatGetAsync($"getConvoForMembers?members={Uri.EscapeDataString(did)}", ct);
+        return ChatParser.ParseConversation(json.RootElement.GetProperty("convo"));
+    }
+
+    /// <summary>Ob man dieser Person schreiben darf; das legt sie selbst in ihren Einstellungen fest.</summary>
+    public async Task<bool> CanMessageAsync(string did, CancellationToken ct = default)
+    {
+        using var json = await ChatGetAsync($"getConvoAvailability?members={Uri.EscapeDataString(did)}", ct);
+        return json.RootElement.TryGetProperty("canChat", out var can) && can.ValueKind == JsonValueKind.True;
+    }
+
+    /// <summary>Nachrichten, neueste zuerst.</summary>
+    public async Task<(List<ChatMessage> Items, string? Cursor)> GetMessagesAsync(string id, string? cursor, CancellationToken ct = default)
+    {
+        using var json = await ChatGetAsync($"getMessages?limit=50&convoId={Uri.EscapeDataString(id)}"
+            + (cursor is null ? "" : $"&cursor={Uri.EscapeDataString(cursor)}"), ct);
+        return ChatParser.ParseMessages(json.RootElement);
+    }
+
+    public async Task<ChatMessage?> SendMessageAsync(string id, string text)
+    {
+        var message = new JsonObject { ["text"] = text };
+        // Links und Hashtags anklickbar; Erwähnungen braucht ein Chat nicht.
+        if (await Facets.DetectAsync(text, null) is { Count: > 0 } facets) message["facets"] = facets;
+        using var json = await ChatPostAsync("sendMessage", new() { ["convoId"] = id, ["message"] = message });
+        return ChatParser.ParseMessage(json.RootElement);
+    }
+
+    public async Task MarkReadAsync(string id) => (await ChatPostAsync("updateRead", new() { ["convoId"] = id })).Dispose();
+
+    public async Task AcceptAsync(string id) => (await ChatPostAsync("acceptConvo", new() { ["convoId"] = id })).Dispose();
+
+    public async Task LeaveAsync(string id) => (await ChatPostAsync("leaveConvo", new() { ["convoId"] = id })).Dispose();
+
+    public async Task MuteConversationAsync(string id, bool mute) =>
+        (await ChatPostAsync(mute ? "muteConvo" : "unmuteConvo", new() { ["convoId"] = id })).Dispose();
+
+    /// <summary>Löscht eine Nachricht nur für sich selbst; die anderen sehen sie weiter.</summary>
+    public async Task DeleteMessageAsync(string id, string messageId) =>
+        (await ChatPostAsync("deleteMessageForSelf", new() { ["convoId"] = id, ["messageId"] = messageId })).Dispose();
+
     public async Task<List<UserList>> GetOwnListsAsync(CancellationToken ct = default)
     {
         var did = Session?.Did ?? throw new SessionExpiredException();

@@ -460,6 +460,27 @@ public static class Texts
     public static string PostLanguagesTitle => L("Języki wpisów", "Sprachen der Beiträge", "Post languages");
     /// <summary>Anführungszeichen nach der Sprache: „…” im Polnischen, „…“ im Deutschen, “…” im Englischen.</summary>
     public static string Quoted(string text) => L($"„{text}”", $"„{text}“", $"“{text}”");
+    public static string Chats => L("Czaty", "Chats", "Chats");
+    public static string ChatRequests => L("Prośby", "Anfragen", "Requests");
+    public static string NoChats => L("Nie masz jeszcze czatów. Napisz do kogoś z jego profilu.", "Noch keine Chats. Schreib jemandem über sein Profil.", "No chats yet. Message someone from their profile.");
+    public static string NoChatRequests => L("Brak próśb o czat.", "Keine Anfragen.", "No requests.");
+    public static string SignInForChats => L("Zaloguj się, aby czatować.", "Melde dich an, um zu chatten.", "Sign in to chat.");
+    public static string UnreadChats(int count) => L($"Czaty: {count} nowych", $"Chats: {count} neu", $"Chats: {count} new");
+    public static string WriteMessage => L("Napisz wiadomość", "Nachricht schreiben", "Write a message");
+    public static string SendMessage => L("Wyślij", "Senden", "Send");
+    public static string Message => L("Wiadomość", "Nachricht", "Message");
+    public static string AcceptChat => L("Akceptuj", "Annehmen", "Accept");
+    public static string ChatRequestNote(string name) => L($"{name} chce do Ciebie napisać. Gdy zaakceptujesz lub odpowiesz, czat trafi do Twoich czatów.",
+        $"{name} möchte dir schreiben. Wenn du annimmst oder antwortest, wandert der Chat zu deinen Chats.",
+        $"{name} wants to message you. Accept or reply to move the chat to your chats.");
+    public static string LeaveChat => L("Opuść czat", "Chat verlassen", "Leave chat");
+    public static string LeaveChatQuestion => L("Czat zniknie z Twojej listy. Pozostali nadal go widzą.", "Der Chat verschwindet aus deiner Liste. Die anderen sehen ihn weiter.", "The chat disappears from your list. The others still see it.");
+    public static string MuteChat => L("Wycisz czat", "Chat stummschalten", "Mute chat");
+    public static string UnmuteChat => L("Wyłącz wyciszenie czatu", "Stummschaltung aufheben", "Unmute chat");
+    public static string DeleteForMe => L("Usuń u mnie", "Für mich löschen", "Delete for me");
+    public static string MessageDeleted => L("Wiadomość usunięta", "Nachricht gelöscht", "Message deleted");
+    public static string You => L("Ty", "Du", "You");
+    public static string CannotMessage => L("Ta osoba nie przyjmuje od Ciebie wiadomości.", "Diese Person nimmt keine Nachrichten von dir an.", "This person doesn't accept messages from you.");
     public static string Accounts => L("Konta", "Konten", "Accounts");
     public static string AddAccount => L("Dodaj konto", "Konto hinzufügen", "Add account");
     public static string SignOutOf(string handle) => L($"Wyloguj @{handle}", $"@{handle} abmelden", $"Sign out @{handle}");

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="EUforia.Views.ChatView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:core="using:EUforia.Core"
+    xmlns:views="using:EUforia.Views">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Grid MinHeight="56" Padding="16,8" ColumnSpacing="12" BorderThickness="0,0,0,1" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <views:BackButton VerticalAlignment="Center" />
+            <Button x:Name="PersonButton" Grid.Column="1" Click="OnPerson" Padding="4" BorderThickness="0" Background="Transparent" HorizontalAlignment="Left">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <Border x:Name="PictureSlot" />
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock x:Name="TitleText" Style="{ThemeResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                        <TextBlock x:Name="HandleText" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                   TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                    </StackPanel>
+                </StackPanel>
+            </Button>
+            <Button x:Name="OptionsButton" Grid.Column="2" VerticalAlignment="Center" Background="Transparent" BorderThickness="0" Padding="8"
+                    AutomationProperties.Name="{x:Bind core:Texts.More}" ToolTipService.ToolTip="{x:Bind core:Texts.More}" Click="OnOptions">
+                <FontIcon Glyph="&#xE712;" FontSize="16" />
+            </Button>
+        </Grid>
+        <StackPanel Grid.Row="1">
+            <InfoBar x:Name="ErrorBar" Margin="16,8,16,0" Severity="Error" />
+            <InfoBar x:Name="RequestBar" Margin="16,8,16,0" Severity="Informational" IsClosable="False">
+                <InfoBar.ActionButton>
+                    <Button Content="{x:Bind core:Texts.AcceptChat}" Click="OnAccept" Style="{ThemeResource AccentButtonStyle}" />
+                </InfoBar.ActionButton>
+            </InfoBar>
+        </StackPanel>
+        <ScrollViewer x:Name="Scroller" Grid.Row="2" ViewChanged="OnScrolled">
+            <StackPanel Padding="16,8" VerticalAlignment="Bottom">
+                <ProgressRing x:Name="Progress" Margin="16" Visibility="Collapsed" />
+                <StackPanel x:Name="Messages" Spacing="2" />
+            </StackPanel>
+        </ScrollViewer>
+        <Grid Grid.Row="3" Padding="16,8,16,12" ColumnSpacing="8" BorderThickness="0,1,0,0" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBox x:Name="MessageBox" PlaceholderText="{x:Bind core:Texts.WriteMessage}" AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="160"
+                     MaxLength="1000" PreviewKeyDown="OnMessageKey" TextChanged="OnMessageChanged" AutomationProperties.Name="{x:Bind core:Texts.WriteMessage}" />
+            <Button x:Name="SendButton" Grid.Column="1" VerticalAlignment="Bottom" Style="{ThemeResource AccentButtonStyle}" IsEnabled="False" Click="OnSend"
+                    AutomationProperties.Name="{x:Bind core:Texts.SendMessage}" ToolTipService.ToolTip="{x:Bind core:Texts.SendMessage}">
+                <FontIcon Glyph="&#xE724;" FontSize="16" />
+            </Button>
+        </Grid>
+    </Grid>
+</Page>

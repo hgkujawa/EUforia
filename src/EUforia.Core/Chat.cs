@@ -1,0 +1,64 @@
+using System.Text.Json;
+
+namespace EUforia.Core;
+
+/// <summary>Eine Nachricht in einem Chat.</summary>
+public sealed record ChatMessage(string Id, string SenderDid, string Text, DateTimeOffset SentAt)
+{
+    /// <summary>Vom Absender gelöscht; der Dienst zeigt dann nur noch, dass hier etwas stand.</summary>
+    public bool Deleted { get; init; }
+}
+
+/// <summary>Eine Unterhaltung mit einer oder mehreren Personen.</summary>
+public sealed record Conversation(string Id, IReadOnlyList<Profile> Members)
+{
+    public ChatMessage? Last { get; init; }
+    public int Unread { get; init; }
+    public bool Muted { get; init; }
+
+    /// <summary>Eine Anfrage: jemand hat geschrieben, dem man nicht folgt, und sie ist noch nicht angenommen.</summary>
+    public bool IsRequest { get; init; }
+
+    /// <summary>Die anderen Personen, ohne das eigene Konto.</summary>
+    public IReadOnlyList<Profile> Others(string? ownDid) =>
+        Members.Where(m => m.Did != ownDid) is var others && others.Any() ? [.. others] : Members;
+
+    public string Title(string? ownDid) => Texts.Who([.. Others(ownDid).Select(m => m.Name)]);
+}
+
+/// <summary>Liest die Antworten des Chat-Dienstes (chat.bsky.convo.*).</summary>
+public static class ChatParser
+{
+    public static (List<Conversation> Items, string? Cursor) ParseConversations(JsonElement response) =>
+        ([.. FeedParser.Items(response, "convos").Select(ParseConversation)], FeedParser.Str(response, "cursor"));
+
+    public static Conversation ParseConversation(JsonElement convo) =>
+        new(FeedParser.Str(convo, "id") ?? "", [.. FeedParser.Items(convo, "members").Select(FeedParser.ParseProfile)])
+        {
+            Last = FeedParser.Prop(convo, "lastMessage") is { } last ? ParseMessage(last) : null,
+            Unread = convo.TryGetProperty("unreadCount", out var unread) && unread.TryGetInt32(out var n) ? n : 0,
+            Muted = convo.TryGetProperty("muted", out var muted) && muted.ValueKind == JsonValueKind.True,
+            IsRequest = FeedParser.Str(convo, "status") == "request",
+        };
+
+    /// <summary>Nachrichten, neueste zuerst, wie der Dienst sie liefert.</summary>
+    public static (List<ChatMessage> Items, string? Cursor) ParseMessages(JsonElement response) =>
+        ([.. FeedParser.Items(response, "messages").Select(ParseMessage).OfType<ChatMessage>()], FeedParser.Str(response, "cursor"));
+
+    public static ChatMessage? ParseMessage(JsonElement message)
+    {
+        var type = FeedParser.Str(message, "$type") ?? "";
+        if (!type.EndsWith("#messageView", StringComparison.Ordinal) && !type.EndsWith("#deletedMessageView", StringComparison.Ordinal)) return null;
+        var sender = FeedParser.Prop(message, "sender") is { } s ? FeedParser.Str(s, "did") ?? "" : "";
+        var sentAt = DateTimeOffset.TryParse(FeedParser.Str(message, "sentAt"), System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.AssumeUniversal, out var at) ? at : DateTimeOffset.MinValue;
+        return new(FeedParser.Str(message, "id") ?? "", sender, FeedParser.Str(message, "text") ?? "", sentAt)
+        {
+            Deleted = type.EndsWith("#deletedMessageView", StringComparison.Ordinal),
+        };
+    }
+
+    /// <summary>Ungelesene Nachrichten in angenommenen, nicht stummgeschalteten Chats; Anfragen zählen als eine.</summary>
+    public static int UnreadCount(IEnumerable<Conversation> conversations) =>
+        conversations.Where(c => !c.Muted).Sum(c => c.IsRequest ? (c.Unread > 0 ? 1 : 0) : c.Unread);
+}

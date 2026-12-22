@@ -133,6 +133,21 @@ public partial class App : Application
     /// <summary>Zahl der neuen Benachrichtigungen im Menü.</summary>
     public static void SetUnread(int count) => window?.SetUnread(count);
 
+    public static void RefreshUnread() => window?.RefreshUnread();
+
+    public static void ShowChat(string id) => window?.ShowChat(id);
+
+    /// <summary>Öffnet den Chat mit einer Person, legt ihn bei Bedarf an.</summary>
+    public static async Task ShowChatWithAsync(string did)
+    {
+        try
+        {
+            if (!await ChatSource.CanMessageAsync(did, default)) { window?.ShowError(Texts.CannotMessage); return; }
+            ShowChat((await ChatSource.ConversationWithAsync(did, default)).Id);
+        }
+        catch (Exception e) { window?.ShowError(Describe(e)); }
+    }
+
     /// <summary>Zeigt Bilder groß in der App, beginnend mit dem angeklickten.</summary>
     public static void ShowImages(IReadOnlyList<PostImage> images, int index) => window?.ShowImages(images, index);
 

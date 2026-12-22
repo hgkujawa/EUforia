@@ -30,6 +30,10 @@
                                 </Border>
                                 <!-- Benachrichtigungen über neue Beiträge dieses Kontos. -->
                                 <StackPanel x:Name="Actions" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Bottom" Visibility="Collapsed">
+                                <Button x:Name="MessageButton" Width="40" Height="40" Padding="0" CornerRadius="20" Click="OnMessage"
+                                        AutomationProperties.Name="{x:Bind core:Texts.Message}" ToolTipService.ToolTip="{x:Bind core:Texts.Message}">
+                                    <FontIcon Glyph="&#xE8BD;" FontSize="16" />
+                                </Button>
                                 <Button x:Name="BellButton" Width="40" Height="40" Padding="0" CornerRadius="20"
                                         Visibility="Collapsed" AutomationProperties.Name="{x:Bind core:Texts.NotifyMe}" ToolTipService.ToolTip="{x:Bind core:Texts.NotifyMe}">
                                     <FontIcon x:Name="BellIcon" Glyph="&#xEA8F;" FontSize="16" />

@@ -464,6 +464,41 @@ public class ActionTests
     }
 
     [TestMethod]
+    public void ChatsAreReadLikeBluesky()
+    {
+        using var json = System.Text.Json.JsonDocument.Parse("""
+            { "cursor": "next", "convos": [
+              { "id": "c1", "rev": "1", "unreadCount": 3, "muted": false, "status": "accepted",
+                "members": [ { "did": "did:plc:me", "handle": "me.test" }, { "did": "did:plc:tom", "handle": "tom.test", "displayName": "Tom" } ],
+                "lastMessage": { "$type": "chat.bsky.convo.defs#messageView", "id": "m1", "rev": "1", "text": "Hallo", "sender": { "did": "did:plc:tom" }, "sentAt": "2026-12-22T10:00:00.000Z" } },
+              { "id": "c2", "unreadCount": 2, "muted": true, "status": "accepted", "members": [] },
+              { "id": "c3", "unreadCount": 4, "status": "request", "members": [],
+                "lastMessage": { "$type": "chat.bsky.convo.defs#deletedMessageView", "id": "m2", "sender": { "did": "did:plc:x" }, "sentAt": "2026-12-22T09:00:00.000Z" } } ] }
+            """);
+        var (items, cursor) = ChatParser.ParseConversations(json.RootElement);
+        Assert.AreEqual("next", cursor);
+        Assert.HasCount(3, items);
+        Assert.AreEqual("Tom", items[0].Title("did:plc:me"));
+        Assert.AreEqual("Hallo", items[0].Last!.Text);
+        Assert.AreEqual("did:plc:tom", items[0].Last!.SenderDid);
+        Assert.IsTrue(items[1].Muted);
+        Assert.IsTrue(items[2].IsRequest);
+        Assert.IsTrue(items[2].Last!.Deleted);
+        // 3 ungelesene, der stumme Chat zählt nicht, die Anfrage als eine.
+        Assert.AreEqual(4, ChatParser.UnreadCount(items));
+    }
+
+    [TestMethod]
+    public void UnknownChatEntriesAreSkipped()
+    {
+        using var json = System.Text.Json.JsonDocument.Parse("""
+            { "messages": [ { "$type": "chat.bsky.convo.defs#messageView", "id": "a", "text": "x", "sender": { "did": "d" }, "sentAt": "2026-12-22T10:00:00Z" },
+                            { "$type": "chat.bsky.convo.defs#somethingNew", "id": "b" } ] }
+            """);
+        Assert.AreEqual("a", ChatParser.ParseMessages(json.RootElement).Items.Single().Id);
+    }
+
+    [TestMethod]
     public void SessionListKeepsOneSessionPerAccount()
     {
         Session S(string did, string token) => new()

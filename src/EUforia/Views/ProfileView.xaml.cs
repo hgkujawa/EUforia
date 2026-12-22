@@ -85,6 +85,14 @@ public sealed partial class ProfileView : Page
         Details.Visibility = Visibility.Visible;
     }
 
+    private async void OnMessage(object sender, RoutedEventArgs e)
+    {
+        if (shownProfile is not { } profile) return;
+        MessageButton.IsEnabled = false;
+        await App.ShowChatWithAsync(profile.Did);
+        MessageButton.IsEnabled = true;
+    }
+
     private Profile? shownProfile;
     private bool relating;
 
@@ -93,7 +101,7 @@ public sealed partial class ProfileView : Page
         if (shownProfile is not { } profile) return;
         BellButton.Visibility = (profile.CanSubscribe || Source.Demo) && profile.BlockUri is null ? Visibility.Visible : Visibility.Collapsed;
         ShowBell(profile.Subscription);
-        FollowButton.Visibility = profile.BlockUri is null ? Visibility.Visible : Visibility.Collapsed;
+        FollowButton.Visibility = MessageButton.Visibility = profile.BlockUri is null ? Visibility.Visible : Visibility.Collapsed;
         FollowButton.Content = profile.YouFollow ? Texts.YouFollowThem : profile.FollowsYou ? Texts.FollowBack : Texts.Follow;
         FollowButton.Style = profile.YouFollow ? null : (Style)Application.Current.Resources["AccentButtonStyle"];
         var hint = profile.YouFollow ? Texts.Unfollow : (string)FollowButton.Content;

@@ -25,12 +25,14 @@ public sealed partial class MainWindow : Window
         (Texts.Home, "\uE80F", typeof(TimelineView)),
         (Texts.Explore, "\uE721", typeof(SearchView)),
         (Texts.Notifications, "\uEA8F", typeof(NotificationsView)),
+        (Texts.Chats, "\uE8BD", typeof(ChatsView)),
         (Texts.Profile, "\uE77B", typeof(ProfileView)),
         (Texts.Settings, "\uE713", typeof(SettingsView)),
     ];
 
     private readonly List<TextBlock> menuTexts = [];
     private readonly List<InfoBadge> badges = [];
+    private readonly List<InfoBadge> chatBadges = [];
     private Microsoft.UI.Dispatching.DispatcherQueueTimer? unreadTimer;
     private string? pendingSearch;
     private bool syncing;
@@ -72,7 +74,10 @@ public sealed partial class MainWindow : Window
 
     private async Task CheckUnreadAsync()
     {
-        if (App.Account.Session is null && !Source.Demo) { SetUnread(0); wordsFor = null; return; }
+        if (App.Account.Session is null && !Source.Demo) { SetUnread(0); SetChatUnread(0); wordsFor = null; return; }
+        // Chats zuerst: die Seite der Mitteilungen beendet die Abfrage unten vorzeitig.
+        try { SetChatUnread(await ChatSource.UnreadAsync(default)); }
+        catch { }
         // Stummgeschaltete Wörter einmal je Anmeldung vom Konto holen; bis dahin gelten die gemerkten.
         if (!Source.Demo && wordsFor != App.Account.Session?.Did)
         {
@@ -97,6 +102,28 @@ public sealed partial class MainWindow : Window
         foreach (var menu in new[] { SideMenu, BottomMenu })
             if (menu.Items[index] is ListViewItem item)
                 AutomationProperties.SetName(item, count > 0 ? Texts.UnreadNotifications(count) : Texts.Notifications);
+    }
+
+    public void SetChatUnread(int count)
+    {
+        foreach (var badge in chatBadges)
+        {
+            badge.Value = count;
+            badge.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+        var index = Array.FindIndex(Pages, p => p.View == typeof(ChatsView));
+        foreach (var menu in new[] { SideMenu, BottomMenu })
+            if (menu.Items[index] is ListViewItem item)
+                AutomationProperties.SetName(item, count > 0 ? Texts.UnreadChats(count) : Texts.Chats);
+    }
+
+    /// <summary>Zahlen im Menü sofort neu holen, etwa nachdem ein Chat gelesen wurde.</summary>
+    public void RefreshUnread() => _ = CheckUnreadAsync();
+
+    public void ShowChat(string id)
+    {
+        if (ContentFrame.Content is ChatView shown && shown.Id == id) return;
+        ContentFrame.Navigate(typeof(ChatView), id);
     }
 
     public void ShowHome() => Select(typeof(TimelineView));
@@ -216,11 +243,11 @@ public sealed partial class MainWindow : Window
     private ListViewItem MenuItem(string title, string glyph, bool withText)
     {
         var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 16 };
-        if (title == Texts.Notifications)
+        if (title == Texts.Notifications || title == Texts.Chats)
         {
-            // Die Zahl neuer Benachrichtigungen oben rechts am Symbol.
+            // Die Zahl neuer Benachrichtigungen oder Nachrichten oben rechts am Symbol.
             var badge = new InfoBadge { Visibility = Visibility.Collapsed, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new(0, -6, -8, 0) };
-            badges.Add(badge);
+            (title == Texts.Chats ? chatBadges : badges).Add(badge);
             content.Children.Add(new Grid { Children = { new FontIcon { Glyph = glyph, FontSize = 20 }, badge } });
         }
         else content.Children.Add(new FontIcon { Glyph = glyph, FontSize = 20 });
