@@ -169,15 +169,46 @@ public sealed class OAuthClient(HttpClient http)
             throw new EUforiaException(Texts.OtherAccount);
         // Der Anbieter lässt Rechte weg, die in seiner gespeicherten Beschreibung der App noch fehlen,
         // etwa kurz nach einer neuen euforia-client-metadata.json. Ohne sie ginge nichts, also lieber gleich melden.
-        if (token.TryGetProperty("scope", out var granted) && granted.GetString() is { } scope && MissingScopes(Scope, scope).Count > 0)
-            throw new EUforiaException(Texts.ScopeNotGranted);
+        if (token.TryGetProperty("scope", out var granted) && granted.GetString() is { } scope && MissingScopes(Scope, scope) is [var first, ..])
+            throw new EUforiaException($"{Texts.ScopeNotGranted} ({first})");
     }
 
-    /// <summary>Angefragte Rechte, die in den erteilten fehlen.</summary>
+    /// <summary>
+    /// Angefragte Rechte, die in den erteilten fehlen. Der Server schreibt Rechte in eigener Form zurück (sortiert,
+    /// ein einzelner Wert hinter dem Doppelpunkt, Zeichen kodiert); verglichen werden deshalb die einzelnen Bestandteile,
+    /// etwa "rpc lxm=app.bsky.feed.getTimeline aud=*".
+    /// </summary>
     public static IReadOnlyList<string> MissingScopes(string requested, string granted)
     {
-        var given = granted.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToHashSet();
-        return [.. requested.Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(s => !given.Contains(s))];
+        var given = Atoms(granted).ToHashSet();
+        return [.. Atoms(requested).Where(a => !given.Contains(a)).Distinct()];
+    }
+
+    private static readonly Dictionary<string, string> PositionalNames = new()
+    {
+        ["repo"] = "collection", ["rpc"] = "lxm", ["blob"] = "accept", ["account"] = "attr", ["identity"] = "attr", ["include"] = "nsid",
+    };
+
+    private static IEnumerable<string> Atoms(string scopes)
+    {
+        foreach (var scope in scopes.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var query = scope.IndexOf('?');
+            var head = query < 0 ? scope : scope[..query];
+            var colon = head.IndexOf(':');
+            var resource = colon < 0 ? head : head[..colon];
+            var values = new SortedDictionary<string, List<string>>(StringComparer.Ordinal);
+            void Add(string key, string value) { if (!values.TryGetValue(key, out var list)) values[key] = list = []; list.Add(Uri.UnescapeDataString(value)); }
+            // "transition:generic" und Ähnliches haben keinen benannten Parameter.
+            if (colon >= 0) Add(PositionalNames.GetValueOrDefault(resource, ""), head[(colon + 1)..]);
+            if (query >= 0)
+                foreach (var pair in scope[(query + 1)..].Split('&', StringSplitOptions.RemoveEmptyEntries))
+                    if (pair.Split('=', 2) is [var key, var value]) Add(key, value);
+            IEnumerable<string> combined = [resource];
+            foreach (var (key, list) in values)
+                combined = combined.SelectMany(c => list.Select(v => $"{c} {key}={v}"));
+            foreach (var atom in combined) yield return atom;
+        }
     }
 
     private static DateTimeOffset Expiry(JsonElement token) =>

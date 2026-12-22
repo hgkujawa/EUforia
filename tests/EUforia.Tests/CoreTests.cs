@@ -502,7 +502,16 @@ public class ActionTests
     public void MissingScopesAreFound()
     {
         Assert.IsEmpty(OAuthClient.MissingScopes("atproto rpc?lxm=a&aud=*", "rpc?lxm=a&aud=*  atproto"));
-        Assert.AreEqual("rpc?lxm=a&lxm=b&aud=*", OAuthClient.MissingScopes("atproto rpc?lxm=a&lxm=b&aud=*", "atproto rpc?lxm=a&aud=*").Single());
+        Assert.AreEqual("rpc aud=* lxm=b", OAuthClient.MissingScopes("atproto rpc?lxm=a&lxm=b&aud=*", "atproto rpc?lxm=a&aud=*").Single());
+    }
+
+    [TestMethod]
+    public void GrantedScopesInServerFormAreAccepted()
+    {
+        var granted = "atproto blob?accept=image%2F*&accept=video%2F* repo?action=create&action=delete&collection=app.bsky.feed.like rpc:app.bsky.feed.getTimeline?aud=*";
+        Assert.IsEmpty(OAuthClient.MissingScopes("atproto repo?collection=app.bsky.feed.like&action=create&action=delete blob?accept=image/*&accept=video/* rpc?lxm=app.bsky.feed.getTimeline&aud=*", granted));
+        Assert.AreEqual("rpc aud=* lxm=chat.bsky.convo.getLog",
+            OAuthClient.MissingScopes("rpc?lxm=app.bsky.feed.getTimeline&lxm=chat.bsky.convo.getLog&aud=*", granted).Single());
     }
 
     [TestMethod]
