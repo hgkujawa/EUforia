@@ -13,7 +13,7 @@ Texte und Angaben für das Partner Center (Produkt > Store-Einträge). Polnisch 
 - Altersfreigabe (IARC-Fragebogen): Die App zeigt Inhalte anderer Nutzer, erlaubt Austausch mit ihnen und uneingeschränkten Internetzugang über Links. Erwartet wird etwa „ab 12“ bzw. „Teen“.
 - Systemanforderungen: Windows 11, x64
 - Paket bauen: `dotnet build src/EUforia -c Release -p:Platform=x64 -p:Store=true`, hochladen wird `.build/store/EUforia_<Version>_x64.msixupload`.
-- Vorher in `src/EUforia/Package.appxmanifest` Name und Publisher aus dem Partner Center (Produktidentität) eintragen und die Version erhöhen.
+- Für jedes Update in `src/EUforia/Package.appxmanifest` die Version erhöhen (erste Stelle mindestens 1, letzte Stelle immer 0, z. B. 1.0.1.0).
 
 ## Polski
 
@@ -107,3 +107,9 @@ Die Beiträge, Personen und Bilder sind erfunden (`store/showcase`), damit keine
 
 - `perl store/tools/showjson.pl store/showcase` und `powershell -File store/tools/showimg.ps1 -Out store\showcase`
 - `powershell -File store/tools/screenshots.ps1 -Exe <debug EUforia.exe> -OutDir store\screenshots -Lang pl -Show store\showcase` (ebenso `de`, `en`)
+
+## Hinweise für die Zertifizierung (Übermittlungsoptionen)
+
+EUforia braucht ein Konto im AT Protocol. Für die Prüfer ein eigenes Testkonto bei Bluesky anlegen (nicht das eigene) und hier angeben:
+
+> EUforia is a client for Bluesky/Eurosky (AT Protocol). Sign-in happens in the browser via OAuth. Test account: handle `<Testkonto>.bsky.social`, password `<Passwort>`. Click "Przejdź do logowania" (Sign in), enter the handle, approve in the browser, and the timeline loads. The interface language can be switched under Ustawienia (Settings) → Wygląd i język. runFullTrust: packaged WinUI 3 desktop app (Windows App SDK).
