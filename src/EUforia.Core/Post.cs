@@ -55,7 +55,9 @@ public sealed record Post
     public LinkCard? Card { get; init; }
     public QuotedPost? Quote { get; init; }
     public bool HasVideo { get; init; }
-    public bool HasSensitiveMedia { get; init; }
+    /// <summary>Kennzeichnungen für Inhalte für Erwachsene oder drastische Bilder.</summary>
+    public IReadOnlyList<string> Labels { get; init; } = [];
+    public bool HasSensitiveMedia => Labels.Count > 0;
     public required Uri WebUri { get; init; }
 
     // So lesen Bildschirmleser den Beitrag in der Liste vor.
@@ -221,6 +223,9 @@ public static class FeedParser
                 Prop(f, "creator") is { } by ? Str(by, "handle") ?? "" : "",
                 (Str(f, "description") ?? "").Trim()))];
 
+    private static List<string> SensitiveOf(JsonElement e) =>
+        [.. Items(e, "labels").Select(l => Str(l, "val") ?? "").Where(SensitiveLabels.Contains).Distinct()];
+
     private static bool IsSensitive(JsonElement e) => Items(e, "labels").Any(l => SensitiveLabels.Contains(Str(l, "val") ?? ""));
 
     public static PostThread ParseThread(JsonElement response)
@@ -289,7 +294,7 @@ public static class FeedParser
                 && Prop(parent, "author") is { } parentAuthor ? ParsePerson(parentAuthor) : null,
             ThreadRoot = Prop(item, "reply") is { } context && Prop(context, "root") is { } rootView ? TryParsePost(rootView) : null,
             ThreadParent = Prop(item, "reply") is { } context2 && Prop(context2, "parent") is { } parentView ? TryParsePost(parentView) : null,
-            HasSensitiveMedia = IsSensitive(post),
+            Labels = SensitiveOf(post),
             WebUri = WebLink(author.GetProperty("did").GetString()!, uri),
         };
         return Prop(post, "embed") is { } embed ? WithEmbed(result, embed) : result;

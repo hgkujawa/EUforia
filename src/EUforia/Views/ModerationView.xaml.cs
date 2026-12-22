@@ -34,15 +34,79 @@ public sealed partial class ModerationView : Page
         // Erst die gemerkten Wörter, dann der Stand vom Konto.
         words = [.. App.Store.Settings.MutedWords];
         ShowWords();
+        ShowFilters();
         WordsProgress.Visibility = Visibility.Visible;
         try
         {
             words = await Source.LoadMutedWordsAsync(closed.Token);
             ShowWords();
+            ShowFilters();
         }
         catch (Exception) when (closed.IsCancellationRequested) { }
         catch (Exception ex) { ShowError(ex); }
         WordsProgress.Visibility = Visibility.Collapsed;
+    }
+
+    private bool showingFilters;
+
+    private static readonly (string Title, string Hint, bool Adult, Func<ContentFilters, LabelMode> Get, Func<ContentFilters, LabelMode, ContentFilters> Set)[] Labels =
+    [
+        (Texts.Porn, Texts.PornHint, true, f => f.Porn, (f, m) => f with { Porn = m }),
+        (Texts.Sexual, Texts.SexualHint, true, f => f.Sexual, (f, m) => f with { Sexual = m }),
+        (Texts.Nudity, Texts.NudityHint, true, f => f.Nudity, (f, m) => f with { Nudity = m }),
+        (Texts.GraphicMedia, Texts.GraphicMediaHint, false, f => f.Graphic, (f, m) => f with { Graphic = m }),
+    ];
+
+    /// <summary>Je Art von Inhalt drei Knöpfe; ohne Zustimmung sind die für Erwachsene gesperrt und stehen auf Ukryj.</summary>
+    private void ShowFilters()
+    {
+        showingFilters = true;
+        var filters = App.Store.Settings.Content;
+        AdultSwitch.IsOn = filters.AdultContent;
+        AdultSwitch.OnContent = Texts.Allowed;
+        AdultSwitch.OffContent = Texts.NotAllowed;
+        LabelRows.Children.Clear();
+        foreach (var (title, hint, adult, get, set) in Labels)
+        {
+            var row = new StackPanel { Spacing = 4 };
+            row.Children.Add(new TextBlock { Text = title, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
+            row.Children.Add(new TextBlock { Text = hint, Style = (Style)Resources["Hint"] });
+            var choice = new RadioButtons { MaxColumns = 3, IsEnabled = !adult || filters.AdultContent };
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(choice, title);
+            foreach (var name in new[] { Texts.ModeShow, Texts.ModeWarn, Texts.ModeHide }) choice.Items.Add(name);
+            var mode = adult && !filters.AdultContent ? LabelMode.Hide : get(filters);
+            choice.SelectedIndex = (int)mode;
+            choice.SelectionChanged += async (_, _) =>
+            {
+                // RadioButtons melden die Vorauswahl erst später; nur echte Änderungen speichern.
+                var current = App.Store.Settings.Content;
+                if (showingFilters || choice.SelectedIndex < 0 || (adult && !current.AdultContent) || (LabelMode)choice.SelectedIndex == get(current)) return;
+                await SaveFiltersAsync(set(App.Store.Settings.Content, (LabelMode)choice.SelectedIndex));
+            };
+            row.Children.Add(choice);
+            LabelRows.Children.Add(row);
+        }
+        showingFilters = false;
+    }
+
+    private async void OnAdultToggled(object sender, RoutedEventArgs e)
+    {
+        if (showingFilters || AdultSwitch.IsOn == App.Store.Settings.Content.AdultContent) return;
+        await SaveFiltersAsync(App.Store.Settings.Content with { AdultContent = AdultSwitch.IsOn });
+        ShowFilters();
+    }
+
+    private async Task SaveFiltersAsync(ContentFilters filters)
+    {
+        ErrorBar.IsOpen = false;
+        ContentPanel.IsHitTestVisible = false;
+        try { await Source.SaveContentFiltersAsync(filters); }
+        catch (Exception ex)
+        {
+            ShowError(ex);
+            ShowFilters();
+        }
+        ContentPanel.IsHitTestVisible = true;
     }
 
     protected override void OnNavigatedFrom(NavigationEventArgs e) => closed.Cancel();

@@ -66,12 +66,16 @@ public sealed record AppSettings
     /// <summary>Stummgeschaltete Wörter, zuletzt vom Konto geladen. Gespeichert werden sie bei Bluesky.</summary>
     public List<MutedWord> MutedWords { get; init; } = [];
 
+    /// <summary>Filter für Inhalte für Erwachsene, zuletzt vom Konto geladen.</summary>
+    public ContentFilters Content { get; init; } = new();
+
     /// <summary>Konten, deren Weitergaben die App in Listen nicht zeigt. Nur in EUforia.</summary>
     public List<string> HiddenReposters { get; init; } = [];
 
     /// <summary>Ob ein Beitrag wegen der Moderation nicht in Listen erscheint.</summary>
     public bool Mutes(Post post) =>
-        (post.RepostedBy is { } by && HiddenReposters.Contains(by.Did)) || Core.MutedWords.Hides(post, MutedWords, DateTimeOffset.UtcNow);
+        (post.RepostedBy is { } by && HiddenReposters.Contains(by.Did)) || Content.ModeFor(post.Labels) == LabelMode.Hide
+        || Core.MutedWords.Hides(post, MutedWords, DateTimeOffset.UtcNow);
 
     /// <summary>Einzeln ausgeblendete Beiträge, die neuesten zuletzt.</summary>
     public List<string> HiddenPosts { get; init; } = [];
@@ -85,7 +89,7 @@ public sealed record AppSettings
     /// <summary>Ändert sich nur, wenn Listen wegen der Sprach- oder Moderationsfilter neu geladen werden müssen.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public string LanguageFilter => $"{string.Join(',', Languages)}|{ShowPostsWithoutLanguage}" +
-        $"|{string.Join(',', MutedWords.Select(w => $"{w.Value}:{w.TagsOnly}:{w.Expires}"))}|{string.Join(',', HiddenReposters)}";
+        $"|{string.Join(',', MutedWords.Select(w => $"{w.Value}:{w.TagsOnly}:{w.Expires}"))}|{string.Join(',', HiddenReposters)}|{Content}";
 
     /// <summary>Prüft die Sprachangabe des Beitrags; "de-AT" zählt als "de".</summary>
     public bool Accepts(Post post) => post.Languages.Count == 0

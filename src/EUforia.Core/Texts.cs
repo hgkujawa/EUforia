@@ -144,6 +144,21 @@ public static class Texts
     public static string ShowWholeThread => "Pokaż cały wątek";
 
     public static string Moderation => "Moderacja";
+    public static string ShowMedia => "Pokaż";
+    public static string AdultContentTitle => "Treści dla dorosłych";
+    public static string AllowAdultContent => "Zezwalaj na treści dla dorosłych";
+    public static string AdultContentHint => "Bez tej zgody wpisy z nagością i treściami seksualnymi są zawsze ukryte. Ustawienia są zapisywane na Twoim koncie.";
+    public static string Porn => "Pornografia";
+    public static string PornHint => "Treści seksualne o charakterze jednoznacznym";
+    public static string Sexual => "Treści o charakterze seksualnym";
+    public static string SexualHint => "Nagość lub sugestywne treści, które nie są pornografią";
+    public static string Nudity => "Nagość nieerotyczna";
+    public static string NudityHint => "Na przykład sztuka albo edukacja";
+    public static string GraphicMedia => "Drastyczne treści";
+    public static string GraphicMediaHint => "Przemoc, krew, wypadki";
+    public static string ModeShow => "Pokaż";
+    public static string ModeWarn => "Ostrzegaj";
+    public static string ModeHide => "Ukryj";
     public static string MutedWordsTitle => "Wyciszone słowa i tagi";
     public static string MutedWordsHint => "Wpisy z tymi słowami lub tagami nie pojawiają się na stronie głównej, w kanałach ani w wyszukiwaniu. Lista jest zapisywana na Twoim koncie, więc działa też w innych aplikacjach.";
     public static string MutedWordPlaceholder => "Słowo, wyrażenie lub #tag";

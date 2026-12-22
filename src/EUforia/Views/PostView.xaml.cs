@@ -81,7 +81,7 @@ public sealed partial class PostView : UserControl
 
     private void ShowCardMedia(Post? post)
     {
-        var card = post?.HasSensitiveMedia == false ? post.Card : null;
+        var card = post is not null && !Covered(post) ? post.Card : null;
         var player = card?.Player is { } found && App.Store.Settings.CanPlay(found.Service) ? found : null;
         CardMedia.Visibility = card?.Thumb is null && player is null ? Visibility.Collapsed : Visibility.Visible;
         // Das übliche Format der Vorschaubilder, bei Videos schon das des Players.
@@ -118,10 +118,13 @@ public sealed partial class PostView : UserControl
         Images.Children.Clear();
         Images.RowDefinitions.Clear();
         Images.ColumnDefinitions.Clear();
-        var images = post.HasSensitiveMedia ? [] : post.Images;
+        var covered = Covered(post);
+        var images = covered ? [] : post.Images;
         Images.Visibility = images.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
-        SetText(MediaNote, post.HasSensitiveMedia ? Texts.SensitiveMedia
+        SetText(MediaNote, covered ? Texts.SensitiveMedia
             : post.HasVideo ? Texts.VideoInBrowser : "");
+        RevealButton.Content = Texts.ShowMedia;
+        RevealButton.Visibility = covered ? Visibility.Visible : Visibility.Collapsed;
 
         var columns = images.Count == 1 ? 1 : 2;
         for (var i = 0; i < columns; i++) Images.ColumnDefinitions.Add(new());
@@ -205,6 +208,21 @@ public sealed partial class PostView : UserControl
             MarkLinkClicked();
         }
         else if (!nested) OpenUnlessLink(DispatcherQueue, post);
+    }
+
+    // Wer bei einem Beitrag "Pokaż" geklickt hat, sieht dessen Bilder, bis die Ansicht einen anderen zeigt.
+    private string? revealed;
+
+    // Bilder hinter einem Hinweis: bei "Ostrzegaj", und in der Einzelansicht auch bei "Ukryj".
+    private bool Covered(Post post) => post.HasSensitiveMedia && revealed != post.AtUri
+        && App.Store.Settings.Content.ModeFor(post.Labels) != LabelMode.Show;
+
+    private void OnReveal(object sender, RoutedEventArgs e)
+    {
+        if (Post is not Post post) return;
+        revealed = post.AtUri;
+        ShowImages(post);
+        ShowCardMedia(post);
     }
 
     private bool nested;

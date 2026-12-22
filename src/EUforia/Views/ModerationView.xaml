@@ -46,6 +46,14 @@
                             <StackPanel x:Name="WordList" Spacing="2" />
                         </StackPanel>
                     </Expander>
+                    <Expander x:Name="ContentSection" Header="{x:Bind core:Texts.AdultContentTitle}">
+                        <StackPanel x:Name="ContentPanel" Spacing="10">
+                            <ToggleSwitch x:Name="AdultSwitch" Header="{x:Bind core:Texts.AllowAdultContent}" Toggled="OnAdultToggled"
+                                          AutomationProperties.Name="{x:Bind core:Texts.AllowAdultContent}" />
+                            <TextBlock Text="{x:Bind core:Texts.AdultContentHint}" Style="{StaticResource Hint}" />
+                            <StackPanel x:Name="LabelRows" Spacing="12" />
+                        </StackPanel>
+                    </Expander>
                     <Expander x:Name="MutedSection" Header="{x:Bind core:Texts.MutedAccounts}" Expanding="OnExpanding">
                         <StackPanel Spacing="8">
                             <TextBlock Text="{x:Bind core:Texts.MutedAccountsHint}" Style="{StaticResource Hint}" />

@@ -16,7 +16,7 @@ Ein schlanker Client für Eurosky/Bluesky (AT Protocol) unter Windows 11.
 - Benachrichtigungen mit Zähler im Menü, Glocke im Profil für neue Beiträge eines Kontos
 - Startseite zeigt Kommentare unter ihrem Beitrag, höchstens die letzten zwei; fremde Profile mit Folgen, „Obserwuje Cię“ und Menü (Link, Suche, Stummschalten, Blockieren)
 - Kommentieren im Popup mit dem Beitrag darüber, Kommentarbaum mit Verbindungslinien
-- Moderacja: stummgeschaltete Wörter und Tags (beim Konto gespeichert), stummgeschaltete und blockierte Konten, Weitergaben einzelner Konten ausblenden
+- Moderacja: stummgeschaltete Wörter und Tags (beim Konto gespeichert), stummgeschaltete und blockierte Konten, Weitergaben einzelner Konten ausblenden; Filter für Inhalte für Erwachsene und drastische Inhalte (Pokaż / Ostrzegaj / Ukryj, beim Konto gespeichert)
 - Unterhaltungen lesen, kommentieren, liken und weitergeben, eigene Beiträge löschen und anheften, fremde ausblenden und Konten stummschalten
 - YouTube, Spotify und andere externe Medien auf Klick im Beitrag abspielen, je Dienst abschaltbar
 - Drei Spalten, die sich bei schmalem Fenster stufenweise auf die mittlere reduzieren

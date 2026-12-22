@@ -427,6 +427,27 @@ public class ActionTests
     }
 
     [TestMethod]
+    public void ContentFiltersFollowTheAccount()
+    {
+        using var json = System.Text.Json.JsonDocument.Parse("""
+            {"preferences":[{"$type":"app.bsky.actor.defs#adultContentPref","enabled":true},
+            {"$type":"app.bsky.actor.defs#contentLabelPref","label":"nudity","visibility":"warn"},
+            {"$type":"app.bsky.actor.defs#contentLabelPref","label":"porn","visibility":"hide","labelerDid":"did:plc:other"},
+            {"$type":"app.bsky.actor.defs#savedFeedsPrefV2","items":[]}]}
+            """);
+        var filters = ContentFilters.Parse(json.RootElement);
+        Assert.AreEqual(LabelMode.Warn, filters.ModeFor(["nudity"]));
+        Assert.AreEqual(LabelMode.Hide, filters.ModeFor(["nudity", "porn"]), "strictest wins");
+        Assert.AreEqual(LabelMode.Show, filters.ModeFor([]));
+        Assert.AreEqual(LabelMode.Hide, (filters with { AdultContent = false }).ModeFor(["nudity"]), "no consent hides");
+        var put = (filters with { Graphic = LabelMode.Hide }).Apply(json.RootElement).ToJsonString();
+        StringAssert.Contains(put, "savedFeedsPrefV2");
+        StringAssert.Contains(put, "did:plc:other");
+        StringAssert.Contains(put, "\"label\":\"graphic-media\",\"visibility\":\"hide\"");
+        Assert.AreEqual(1, System.Text.RegularExpressions.Regex.Count(put, "adultContentPref"));
+    }
+
+    [TestMethod]
     public void NotificationsAreGrouped()
     {
         static string N(string reason, string who, string? subject = null, bool read = false) =>

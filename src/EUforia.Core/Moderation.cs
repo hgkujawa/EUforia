@@ -105,3 +105,83 @@ public static class MutedWords
         return tokens;
     }
 }
+
+public enum LabelMode { Show, Warn, Hide }
+
+/// <summary>
+/// Wie Beiträge mit Inhalten für Erwachsene oder drastischen Bildern erscheinen. Wie bei Bluesky beim Konto gespeichert
+/// (adultContentPref, contentLabelPref ohne labelerDid); ohne Zustimmung zu Inhalten für Erwachsene sind diese immer ausgeblendet.
+/// </summary>
+public sealed record ContentFilters
+{
+    public bool AdultContent { get; init; }
+    public LabelMode Porn { get; init; } = LabelMode.Hide;
+    public LabelMode Sexual { get; init; } = LabelMode.Warn;
+    public LabelMode Nudity { get; init; } = LabelMode.Show;
+    public LabelMode Graphic { get; init; } = LabelMode.Warn;
+
+    private const string AdultType = "app.bsky.actor.defs#adultContentPref";
+    private const string LabelType = "app.bsky.actor.defs#contentLabelPref";
+    private static readonly string[] Ours = ["porn", "sexual", "nudity", "graphic-media"];
+
+    /// <summary>Die strengste Einstellung unter den Kennzeichnungen des Beitrags.</summary>
+    public LabelMode ModeFor(IReadOnlyList<string> labels)
+    {
+        var mode = LabelMode.Show;
+        foreach (var label in labels)
+        {
+            var next = label switch
+            {
+                "porn" => AdultContent ? Porn : LabelMode.Hide,
+                "sexual" => AdultContent ? Sexual : LabelMode.Hide,
+                "nudity" => AdultContent ? Nudity : LabelMode.Hide,
+                "graphic-media" or "gore" => Graphic,
+                _ => LabelMode.Show,
+            };
+            if (next > mode) mode = next;
+        }
+        return mode;
+    }
+
+    public static ContentFilters Parse(JsonElement response)
+    {
+        var filters = new ContentFilters();
+        foreach (var pref in Items(response, "preferences"))
+        {
+            var type = Str(pref, "$type");
+            if (type == AdultType) filters = filters with { AdultContent = IsTrue(pref, "enabled") };
+            if (type != LabelType || Str(pref, "labelerDid") is not null) continue;
+            var mode = Str(pref, "visibility") switch { "hide" => LabelMode.Hide, "warn" => LabelMode.Warn, _ => LabelMode.Show };
+            filters = Str(pref, "label") switch
+            {
+                "porn" => filters with { Porn = mode },
+                "sexual" => filters with { Sexual = mode },
+                "nudity" => filters with { Nudity = mode },
+                "graphic-media" => filters with { Graphic = mode },
+                _ => filters,
+            };
+        }
+        return filters;
+    }
+
+    /// <summary>Alle Einstellungen unverändert, nur diese ersetzt; Einstellungen für andere Moderationsdienste bleiben.</summary>
+    public JsonArray Apply(JsonElement response)
+    {
+        var result = new JsonArray();
+        foreach (var pref in Items(response, "preferences"))
+        {
+            var type = Str(pref, "$type");
+            if (type == AdultType) continue;
+            if (type == LabelType && Str(pref, "labelerDid") is null && Ours.Contains(Str(pref, "label"))) continue;
+            result.Add(JsonNode.Parse(pref.GetRawText()));
+        }
+        result.Add(new JsonObject { ["$type"] = AdultType, ["enabled"] = AdultContent });
+        foreach (var (label, mode) in new[] { ("porn", Porn), ("sexual", Sexual), ("nudity", Nudity), ("graphic-media", Graphic) })
+            result.Add(new JsonObject
+            {
+                ["$type"] = LabelType, ["label"] = label,
+                ["visibility"] = mode switch { LabelMode.Hide => "hide", LabelMode.Warn => "warn", _ => "ignore" },
+            });
+        return result;
+    }
+}

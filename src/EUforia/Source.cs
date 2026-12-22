@@ -99,8 +99,16 @@ public static class Source
         if (Demo) return App.Store.Settings.MutedWords;
         using var prefs = await App.Account.GetPreferencesAsync(ct);
         var words = MutedWords.Parse(prefs.RootElement);
-        App.Store.SaveSettings(App.Store.Settings with { MutedWords = words });
+        App.Store.SaveSettings(App.Store.Settings with { MutedWords = words, Content = ContentFilters.Parse(prefs.RootElement) });
         return words;
+    }
+
+    public static async Task SaveContentFiltersAsync(ContentFilters filters)
+    {
+        if (!Demo)
+            using (var prefs = await App.Account.GetPreferencesAsync())
+                await App.Account.PutPreferencesAsync(filters.Apply(prefs.RootElement));
+        App.Store.SaveSettings(App.Store.Settings with { Content = filters });
     }
 
     /// <summary>Liest die Einstellungen frisch, damit Änderungen anderer Apps erhalten bleiben, und ersetzt nur die Wörter.</summary>
@@ -210,8 +218,16 @@ public static class Source
     {
         using var prefs = await App.Account.GetPreferencesAsync(ct);
         var words = MutedWords.Parse(prefs.RootElement);
-        App.Store.SaveSettings(App.Store.Settings with { MutedWords = words });
+        App.Store.SaveSettings(App.Store.Settings with { MutedWords = words, Content = ContentFilters.Parse(prefs.RootElement) });
         return words;
+    }
+
+    public static async Task SaveContentFiltersAsync(ContentFilters filters)
+    {
+        if (!Demo)
+            using (var prefs = await App.Account.GetPreferencesAsync())
+                await App.Account.PutPreferencesAsync(filters.Apply(prefs.RootElement));
+        App.Store.SaveSettings(App.Store.Settings with { Content = filters });
     }
 
     public static async Task SaveMutedWordsAsync(List<MutedWord> words)

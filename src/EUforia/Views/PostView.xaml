@@ -34,8 +34,11 @@
                     </Grid>
                 </StackPanel>
                 <RichTextBlock x:Name="Body" TextWrapping="Wrap" />
-                <TextBlock x:Name="MediaNote" Style="{ThemeResource CaptionTextBlockStyle}"
-                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock x:Name="MediaNote" Style="{ThemeResource CaptionTextBlockStyle}" VerticalAlignment="Center"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <HyperlinkButton x:Name="RevealButton" Padding="4,0" Visibility="Collapsed" Click="OnReveal" />
+                </StackPanel>
                 <Grid x:Name="Images" ColumnSpacing="4" RowSpacing="4" />
                 <StackPanel x:Name="Card" CornerRadius="8" BorderThickness="1" BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
                             Background="{ThemeResource ControlFillColorDefaultBrush}">
