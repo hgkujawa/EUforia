@@ -150,7 +150,7 @@ public partial class App : Application
     }
 
     /// <summary>Wer Feedback per Chat bekommt.</summary>
-    public const string FeedbackHandle = "rentenbaer.de";
+    public const string FeedbackHandle = "euforia.eurosky.social";
 
     public const string FeedbackMail = "mail@rentenbaer.de";
 
