@@ -25,6 +25,7 @@ public partial class App : Application
 
     public App()
     {
+        if (!SingleInstance.Claim()) Environment.Exit(0);
 #if DEBUG
         // Für Oberflächentests: --lang de|en.
         if (Source.Demo && Environment.GetCommandLineArgs() is var langArgs && langArgs.Zip(langArgs.Skip(1)).FirstOrDefault(p => p.First == "--lang").Second is { } lang)
@@ -54,6 +55,8 @@ public partial class App : Application
         // Erst hier sind die Ressourcen der App verfügbar, und noch vor dem ersten Fenster.
         Appearance.ApplyAccent(Resources, Store.Settings.Accent);
         window = new MainWindow();
+        window.Closed += (_, _) => SingleInstance.Release();
+        SingleInstance.Listen(() => window?.DispatcherQueue.TryEnqueue(BringToFront));
 #if DEBUG
         // Für automatische Prüfungen: hinter allen Fenstern und ohne den Tastaturfokus zu nehmen.
         if (Source.Demo && Environment.GetCommandLineArgs().Contains("--background"))
@@ -90,7 +93,25 @@ public partial class App : Application
     private static extern nint SetWindowLongPtr(nint window, int index, nint value);
 #endif
 
-    public static void BringToFront() => window?.Activate();
+    public static void BringToFront()
+    {
+        if (window is null) return;
+        var minimized = window.AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter { State: Microsoft.UI.Windowing.OverlappedPresenterState.Minimized };
+#if DEBUG
+        // Testfenster kommen zurück, ohne den Fokus zu nehmen.
+        if (Source.Demo && Environment.GetCommandLineArgs().Contains("--background"))
+        {
+            if (minimized) ((Microsoft.UI.Windowing.OverlappedPresenter)window.AppWindow.Presenter).Restore(false);
+            return;
+        }
+#endif
+        if (minimized) ((Microsoft.UI.Windowing.OverlappedPresenter)window.AppWindow.Presenter).Restore(true);
+        window.Activate();
+        SetForegroundWindow(WindowHandle);
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(nint window);
 
     public static void ShowHome() => window?.ShowHome();
 
@@ -119,6 +140,8 @@ public partial class App : Application
     /// <summary>Startet EUforia neu, etwa nach einer Änderung des Designs.</summary>
     public static void Restart()
     {
+        // Sonst hielte sich der neue Start für einen zweiten.
+        SingleInstance.Release();
 #if STORE
         // Im Paket startet Windows die App neu; ein direkter Start der EXE hätte keine Paketidentität.
         Microsoft.Windows.AppLifecycle.AppInstance.Restart("");
