@@ -44,6 +44,10 @@ public sealed record Post
     public required string AuthorHandle { get; init; }
     public Uri? Avatar { get; init; }
     public required DateTimeOffset CreatedAt { get; init; }
+    /// <summary>Wann der Server den Beitrag zuerst gesehen hat; davon an läuft die Frist zum Bearbeiten.</summary>
+    public DateTimeOffset? IndexedAt { get; init; }
+    /// <summary>Gesetzt, wenn der Beitrag nachträglich bearbeitet wurde.</summary>
+    public DateTimeOffset? EditedAt { get; init; }
     public required IReadOnlyList<TextSegment> Text { get; init; }
     public required IReadOnlyList<string> Languages { get; init; }
     public Person? RepostedBy { get; init; }
@@ -306,6 +310,8 @@ public static class FeedParser
             CreatedAt = DateTimeOffset.TryParse(Str(record, "createdAt") ?? Str(post, "indexedAt"),
                 CultureInfo.InvariantCulture, out var created) ? created : DateTimeOffset.UtcNow,
             Text = Segments(Str(record, "text") ?? "", record),
+            IndexedAt = DateTimeOffset.TryParse(Str(post, "indexedAt"), CultureInfo.InvariantCulture, out var indexed) ? indexed : null,
+            EditedAt = DateTimeOffset.TryParse(Str(post, "editedAt"), CultureInfo.InvariantCulture, out var edited) ? edited : null,
             Languages = [.. Items(record, "langs").Where(l => l.ValueKind == JsonValueKind.String).Select(l => l.GetString()!)],
             RepostedBy = Prop(item, "reason") is { } reason && Prop(reason, "by") is { } by ? ParsePerson(by) : null,
             ReplyTo = Prop(item, "reply") is { } reply && Prop(reply, "parent") is { } parent

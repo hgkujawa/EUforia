@@ -324,6 +324,36 @@ public sealed class Account : IRecordWriter
         return NotificationParser.Parse(json.RootElement);
     }
 
+    /// <summary>
+    /// Ändert den Text eines eigenen Beitrags. Bluesky nimmt das nur einmal an, in den ersten fünf Minuten
+    /// und nur für Text, Links und Sprache; alles andere im Beitrag bleibt, wie es ist.
+    /// Liefert den Beitrag so, wie ihn der Server danach zeigt.
+    /// </summary>
+    public async Task<Post> EditPostAsync(Post post, string text, Func<string, Task<string?>>? resolve)
+    {
+        var parts = post.AtUri.Split('/');
+        using var current = await GetAsync($"/xrpc/com.atproto.repo.getRecord?repo={Uri.EscapeDataString(parts[2])}&collection=app.bsky.feed.post&rkey={parts[4]}", CancellationToken.None);
+        // Wurde der Beitrag inzwischen anderswo geändert, nichts überschreiben.
+        if (current.RootElement.GetProperty("cid").GetString() != post.Cid) throw new EUforiaException(Texts.PostChangedMeanwhile);
+        var record = JsonNode.Parse(current.RootElement.GetProperty("value").GetRawText())!.AsObject();
+        text = text.Replace("\r\n", "\n").Replace('\r', '\n').Trim();
+        record["text"] = text;
+        if (await Facets.DetectAsync(text, resolve) is { Count: > 0 } facets) record["facets"] = facets;
+        else record.Remove("facets");
+        using var put = await PostAsync("com.atproto.repo.putRecord", new()
+        {
+            ["collection"] = "app.bsky.feed.post", ["rkey"] = parts[4], ["record"] = record, ["swapRecord"] = post.Cid,
+        });
+        var cid = put.RootElement.GetProperty("cid").GetString();
+        // Der eigene Server nimmt jede Änderung an; erst wenn Bluesky sie zeigt, hat es geklappt.
+        for (var i = 0; i < 15; i++)
+        {
+            await Task.Delay(1000);
+            if ((await GetPostsAsync([post.AtUri])).FirstOrDefault() is { } shown && shown.Cid == cid) return shown;
+        }
+        throw new EUforiaException(Texts.EditNotConfirmed);
+    }
+
     /// <summary>Beiträge zu at://-Adressen, höchstens 25 auf einmal.</summary>
     public async Task<List<Post>> GetPostsAsync(IEnumerable<string> uris, CancellationToken ct = default)
     {

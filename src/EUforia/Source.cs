@@ -24,6 +24,19 @@ public static class Source
         savedNow[post.AtUri] = save;
     }
 
+    public static async Task<Post> EditPostAsync(Post post, string text)
+    {
+#if DEBUG
+        // Im Demo-Modus nur so tun, als hätte der Server die Änderung übernommen.
+        if (Demo)
+        {
+            await Task.Delay(500);
+            return post with { Text = [new(text.Replace('\r', '\n').Trim())], EditedAt = DateTimeOffset.UtcNow };
+        }
+#endif
+        return await App.Account.EditPostAsync(post, text, ResolveHandleAsync);
+    }
+
     public static async Task<TimelinePage> SavedAsync(string? cursor, CancellationToken ct)
     {
 #if DEBUG

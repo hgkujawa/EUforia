@@ -77,8 +77,23 @@ public sealed partial class ThreadView : Page
             var thread = await Source.ThreadAsync(uri, closed.Token);
             if (closed.IsCancellationRequested) return;
             post = thread.Post;
-            foreach (var parent in thread.Parents) Parents.Children.Add(View(parent));
-            Main.Child = View(thread.Post);
+            // Ein langer Beitrag liest sich als ein Stück: Teile nummeriert, Fortsetzungen direkt unter dem Beitrag.
+            var chain = LongPosts.ChainOf(thread);
+            string? Part(int position) => chain is null ? null : Texts.Part(position, chain.Count);
+            for (var i = 0; i < thread.Parents.Count; i++) Parents.Children.Add(View(thread.Parents[i], part: Part(i + 1)));
+            Main.Child = View(thread.Post, part: Part(chain?.Position ?? 0));
+            Continuation.Children.Clear();
+            if (chain is not null)
+            {
+                for (var i = 0; i < chain.Continuation.Count; i++)
+                    Continuation.Children.Add(View(chain.Continuation[i].Post, part: Part(chain.Position + i + 1)));
+                // Kommentare zu allen Teilen stehen gemeinsam darunter.
+                var parts = chain.Continuation.Select(r => r.Post.AtUri).ToHashSet();
+                var replies = thread.Replies.Where(r => !parts.Contains(r.Post.AtUri))
+                    .Concat(chain.Continuation.SelectMany(c => c.Replies.Where(r => !parts.Contains(r.Post.AtUri))))
+                    .ToList();
+                thread = thread with { Replies = replies };
+            }
             shownThread = thread;
             ShowReplies();
             Composer.Visibility = thread.Post.CanReply ? Visibility.Visible : Visibility.Collapsed;
@@ -160,10 +175,10 @@ public sealed partial class ThreadView : Page
 
     private static Microsoft.UI.Xaml.Media.Brush Divider => (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["DividerStrokeColorDefaultBrush"];
 
-    private static PostView View(Post post, bool lineBelow = false, bool divider = true)
+    private static PostView View(Post post, bool lineBelow = false, bool divider = true, string? part = null)
     {
         App.Actions.Refresh(post);
-        return new() { LineBelow = lineBelow, NoDivider = !divider, Post = post };
+        return new() { LineBelow = lineBelow, NoDivider = !divider, Part = part, Post = post };
     }
 
     private void ShowMore()

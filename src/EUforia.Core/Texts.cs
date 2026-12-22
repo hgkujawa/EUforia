@@ -492,6 +492,16 @@ public static class Texts
     public static string FeedbackByMail => L("Napisz e-mail", "Per E-Mail schreiben", "Send by email");
     public static string FeedbackSubject => L("EUforia: opinia", "EUforia: Feedback", "EUforia: feedback");
     public static string SignInForSaved => L("Zaloguj się, aby zapisywać wpisy.", "Melde dich an, um Beiträge zu speichern.", "Sign in to save posts.");
+    public static string EditPost => L("Edytuj wpis", "Beitrag bearbeiten", "Edit post");
+    public static string EditTimeLeft(TimeSpan left) => L($"Edytuj ({left:m\\:ss})", $"Bearbeiten ({left:m\\:ss})", $"Edit ({left:m\\:ss})");
+    public static string EditNote => L("Wpis można edytować raz, w ciągu 5 minut od publikacji. Zmienia się tylko tekst.", "Ein Beitrag lässt sich einmal bearbeiten, innerhalb von 5 Minuten nach dem Veröffentlichen. Geändert wird nur der Text.", "A post can be edited once, within 5 minutes of posting. Only the text changes.");
+    public static string Edited => L("edytowano", "bearbeitet", "edited");
+    public static string PostEdited => L("Wpis został zmieniony.", "Beitrag geändert.", "Post changed.");
+    public static string PostChangedMeanwhile => L("Wpis został w międzyczasie zmieniony gdzie indziej.", "Der Beitrag wurde inzwischen anderswo geändert.", "The post was changed elsewhere in the meantime.");
+    public static string EditNotConfirmed => L("Bluesky nie przyjął zmiany. Być może minęło już 5 minut, wpis był już edytowany albo konto jest młodsze niż 7 dni.", "Bluesky hat die Änderung nicht übernommen. Vielleicht sind die 5 Minuten vorbei, der Beitrag wurde schon einmal bearbeitet oder das Konto ist jünger als 7 Tage.", "Bluesky did not take the change. Maybe the 5 minutes are over, the post was already edited, or the account is less than 7 days old.");
+    public static string PartsCount(int parts) => L($"{parts} części", $"{parts} Teile", $"{parts} parts");
+    public static string TooManyParts => L($"Najwyżej {LongPosts.MaxParts} części", $"Höchstens {LongPosts.MaxParts} Teile", $"At most {LongPosts.MaxParts} parts");
+    public static string Part(int position, int count) => $"{position}/{count}";
     public static string Saved => L("Zapisane", "Gespeichert", "Saved");
     public static string SavePost => L("Zapisz wpis", "Beitrag speichern", "Save post");
     public static string UnsavePost => L("Usuń z zapisanych", "Aus „Gespeichert“ entfernen", "Remove from saved");

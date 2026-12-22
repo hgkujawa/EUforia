@@ -515,6 +515,42 @@ public class ActionTests
     }
 
     [TestMethod]
+    public void LongPostsAreSplitAtGoodPlaces()
+    {
+        var sentence = "Das ist ein ganz normaler Satz mit ein paar Wörtern darin. ";
+        var text = string.Concat(Enumerable.Repeat(sentence, 12)).Trim();
+        var parts = LongPosts.Split(text);
+        Assert.IsTrue(parts.Count > 1);
+        Assert.IsTrue(parts.All(p => Facets.Length(p) <= PostActions.MaxLength));
+        Assert.IsTrue(parts.Take(parts.Count - 1).All(p => p.EndsWith('.')), "an Satzenden getrennt");
+        Assert.AreEqual(text.Replace(" ", ""), string.Concat(parts).Replace(" ", ""), "nichts geht verloren");
+        Assert.AreEqual(1, LongPosts.Split("kurz").Count);
+        var paragraphs = LongPosts.Split(new string('a', 200) + "\n\n" + new string('b', 200));
+        CollectionAssert.AreEqual(new[] { new string('a', 200), new string('b', 200) }, paragraphs.ToArray());
+        Assert.IsTrue(LongPosts.Split(new string('x', 700)).All(p => p.Length <= 300), "ohne Leerzeichen hart getrennt");
+    }
+
+    [TestMethod]
+    public void SelfChainsAreNumbered()
+    {
+        static Post P(string id, string did) => new()
+        {
+            AtUri = "at://" + did + "/app.bsky.feed.post/" + id, Cid = id, AuthorDid = did, AuthorName = did, AuthorHandle = did,
+            CreatedAt = DateTimeOffset.Parse("2026-12-22T10:00:00Z").AddMinutes(id[0]), Text = [], Languages = [], WebUri = new("https://bsky.app/"),
+        };
+        var thread = new PostThread([], P("a", "me"), [
+            new(P("x", "other"), []),
+            new(P("b", "me"), [new(P("c", "me"), []), new(P("y", "other"), [])]),
+        ]);
+        var chain = LongPosts.ChainOf(thread)!;
+        Assert.AreEqual(1, chain.Position);
+        Assert.AreEqual(3, chain.Count);
+        CollectionAssert.AreEqual(new[] { "b", "c" }, chain.Continuation.Select(r => r.Post.Cid).ToArray());
+        Assert.IsNull(LongPosts.ChainOf(new PostThread([P("o", "other")], P("a", "me"), [new(P("b", "me"), [])])));
+        Assert.AreEqual(2, LongPosts.ChainOf(new PostThread([P("a", "me")], P("b", "me"), []))!.Position);
+    }
+
+    [TestMethod]
     public void MiniCardsAreRecognized()
     {
         static Post Card(string link, string tile) => FeedParser.ParsePost(System.Text.Json.JsonDocument.Parse($$"""

@@ -191,6 +191,20 @@ public sealed class PostActions(IRecordWriter writer, Func<string, Task<string?>
         }));
     }
 
+    /// <summary>
+    /// Ein langer Beitrag: der erste Teil wie ein normaler Beitrag (mit Bildern, Video oder Linkkarte),
+    /// jeder weitere als Antwort auf den vorigen. Liefert den ersten Teil.
+    /// </summary>
+    public async Task<Post> PublishLongAsync(IReadOnlyList<string> parts, string language, Post? parent, Profile author, string authorDid,
+        IReadOnlyList<ImageUpload>? images = null, VideoUpload? video = null, IProgress<int>? progress = null,
+        InteractionSettings? interactions = null, LinkDraft? link = null, ImageUpload? linkImage = null)
+    {
+        var first = await PublishAsync(parts[0], language, parent, author, authorDid, images, video, progress, interactions, link, linkImage);
+        var previous = first;
+        foreach (var part in parts.Skip(1)) previous = await PublishAsync(part, language, previous, author, authorDid, interactions: interactions);
+        return first;
+    }
+
     public async Task DeleteAsync(Post post)
     {
         await writer.DeleteAsync(post.AtUri);

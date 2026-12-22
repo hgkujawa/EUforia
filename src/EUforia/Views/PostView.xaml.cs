@@ -50,7 +50,8 @@ public sealed partial class PostView : UserControl
         Author.Inlines.Clear();
         Author.Inlines.AddText(post.AuthorName, run => run.FontWeight = FontWeights.SemiBold);
         Author.Inlines.Add(new Run { Text = " @" + post.AuthorHandle, Foreground = Context.Foreground });
-        Time.Content = Ago(post.CreatedAt);
+        // Teil eines langen Beitrags ("2/5") und ob er bearbeitet wurde.
+        Time.Content = (Part is { } part ? part + " · " : "") + Ago(post.CreatedAt) + (post.EditedAt is null ? "" : " · " + Texts.Edited);
         ToolTipService.SetToolTip(Time, post.CreatedAt.ToLocalTime().ToString("f", Texts.Culture) + " – " + Texts.OpenPost);
         Context.Inlines.Clear();
         if (post.IsPinned) Context.Inlines.Add(new Run { Text = Texts.PinnedPost });
@@ -230,6 +231,9 @@ public sealed partial class PostView : UserControl
 
     /// <summary>Linie unter dem Profilbild nach unten, zu den Antworten darunter. Vor Post setzen.</summary>
     internal bool LineBelow { get => lineBelow; set => lineBelow = value; }
+
+    /// <summary>Position in einem langen Beitrag, etwa "2/5"; vor dem Setzen von Post festlegen.</summary>
+    internal string? Part { get; set; }
 
     /// <summary>Ohne Trennlinie unten, wenn die Umgebung selbst trennt. Vor Post setzen.</summary>
     internal bool NoDivider { get; set; }

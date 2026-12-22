@@ -79,14 +79,17 @@ public sealed partial class ComposeView : UserControl
     private void OnTextChanged(object sender, TextChangedEventArgs? e)
     {
         var length = Facets.Length(PostBox.Text);
-        Remaining.Text = (PostActions.MaxLength - length).ToString(Texts.Culture);
+        // Längere Texte werden zu einem Beitrag in mehreren Teilen, jeder weitere als eigene Antwort darunter.
+        var parts = length > PostActions.MaxLength ? LongPosts.Split(PostBox.Text).Count : 1;
+        var tooMany = parts > LongPosts.MaxParts;
+        Remaining.Text = parts > 1 ? (tooMany ? Texts.TooManyParts : Texts.PartsCount(parts)) : (PostActions.MaxLength - length).ToString(Texts.Culture);
         Remaining.Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources[
-            length > PostActions.MaxLength ? "SystemFillColorCriticalBrush" : "TextFillColorSecondaryBrush"];
+            tooMany ? "SystemFillColorCriticalBrush" : "TextFillColorSecondaryBrush"];
         ShowLength(length);
         ShowDraftsButton();
         UpdateLinkCard();
         // Bluesky erlaubt in einem Beitrag entweder Bilder oder ein Video.
-        SendButton.IsEnabled = !sending && (length > 0 || images.Count > 0 || video is not null || gif is not null) && length <= PostActions.MaxLength;
+        SendButton.IsEnabled = !sending && (length > 0 || images.Count > 0 || video is not null || gif is not null) && !tooMany;
         ImageButton.IsEnabled = !sending && video is null && gif is null && images.Count < PostActions.MaxImages;
         VideoButton.IsEnabled = !sending && video is null && gif is null && images.Count == 0;
         GifButton.IsEnabled = !sending && GifPicker.Available && video is null && gif is null && images.Count == 0;
@@ -94,9 +97,12 @@ public sealed partial class ComposeView : UserControl
 
     private void ShowLength(int length)
     {
-        var over = length > PostActions.MaxLength;
-        LengthBar.Width = ToolBar.ActualWidth * Math.Min(1.0, (double)length / PostActions.MaxLength);
-        LengthBar.Background = over ? TooLong : (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["SystemFillColorSuccessBrush"];
+        // Bei mehreren Teilen zeigt der Balken, wie voll der letzte Teil ist.
+        var over = length > PostActions.MaxLength && LongPosts.Split(PostBox.Text).Count > LongPosts.MaxParts;
+        var last = length > PostActions.MaxLength ? Facets.Length(LongPosts.Split(PostBox.Text)[^1]) : length;
+        LengthBar.Width = ToolBar.ActualWidth * Math.Min(1.0, (double)last / PostActions.MaxLength);
+        LengthBar.Background = over ? TooLong : (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources[
+            length > PostActions.MaxLength ? "SystemFillColorAttentionBrush" : "SystemFillColorSuccessBrush"];
     }
 
     // Kräftiges Rot statt des hellen Systemtons im dunklen Design.
@@ -486,7 +492,7 @@ public sealed partial class ComposeView : UserControl
             var language = ((PostLanguage)LanguageBox.SelectedItem).Code;
             // TextBox trennt Zeilen mit "\r".
             var parent = replyTo;
-            var post = await App.Actions.PublishAsync(PostBox.Text.Replace('\r', '\n'), language, parent, await Source.OwnProfileAsync(), Source.CurrentDid!, images.ToList(), video,
+            var post = await App.Actions.PublishLongAsync(LongPosts.Split(PostBox.Text.Replace('\r', '\n')), language, parent, await Source.OwnProfileAsync(), Source.CurrentDid!, images.ToList(), video,
                 new Progress<int>(percent => ShowNote(Texts.VideoProcessing(percent))), Interactions.Value,
                 gif is not null ? gif.ToLinkDraft(gifAlt) : images.Count == 0 && video is null ? linkCard : null,
                 gif is not null ? gifStill : images.Count == 0 && video is null ? linkImage : null);

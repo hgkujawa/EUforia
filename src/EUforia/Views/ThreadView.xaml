@@ -17,6 +17,8 @@
                 <ProgressRing x:Name="Progress" Margin="24" Visibility="Collapsed" />
                 <StackPanel x:Name="Parents" />
                 <Border x:Name="Main" />
+                <!-- Fortsetzungen eines langen Beitrags: die eigenen Antworten des Autors direkt darunter. -->
+                <StackPanel x:Name="Continuation" />
                 <Border x:Name="Composer" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,0,0,1" Visibility="Collapsed">
                     <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="16,10" Background="Transparent" BorderThickness="0"
                             CornerRadius="0" Click="OnComment" AutomationProperties.Name="{x:Bind core:Texts.CommentAction}">

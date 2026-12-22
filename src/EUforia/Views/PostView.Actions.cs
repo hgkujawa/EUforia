@@ -59,6 +59,59 @@ public sealed partial class PostView
         catch (Exception e) { App.ShowError(e); }
     }
 
+    private async Task EditAsync(Post post)
+    {
+        if (XamlRoot is null) return;
+        var box = new TextBox
+        {
+            Text = string.Concat(post.Text.Select(t => t.Link is { } link && t.Text != link.OriginalString ? link.OriginalString : t.Text)), AcceptsReturn = true, TextWrapping = TextWrapping.Wrap,
+            MinHeight = 140, MaxHeight = 320, Width = 460,
+        };
+        ScrollViewer.SetVerticalScrollBarVisibility(box, ScrollBarVisibility.Auto);
+        var count = new TextBlock { HorizontalAlignment = HorizontalAlignment.Right, Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"] };
+        var error = new TextBlock { TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed, Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["SystemFillColorCriticalBrush"] };
+        var panel = new StackPanel { Spacing = 8 };
+        panel.Children.Add(new TextBlock { Text = Texts.EditNote, TextWrapping = TextWrapping.Wrap, Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["TextFillColorSecondaryBrush"] });
+        panel.Children.Add(box);
+        panel.Children.Add(count);
+        panel.Children.Add(error);
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot, RequestedTheme = ActualTheme, Title = Texts.EditPost, Content = panel,
+            PrimaryButtonText = Texts.Save, CloseButtonText = Texts.Cancel, DefaultButton = ContentDialogButton.Primary,
+        };
+        void Count()
+        {
+            var length = Facets.Length(box.Text);
+            count.Text = $"{length} / {PostActions.MaxLength}";
+            dialog.IsPrimaryButtonEnabled = length is > 0 and <= PostActions.MaxLength;
+        }
+        box.TextChanged += (_, _) => Count();
+        Count();
+        Post? changed = null;
+        dialog.PrimaryButtonClick += async (_, args) =>
+        {
+            var wait = args.GetDeferral();
+            try
+            {
+                dialog.IsPrimaryButtonEnabled = false;
+                error.Visibility = Visibility.Collapsed;
+                changed = await Source.EditPostAsync(post, box.Text);
+            }
+            catch (Exception e)
+            {
+                error.Text = App.Describe(e);
+                error.Visibility = Visibility.Visible;
+                args.Cancel = true;
+                Count();
+            }
+            finally { wait.Complete(); }
+        };
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary || changed is null) return;
+        Post = changed;
+        App.ShowNotice(Texts.PostEdited);
+    }
+
     private void OnMenu(object sender, RoutedEventArgs e)
     {
         if (Post is not Post post) return;
@@ -78,6 +131,9 @@ public sealed partial class PostView
         if (post.AuthorDid == Source.CurrentDid)
         {
             menu.Items.Add(new MenuFlyoutSeparator());
+            // Bearbeiten geht einmal, in den ersten fünf Minuten.
+            if (post.EditedAt is null && post.IndexedAt is { } indexed && DateTimeOffset.UtcNow - indexed is var age && age < TimeSpan.FromMinutes(5) && age >= TimeSpan.Zero)
+                Add(Texts.EditTimeLeft(TimeSpan.FromMinutes(5) - age), "\uE70F", () => Run(EditAsync));
             var pinned = App.Actions.StateOf(post).IsPinned;
             Add(pinned ? Texts.UnpinFromProfile : Texts.PinToProfile, pinned ? "\uE77A" : "\uE718", () => Run(App.Actions.TogglePinAsync));
             Add(Texts.DeletePost, "\uE74D", () => ConfirmDelete(post));
