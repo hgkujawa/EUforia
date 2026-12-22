@@ -55,6 +55,8 @@ public sealed record Post
     public IReadOnlyList<Post> Comments { get; init; } = [];
     public IReadOnlyList<PostImage> Images { get; init; } = [];
     public LinkCard? Card { get; init; }
+    /// <summary>Unter "Gespeichert" abgelegt (Lesezeichen, nur für einen selbst sichtbar).</summary>
+    public bool Bookmarked { get; init; }
     public QuotedPost? Quote { get; init; }
     public bool HasVideo { get; init; }
     /// <summary>Kennzeichnungen für Inhalte für Erwachsene oder drastische Bilder.</summary>
@@ -183,6 +185,19 @@ public static class FeedParser
         return new(posts, Str(response, "cursor"));
     }
 
+    /// <summary>Gespeicherte Beiträge (app.bsky.bookmark.getBookmarks); gelöschte oder gesperrte fallen weg.</summary>
+    public static TimelinePage ParseBookmarks(JsonElement response)
+    {
+        var posts = new List<Post>();
+        foreach (var bookmark in Items(response, "bookmarks"))
+        {
+            if (Prop(bookmark, "item") is not { } item || Str(item, "$type") is { } type && type != "app.bsky.feed.defs#postView") continue;
+            try { posts.Add(ParsePost(item) with { Bookmarked = true }); }
+            catch (Exception e) when (e is InvalidOperationException or KeyNotFoundException or FormatException) { }
+        }
+        return new(posts, Str(response, "cursor"));
+    }
+
     public static Profile ParseProfile(JsonElement profile) =>
         new(DisplayName(profile), Str(profile, "handle") ?? "", Web(Str(profile, "avatar")))
         {
@@ -275,6 +290,7 @@ public static class FeedParser
             Cid = Str(post, "cid") ?? "",
             Root = Prop(record, "reply") is { } thread && Prop(thread, "root") is { } root ? ParseRef(root) : null,
             LikeUri = Str(viewer, "like"),
+            Bookmarked = IsTrue(viewer, "bookmarked"),
             RepostUri = Str(viewer, "repost"),
             Likes = Number(post, "likeCount"),
             Reposts = Number(post, "repostCount"),

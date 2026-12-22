@@ -66,6 +66,15 @@ public sealed partial class PostView
         if (post.Text.Count > 0) Add(Texts.CopyText, "\uE8C8", () => Copy(string.Concat(post.Text.Select(t => t.Text))));
         Add(Texts.CopyLink, "\uE71B", () => Copy(post.WebUri.ToString()));
         Add(Texts.OpenInBrowserMenu, "\uE8A7", async () => await App.OpenAsync(post.WebUri));
+        if (Source.CurrentDid is not null)
+        {
+            var saved = Source.IsSaved(post);
+            Add(saved ? Texts.UnsavePost : Texts.SavePost, saved ? "\uE735" : "\uE734", () => Run(async p =>
+            {
+                await Source.SaveAsync(p, !saved);
+                if (!saved) App.ShowNotice(Texts.PostSaved, Texts.Undo, async () => await Source.SaveAsync(p, false));
+            }));
+        }
         if (post.AuthorDid == Source.CurrentDid)
         {
             menu.Items.Add(new MenuFlyoutSeparator());

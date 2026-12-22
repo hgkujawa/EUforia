@@ -491,6 +491,12 @@ public static class Texts
     public static string FeedbackByChat => L("Napisz na czacie", "Per Chat schreiben", "Send as chat");
     public static string FeedbackByMail => L("Napisz e-mail", "Per E-Mail schreiben", "Send by email");
     public static string FeedbackSubject => L("EUforia: opinia", "EUforia: Feedback", "EUforia: feedback");
+    public static string SignInForSaved => L("Zaloguj się, aby zapisywać wpisy.", "Melde dich an, um Beiträge zu speichern.", "Sign in to save posts.");
+    public static string Saved => L("Zapisane", "Gespeichert", "Saved");
+    public static string SavePost => L("Zapisz wpis", "Beitrag speichern", "Save post");
+    public static string UnsavePost => L("Usuń z zapisanych", "Aus „Gespeichert“ entfernen", "Remove from saved");
+    public static string PostSaved => L("Zapisano. Znajdziesz go w „Zapisane“.", "Gespeichert. Du findest ihn unter „Gespeichert“.", "Saved. You can find it under “Saved”.");
+    public static string NoSavedPosts => L("Nie masz jeszcze zapisanych wpisów. Zapisz wpis w jego menu „…“, a pojawi się tutaj. Widzisz je tylko Ty.", "Noch keine gespeicherten Beiträge. Speichere einen Beitrag über sein Menü „…“, dann erscheint er hier. Nur du siehst sie.", "No saved posts yet. Save a post from its “…” menu and it shows up here. Only you can see them.");
     public static string MiniNote => L("Mini z mu · otwiera się w mu", "Mini aus mu · öffnet sich in mu", "Mini from mu · opens in mu");
     public static string Chats => L("Czaty", "Chats", "Chats");
     public static string ChatRequests => L("Prośby", "Anfragen", "Requests");

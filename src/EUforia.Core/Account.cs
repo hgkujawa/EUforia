@@ -268,6 +268,20 @@ public sealed class Account : IRecordWriter
         }
     }
 
+    /// <summary>Legt einen Beitrag unter "Gespeichert" ab oder nimmt ihn heraus. Das sieht nur man selbst.</summary>
+    public async Task BookmarkAsync(string uri, string cid, bool save)
+    {
+        // Ohne "repo": Lesezeichen verwaltet die AppView, nicht das eigene Repository.
+        var body = save ? new JsonObject { ["uri"] = uri, ["cid"] = cid } : new JsonObject { ["uri"] = uri };
+        (await SendAsync(HttpMethod.Post, "/xrpc/app.bsky.bookmark." + (save ? "createBookmark" : "deleteBookmark"), body.ToJsonString(), CancellationToken.None)).Dispose();
+    }
+
+    public async Task<TimelinePage> GetBookmarksAsync(string? cursor, CancellationToken ct = default)
+    {
+        using var json = await GetAsync("/xrpc/app.bsky.bookmark.getBookmarks?limit=50" + (cursor is null ? "" : "&cursor=" + Uri.EscapeDataString(cursor)), ct);
+        return FeedParser.ParseBookmarks(json.RootElement);
+    }
+
     /// <summary>Die eigenen Profil-Links direkt aus dem Repository, in der Reihenfolge des Profils.</summary>
     public async Task<IReadOnlyList<LinkEdit>> GetOwnLinksAsync()
     {

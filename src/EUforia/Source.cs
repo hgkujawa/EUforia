@@ -5,6 +5,40 @@ namespace EUforia;
 /// <summary>Woher die Seiten ihre Beiträge holen: vom angemeldeten Konto oder im Demo-Modus aus öffentlichen Daten.</summary>
 public static class Source
 {
+    // Was in dieser Sitzung gespeichert oder entfernt wurde, bis die Beiträge neu geladen sind.
+    private static readonly Dictionary<string, bool> savedNow = [];
+
+    public static bool IsSaved(Post post) => savedNow.TryGetValue(post.AtUri, out var saved) ? saved : post.Bookmarked;
+
+    public static async Task SaveAsync(Post post, bool save)
+    {
+#if DEBUG
+        if (Demo)
+        {
+            demoSaved.RemoveAll(p => p.AtUri == post.AtUri);
+            if (save) demoSaved.Insert(0, post with { Bookmarked = true });
+        }
+        else
+#endif
+        await App.Account.BookmarkAsync(post.AtUri, post.Cid, save);
+        savedNow[post.AtUri] = save;
+    }
+
+    public static async Task<TimelinePage> SavedAsync(string? cursor, CancellationToken ct)
+    {
+#if DEBUG
+        if (Demo) return new([.. demoSaved], null);
+#endif
+        var page = await App.Account.GetBookmarksAsync(cursor, ct);
+        // Frisch geladen gilt wieder, was der Server sagt.
+        if (cursor is null) savedNow.Clear();
+        return page;
+    }
+
+#if DEBUG
+    private static readonly List<Post> demoSaved = [];
+#endif
+
 #if DEBUG
     // "EUforia.exe --demo" zeigt öffentliche Beiträge, um die Oberfläche ohne Konto zu prüfen.
     public static readonly bool Demo = Environment.GetCommandLineArgs().Contains("--demo");
