@@ -13,7 +13,7 @@ namespace EUforia.Views;
 public sealed partial class TrendsPanel : UserControl
 {
     // So viele Seiten der Timeline zu je 50 Beiträgen höchstens, alle zehn Minuten neu.
-    private const int MaxPages = 4;
+    private const int MaxPages = 10;
     private static readonly TimeSpan Interval = TimeSpan.FromMinutes(10);
 
     private readonly StackPanel panel = new() { Spacing = 16 };
