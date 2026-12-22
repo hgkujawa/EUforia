@@ -251,6 +251,15 @@ public static class Texts
     public static string RemoveVideo => "Usuń wideo";
     public static string VideoTooLong => "Wideo może trwać najwyżej 3 minuty.";
     public static string VideoTooLarge => "Wideo może mieć najwyżej 100 MB.";
+    public static string TrimVideo => "Przytnij wideo";
+    public static string TrimHint => "Bluesky przyjmuje wideo do 3 minut i 100 MB. Wybierz fragment, a EUforia przygotuje go do wysłania. Oryginał pozostaje bez zmian.";
+    public static string TrimStart => "Początek";
+    public static string TrimEnd => "Koniec";
+    public static string TrimLength(string length) => $"Długość: {length} (najwyżej 3:00)";
+    public static string TrimQuality => "Jakość";
+    public static string TrimAction => "Przytnij";
+    public static string TrimFailed => "Nie udało się przyciąć wideo.";
+    public static string TrimStillTooLarge => "Fragment jest nadal większy niż 100 MB. Wybierz krótszy fragment albo 720p.";
     public static string VideoUnreadable => "Nie można odczytać tego wideo.";
     public static string VideoLimit => "Dzienny limit wideo został osiągnięty. Spróbuj ponownie później.";
     public static string VideoFailed => "Nie udało się przetworzyć wideo.";

@@ -151,22 +151,31 @@ public sealed partial class ComposeView : UserControl
     private async void OnAddVideo(object sender, RoutedEventArgs e)
     {
         var files = await PickAsync("EUforia.Videos", Windows.Storage.Pickers.PickerLocationId.VideosLibrary, [.. VideoTypes.Keys], "--video", multiple: false);
-        if (files is not [var file]) return;
+        if (files is [var file]) await AttachVideoAsync(file, trim: false, replace: null);
+    }
+
+    /// <summary>Hängt ein Video an. Zu lange oder zu große Videos (oder auf Wunsch jedes) gehen erst durch den Zuschnitt.</summary>
+    private async Task AttachVideoAsync(Windows.Storage.StorageFile original, bool trim, Grid? replace)
+    {
         ImageButton.IsEnabled = VideoButton.IsEnabled = SendButton.IsEnabled = false;
         try
         {
-            var properties = await file.Properties.GetVideoPropertiesAsync();
-            var size = (await file.GetBasicPropertiesAsync()).Size;
-            if (properties.Duration > PostActions.MaxVideoLength) { ShowNote(Texts.VideoTooLong); return; }
+            var file = original;
+            var (properties, size, width, height) = await ReadVideoAsync(file);
+            if (trim || properties.Duration > PostActions.MaxVideoLength || (long)size > PostActions.MaxVideoBytes)
+            {
+                if (await VideoTrimmer.ShowAsync(this, original, properties.Duration, width, height) is not { } trimmed) return;
+                file = trimmed;
+                (properties, size, width, height) = await ReadVideoAsync(file);
+            }
+            if (properties.Duration > PostActions.MaxVideoLength + TimeSpan.FromSeconds(1)) { ShowNote(Texts.VideoTooLong); return; }
             if ((long)size > PostActions.MaxVideoBytes) { ShowNote(Texts.VideoTooLarge); return; }
-            int width = (int)properties.Width, height = (int)properties.Height;
-            if (properties.Orientation is Windows.Storage.FileProperties.VideoOrientation.Rotate90 or Windows.Storage.FileProperties.VideoOrientation.Rotate270)
-                (width, height) = (height, width);
+            if (replace is not null) Attachments.Children.Remove(replace);
 
             var path = file.Path;
             video = new VideoUpload(() => File.OpenRead(path), VideoTypes[file.FileType], width, height, "");
             var picture = new BitmapImage();
-            using (var thumb = await file.GetThumbnailAsync(Windows.Storage.FileProperties.ThumbnailMode.VideosView, 200))
+            using (var thumb = await original.GetThumbnailAsync(Windows.Storage.FileProperties.ThumbnailMode.VideosView, 200))
                 if (thumb is not null) await picture.SetSourceAsync(thumb);
             var cell = Thumbnail(picture, Texts.RemoveVideo, () => video = null, alt => video = video! with { Alt = alt });
             // Abspielzeichen auf dunklem Kreis, damit es auch auf hellen Bildern zu sehen ist.
@@ -181,11 +190,26 @@ public sealed partial class ComposeView : UserControl
                     HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
                 },
             });
+            var cut = Overlay(new FontIcon { Glyph = "\uE8C6", FontSize = 12 }, Texts.TrimVideo);
+            cut.HorizontalAlignment = HorizontalAlignment.Left;
+            cut.VerticalAlignment = VerticalAlignment.Top;
+            cut.Click += async (_, _) => await AttachVideoAsync(original, trim: true, replace: cell);
+            cell.Children.Add(cut);
             Attachments.Children.Add(cell);
             AttachNote.Visibility = Visibility.Collapsed;
         }
         catch (Exception) { ShowNote(Texts.VideoUnreadable); }
         finally { OnTextChanged(this, null); }
+    }
+
+    private static async Task<(Windows.Storage.FileProperties.VideoProperties Properties, ulong Size, int Width, int Height)> ReadVideoAsync(Windows.Storage.StorageFile file)
+    {
+        var properties = await file.Properties.GetVideoPropertiesAsync();
+        var size = (await file.GetBasicPropertiesAsync()).Size;
+        int width = (int)properties.Width, height = (int)properties.Height;
+        if (properties.Orientation is Windows.Storage.FileProperties.VideoOrientation.Rotate90 or Windows.Storage.FileProperties.VideoOrientation.Rotate270)
+            (width, height) = (height, width);
+        return (properties, size, width, height);
     }
 
     private static async Task<IReadOnlyList<Windows.Storage.StorageFile>> PickAsync(string memory, Windows.Storage.Pickers.PickerLocationId start,
