@@ -1,18 +1,22 @@
 namespace EUforia.Core;
 
-public sealed record PostLanguage(string Code, string Name);
+/// <summary>Sprache eines Beitrags; der Name folgt der Sprache der Oberfläche.</summary>
+public sealed record PostLanguage(string Code)
+{
+    public string Name => Code switch { "de" => Texts.German, "pl" => Texts.Polish, _ => Texts.NoLanguage };
+}
 
 public static class PostLanguages
 {
     /// <summary>Auswählbare Sprachen. Weitere EU-Amtssprachen hier ergänzen.</summary>
     public static IReadOnlyList<PostLanguage> Available { get; } =
     [
-        new("de", Texts.German),
-        new("pl", Texts.Polish),
+        new("de"),
+        new("pl"),
     ];
 
     /// <summary>Für eigene Beiträge: die Sprachen und dazu "nicht festgelegt", dann ohne Sprachangabe.</summary>
-    public static IReadOnlyList<PostLanguage> ForWriting { get; } = [.. Available, new("", Texts.NoLanguage)];
+    public static IReadOnlyList<PostLanguage> ForWriting { get; } = [.. Available, new("")];
 }
 
 /// <summary>Angehefteter Feed mit dem Namen und Bild vom Zeitpunkt des Anheftens.</summary>
@@ -68,6 +72,9 @@ public sealed record AppSettings
 
     /// <summary>"light" oder "dark", null wie in Windows.</summary>
     public string? Theme { get; init; }
+
+    /// <summary>Sprache der Oberfläche: pl, de oder en.</summary>
+    public string UiLanguage { get; init; } = "pl";
 
     /// <summary>Akzentfarbe als #RRGGBB, null wie in Windows.</summary>
     public string? Accent { get; init; }

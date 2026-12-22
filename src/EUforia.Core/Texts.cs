@@ -3,391 +3,481 @@ using System.Globalization;
 namespace EUforia.Core;
 
 /// <summary>
-/// Alle sichtbaren Texte der App, zurzeit nur auf Polnisch. Deutsch und Englisch kommen später dazu,
-/// deshalb stehen Texte nur hier und nie direkt in Oberfläche oder Logik.
+/// Alle sichtbaren Texte der App auf Polnisch, Deutsch und Englisch. Texte stehen nur hier und nie direkt in Oberfläche oder Logik.
+/// Die Sprache wird beim Start festgelegt (Use); ein Wechsel gilt nach einem Neustart.
 /// </summary>
 public static class Texts
 {
-    public static CultureInfo Culture { get; } = CultureInfo.GetCultureInfo("pl-PL");
+    /// <summary>Die Sprachen der Oberfläche, jeweils in ihrer eigenen Sprache benannt.</summary>
+    public static IReadOnlyList<(string Code, string Name)> UiLanguages { get; } = [("pl", "Polski"), ("de", "Deutsch"), ("en", "English")];
+
+    public static string Language { get; private set; } = "pl";
+    public static CultureInfo Culture { get; private set; } = CultureInfo.GetCultureInfo("pl-PL");
+
+    /// <summary>Legt die Sprache fest; unbekannte Codes ergeben Polnisch.</summary>
+    public static void Use(string? code)
+    {
+        Language = code is "de" or "en" ? code : "pl";
+        Culture = CultureInfo.GetCultureInfo(Language switch { "de" => "de-DE", "en" => "en-GB", _ => "pl-PL" });
+    }
+
+    private static string L(string pl, string de, string en) => Language switch { "de" => de, "en" => en, _ => pl };
 
     // Menü und Seiten
-    public static string Menu => "Menu";
-    public static string Home => "Strona główna";
-    public static string Explore => "Odkrywaj";
-    public static string Search => "Szukaj";
-    public static string Profile => "Profil";
-    public static string Settings => "Ustawienia";
-    public static string Refresh => "Odśwież";
-    public static string RefreshHint => "Odśwież (F5)";
+    public static string Menu => L("Menu", "Menü", "Menu");
+    public static string Home => L("Strona główna", "Startseite", "Home");
+    public static string Explore => L("Odkrywaj", "Entdecken", "Explore");
+    public static string Search => L("Szukaj", "Suchen", "Search");
+    public static string Profile => L("Profil", "Profil", "Profile");
+    public static string Settings => L("Ustawienia", "Einstellungen", "Settings");
+    public static string Refresh => L("Odśwież", "Aktualisieren", "Refresh");
+    public static string RefreshHint => L("Odśwież (F5)", "Aktualisieren (F5)", "Refresh (F5)");
 
     // Startseite
-    public static string WelcomeTitle => "Witaj w EUforii";
-    public static string WelcomeText => "Zaloguj się kontem Eurosky lub Bluesky, aby czytać swoją oś czasu.";
-    public static string WelcomeAgain => "EUforia ma nowe funkcje i potrzebuje na nie Twojej zgody. Zaloguj się jeszcze raz.";
-    public static string GoToSignIn => "Przejdź do logowania";
+    public static string WelcomeTitle => L("Witaj w EUforii", "Willkommen bei EUforia", "Welcome to EUforia");
+    public static string WelcomeText => L("Zaloguj się kontem Eurosky lub Bluesky, aby czytać swoją oś czasu.",
+        "Melde dich mit deinem Eurosky- oder Bluesky-Konto an, um deine Timeline zu lesen.",
+        "Sign in with your Eurosky or Bluesky account to read your timeline.");
+    public static string WelcomeAgain => L("EUforia ma nowe funkcje i potrzebuje na nie Twojej zgody. Zaloguj się jeszcze raz.",
+        "EUforia hat neue Funktionen und braucht dafür deine Zustimmung. Bitte melde dich noch einmal an.",
+        "EUforia has new features and needs your permission for them. Please sign in again.");
+    public static string GoToSignIn => L("Przejdź do logowania", "Zur Anmeldung", "Go to sign-in");
 
-    public static string QuoteOfTheDay => "Myśl dnia";
+    public static string QuoteOfTheDay => L("Myśl dnia", "Gedanke des Tages", "Thought of the day");
 
     // Feeds
-    public static string Following => "Obserwowani";
-    public static string Feeds => "Kanały";
-    public static string PinnedFeeds => "Przypięte kanały";
-    public static string FindFeeds => "Odkryj nowe kanały";
-    public static string FindFeedsHint => "Szukaj kanałów";
-    public static string FeedsInfo => "Kanał to lista wpisów, którą według własnych reguł układa jego autor. Przypięte kanały są na stronie głównej. Twój wybór dotyczy tylko EUforii.";
-    public static string FollowingInfo => "Wpisy osób, które obserwujesz. Zawsze na pierwszym miejscu.";
-    public static string FeedBy(string handle) => $"Autor: @{handle}";
-    public static string Pin => "Przypnij";
-    public static string Unpin => "Odepnij";
-    public static string PinFeed(string name) => $"Przypnij kanał: {name}";
-    public static string UnpinFeed(string name) => $"Odepnij kanał: {name}";
-    public static string NoFeeds => "Nie znaleziono kanałów.";
+    public static string Following => L("Obserwowani", "Folge ich", "Following");
+    public static string Feeds => L("Kanały", "Feeds", "Feeds");
+    public static string PinnedFeeds => L("Przypięte kanały", "Angeheftete Feeds", "Pinned feeds");
+    public static string FindFeeds => L("Odkryj nowe kanały", "Neue Feeds entdecken", "Discover new feeds");
+    public static string FindFeedsHint => L("Szukaj kanałów", "Feeds suchen", "Search feeds");
+    public static string FeedsInfo => L("Kanał to lista wpisów, którą według własnych reguł układa jego autor. Przypięte kanały są na stronie głównej. Twój wybór dotyczy tylko EUforii.",
+        "Ein Feed ist eine Liste von Beiträgen, die sein Autor nach eigenen Regeln zusammenstellt. Angeheftete Feeds stehen auf der Startseite. Deine Auswahl gilt nur in EUforia.",
+        "A feed is a list of posts its author puts together by their own rules. Pinned feeds appear on the home page. Your choice only applies in EUforia.");
+    public static string FollowingInfo => L("Wpisy osób, które obserwujesz. Zawsze na pierwszym miejscu.",
+        "Beiträge der Leute, denen du folgst. Immer an erster Stelle.", "Posts from people you follow. Always first.");
+    public static string FeedBy(string handle) => L($"Autor: @{handle}", $"Von @{handle}", $"By @{handle}");
+    public static string Pin => L("Przypnij", "Anheften", "Pin");
+    public static string Unpin => L("Odepnij", "Lösen", "Unpin");
+    public static string PinFeed(string name) => L($"Przypnij kanał: {name}", $"Feed anheften: {name}", $"Pin feed: {name}");
+    public static string UnpinFeed(string name) => L($"Odepnij kanał: {name}", $"Feed lösen: {name}", $"Unpin feed: {name}");
+    public static string NoFeeds => L("Nie znaleziono kanałów.", "Keine Feeds gefunden.", "No feeds found.");
 
     // Beiträge
-    public static string LoadMore => "Wczytaj więcej";
-    public static string NoPosts => "Nie znaleziono pasujących wpisów.";
-    public static string NoPostsYet => "Na razie nie znaleziono pasujących wpisów.";
-    public static string EndOfList => "To już wszystko.";
-    public static string HiddenByFilter(int count) => $"Ukryte przez filtr języka: {count}.";
-    public static string RepostedBy(string name) => $"Podane dalej przez: {name}";
-    public static string ReplyTo(string name) => $"W odpowiedzi do: {name}";
-    public static string OpenInBrowser => "otwórz w przeglądarce";
-    public static string SensitiveMedia => "Ukryto wrażliwe multimedia";
-    public static string VideoInBrowser => "Wideo: otwórz w przeglądarce, aby odtworzyć";
-    public static string ImageWithoutDescription => "Obraz bez opisu";
-    public static string Close => "Zamknij";
-    public static string CloseHint => "Zamknij (Esc)";
-    public static string ProfileUnavailable => "Nie udało się wczytać profilu.";
-    public static string Now => "teraz";
-    public static string Minutes(int count) => $"{count} min";
-    public static string Hours(int count) => $"{count} godz.";
+    public static string LoadMore => L("Wczytaj więcej", "Mehr laden", "Load more");
+    public static string NoPosts => L("Nie znaleziono pasujących wpisów.", "Keine passenden Beiträge gefunden.", "No matching posts found.");
+    public static string NoPostsYet => L("Na razie nie znaleziono pasujących wpisów.", "Bisher keine passenden Beiträge gefunden.", "No matching posts found yet.");
+    public static string EndOfList => L("To już wszystko.", "Das war alles.", "That's everything.");
+    public static string HiddenByFilter(int count) => L($"Ukryte przez filtr języka: {count}.", $"Vom Sprachfilter ausgeblendet: {count}.", $"Hidden by the language filter: {count}.");
+    public static string RepostedBy(string name) => L($"Podane dalej przez: {name}", $"Geteilt von {name}", $"Reposted by {name}");
+    public static string ReplyTo(string name) => L($"W odpowiedzi do: {name}", $"Antwort an {name}", $"Reply to {name}");
+    public static string OpenInBrowser => L("otwórz w przeglądarce", "im Browser öffnen", "open in browser");
+    public static string SensitiveMedia => L("Ukryto wrażliwe multimedia", "Heikle Medien ausgeblendet", "Sensitive media hidden");
+    public static string VideoInBrowser => L("Wideo: otwórz w przeglądarce, aby odtworzyć", "Video: zum Abspielen im Browser öffnen", "Video: open in browser to play");
+    public static string ImageWithoutDescription => L("Obraz bez opisu", "Bild ohne Beschreibung", "Image without description");
+    public static string Close => L("Zamknij", "Schließen", "Close");
+    public static string CloseHint => L("Zamknij (Esc)", "Schließen (Esc)", "Close (Esc)");
+    public static string ProfileUnavailable => L("Nie udało się wczytać profilu.", "Das Profil konnte nicht geladen werden.", "The profile could not be loaded.");
+    public static string Now => L("teraz", "jetzt", "now");
+    public static string Minutes(int count) => L($"{count} min", $"{count} Min.", $"{count} min");
+    public static string Hours(int count) => L($"{count} godz.", $"{count} Std.", $"{count} h");
 
     // Neuer Beitrag
-    public static string NewPost => "Nowy wpis";
-    public static string WhatsUp => "Co leży Ci na sercu?";
-    public static string Discard => "Odrzuć";
-    public static string DiscardQuestion => "Odrzucić ten wpis? Tekst nie zostanie zapisany.";
-    public static string SaveDraftQuestion => "Zapisać ten wpis jako szkic, aby dokończyć go później?";
-    public static string SaveDraftMediaNote => "Zdjęcia i wideo nie są zapisywane w szkicu.";
-    public static string RemoveLinkCard => "Usuń podgląd linku";
-    public static string SaveDraft => "Zapisz szkic";
-    public static string Drafts => "Szkice";
-    public static string DraftsCount(int count) => $"Szkice ({count})";
-    public static string DeleteAllDrafts => "Usuń wszystkie szkice";
-    public static string DraftSaved => "Szkic został zapisany.";
-    public static string AddImage => "Dodaj zdjęcia";
-    public static string RemoveImage => "Usuń zdjęcie";
+    public static string NewPost => L("Nowy wpis", "Neuer Beitrag", "New post");
+    public static string WhatsUp => L("Co leży Ci na sercu?", "Was gibt's Neues?", "What's up?");
+    public static string Discard => L("Odrzuć", "Verwerfen", "Discard");
+    public static string DiscardQuestion => L("Odrzucić ten wpis? Tekst nie zostanie zapisany.", "Diesen Beitrag verwerfen? Der Text wird nicht gespeichert.", "Discard this post? The text will not be saved.");
+    public static string SaveDraftQuestion => L("Zapisać ten wpis jako szkic, aby dokończyć go później?", "Diesen Beitrag als Entwurf speichern, um ihn später fertigzuschreiben?", "Save this post as a draft to finish it later?");
+    public static string SaveDraftMediaNote => L("Zdjęcia i wideo nie są zapisywane w szkicu.", "Bilder und Videos werden im Entwurf nicht gespeichert.", "Images and videos are not saved in the draft.");
+    public static string RemoveLinkCard => L("Usuń podgląd linku", "Linkvorschau entfernen", "Remove link preview");
+    public static string SaveDraft => L("Zapisz szkic", "Entwurf speichern", "Save draft");
+    public static string Drafts => L("Szkice", "Entwürfe", "Drafts");
+    public static string DraftsCount(int count) => L($"Szkice ({count})", $"Entwürfe ({count})", $"Drafts ({count})");
+    public static string DeleteAllDrafts => L("Usuń wszystkie szkice", "Alle Entwürfe löschen", "Delete all drafts");
+    public static string DraftSaved => L("Szkic został zapisany.", "Der Entwurf wurde gespeichert.", "The draft was saved.");
+    public static string AddImage => L("Dodaj zdjęcia", "Bilder hinzufügen", "Add images");
+    public static string RemoveImage => L("Usuń zdjęcie", "Bild entfernen", "Remove image");
     public static string AltText => "ALT";
-    public static string AltTextTitle => "Tekst alternatywny";
-    public static string AltTextHint => "Opisz obraz dla osób, które go nie widzą.";
-    public static string ImageUnreadable => "Nie można przygotować tego obrazu.";
-    public static string ImagesMax => "Można dodać najwyżej 4 zdjęcia.";
-    public static string Preparing => "Przygotowuję zdjęcia…";
-    public static string VideoSoon => "Dodaj wideo (wkrótce)";
-    public static string Appearance => "Wygląd";
-    public static string Theme => "Motyw";
-    public static string LikeWindows => "Jak w systemie Windows";
-    public static string ThemeLight => "Jasny";
-    public static string ThemeDark => "Ciemny";
-    public static string AccentColor => "Kolor akcentu";
-    public static string RestartNeeded => "Zmiany będą widoczne po ponownym uruchomieniu EUforii.";
-    public static string RestartNow => "Uruchom ponownie";
+    public static string AltTextTitle => L("Tekst alternatywny", "Alternativtext", "Alt text");
+    public static string AltTextHint => L("Opisz obraz dla osób, które go nie widzą.", "Beschreibe das Bild für Menschen, die es nicht sehen können.", "Describe the image for people who can't see it.");
+    public static string ImageUnreadable => L("Nie można przygotować tego obrazu.", "Dieses Bild lässt sich nicht vorbereiten.", "This image can't be prepared.");
+    public static string ImagesMax => L("Można dodać najwyżej 4 zdjęcia.", "Es sind höchstens 4 Bilder möglich.", "You can add at most 4 images.");
+    public static string Preparing => L("Przygotowuję zdjęcia…", "Bilder werden vorbereitet…", "Preparing images…");
+    public static string VideoSoon => L("Dodaj wideo (wkrótce)", "Video hinzufügen (bald)", "Add video (soon)");
+    public static string Appearance => L("Wygląd i język", "Darstellung und Sprache", "Appearance and language");
+    public static string Theme => L("Motyw", "Design", "Theme");
+    public static string LikeWindows => L("Jak w systemie Windows", "Wie in Windows", "Same as Windows");
+    public static string ThemeLight => L("Jasny", "Hell", "Light");
+    public static string ThemeDark => L("Ciemny", "Dunkel", "Dark");
+    public static string AccentColor => L("Kolor akcentu", "Akzentfarbe", "Accent colour");
+    public static string UiLanguage => L("Język aplikacji", "Sprache der App", "App language");
+    public static string RestartNeeded => L("Zmiany będą widoczne po ponownym uruchomieniu EUforii.", "Die Änderungen sind nach einem Neustart von EUforia zu sehen.", "The changes take effect after EUforia restarts.");
+    public static string RestartNow => L("Uruchom ponownie", "Neu starten", "Restart now");
 
-    public static string Notifications => "Powiadomienia";
-    public static string AllNotifications => "Wszystkie";
-    public static string MentionsOnly => "Wzmianki";
-    public static string NoNotifications => "Nie masz jeszcze powiadomień.";
-    public static string SignInForNotifications => "Zaloguj się, aby zobaczyć powiadomienia.";
-    public static string UnreadNotifications(int count) => $"Powiadomienia: {count} nowych";
+    public static string Notifications => L("Powiadomienia", "Mitteilungen", "Notifications");
+    public static string AllNotifications => L("Wszystkie", "Alle", "All");
+    public static string MentionsOnly => L("Wzmianki", "Erwähnungen", "Mentions");
+    public static string NoNotifications => L("Nie masz jeszcze powiadomień.", "Du hast noch keine Mitteilungen.", "You don't have any notifications yet.");
+    public static string SignInForNotifications => L("Zaloguj się, aby zobaczyć powiadomienia.", "Melde dich an, um deine Mitteilungen zu sehen.", "Sign in to see your notifications.");
+    public static string UnreadNotifications(int count) => L($"Powiadomienia: {count} nowych", $"Mitteilungen: {count} neu", $"Notifications: {count} new");
 
     /// <summary>Wer etwas getan hat: "Anna", "Anna i Jan", "Anna i 3 inne osoby".</summary>
     public static string Who(IReadOnlyList<string> names) => names.Count switch
     {
         1 => names[0],
-        2 => $"{names[0]} i {names[1]}",
-        _ => $"{names[0]} i {Others(names.Count - 1)}",
+        2 => L($"{names[0]} i {names[1]}", $"{names[0]} und {names[1]}", $"{names[0]} and {names[1]}"),
+        _ => L($"{names[0]} i {Others(names.Count - 1)}", $"{names[0]} und {Others(names.Count - 1)}", $"{names[0]} and {Others(names.Count - 1)}"),
     };
 
-    private static string Others(int n) =>
-        n == 1 ? "1 inna osoba" : n % 10 is >= 2 and <= 4 && n % 100 is < 12 or > 14 ? $"{n} inne osoby" : $"{n} innych osób";
+    private static string Others(int n) => Language switch
+    {
+        "de" => n == 1 ? "1 weitere Person" : $"{n} weitere Personen",
+        "en" => n == 1 ? "1 other" : $"{n} others",
+        _ => n == 1 ? "1 inna osoba" : n % 10 is >= 2 and <= 4 && n % 100 is < 12 or > 14 ? $"{n} inne osoby" : $"{n} innych osób",
+    };
 
     /// <summary>Was geschehen ist, nach dem Namen; many für mehrere Personen.</summary>
-    public static string NotificationText(string reason, bool many) => reason switch
+    public static string NotificationText(string reason, bool many) => Language switch
     {
-        "like" => many ? "polubili Twój wpis" : "polubił(a) Twój wpis",
-        "repost" => many ? "podali dalej Twój wpis" : "podał(a) dalej Twój wpis",
-        "like-via-repost" => many ? "polubili wpis, który podałeś(-aś) dalej" : "polubił(a) wpis, który podałeś(-aś) dalej",
-        "repost-via-repost" => many ? "podali dalej wpis, który podałeś(-aś) dalej" : "podał(a) dalej wpis, który podałeś(-aś) dalej",
-        "follow" => many ? "obserwują Cię" : "obserwuje Cię",
-        "reply" => "odpowiada na Twój wpis",
-        "mention" => "wspomina o Tobie",
-        "quote" => "cytuje Twój wpis",
-        "subscribed-post" => "ma nowy wpis",
-        "starterpack-joined" => "dołącza dzięki Twojemu pakietowi startowemu",
-        "verified" => "weryfikuje Twoje konto",
-        "unverified" => "cofa weryfikację Twojego konta",
-        _ => "",
+        "de" => reason switch
+        {
+            "like" => "gefällt dein Beitrag",
+            "repost" => many ? "haben deinen Beitrag geteilt" : "hat deinen Beitrag geteilt",
+            "like-via-repost" => "gefällt ein Beitrag, den du geteilt hast",
+            "repost-via-repost" => many ? "haben einen Beitrag geteilt, den du geteilt hast" : "hat einen Beitrag geteilt, den du geteilt hast",
+            "follow" => many ? "folgen dir jetzt" : "folgt dir jetzt",
+            "reply" => "hat auf deinen Beitrag geantwortet",
+            "mention" => "hat dich erwähnt",
+            "quote" => "hat deinen Beitrag zitiert",
+            "subscribed-post" => "hat einen neuen Beitrag",
+            "starterpack-joined" => "ist über dein Starterpaket dazugekommen",
+            "verified" => "hat dein Konto verifiziert",
+            "unverified" => "hat die Verifizierung deines Kontos zurückgenommen",
+            _ => "",
+        },
+        "en" => reason switch
+        {
+            "like" => "liked your post",
+            "repost" => "reposted your post",
+            "like-via-repost" => "liked a post you reposted",
+            "repost-via-repost" => "reposted a post you reposted",
+            "follow" => "followed you",
+            "reply" => "replied to your post",
+            "mention" => "mentioned you",
+            "quote" => "quoted your post",
+            "subscribed-post" => "has a new post",
+            "starterpack-joined" => "joined via your starter pack",
+            "verified" => "verified your account",
+            "unverified" => "removed the verification of your account",
+            _ => "",
+        },
+        _ => reason switch
+        {
+            "like" => many ? "polubili Twój wpis" : "polubił(a) Twój wpis",
+            "repost" => many ? "podali dalej Twój wpis" : "podał(a) dalej Twój wpis",
+            "like-via-repost" => many ? "polubili wpis, który podałeś(-aś) dalej" : "polubił(a) wpis, który podałeś(-aś) dalej",
+            "repost-via-repost" => many ? "podali dalej wpis, który podałeś(-aś) dalej" : "podał(a) dalej wpis, który podałeś(-aś) dalej",
+            "follow" => many ? "obserwują Cię" : "obserwuje Cię",
+            "reply" => "odpowiada na Twój wpis",
+            "mention" => "wspomina o Tobie",
+            "quote" => "cytuje Twój wpis",
+            "subscribed-post" => "ma nowy wpis",
+            "starterpack-joined" => "dołącza dzięki Twojemu pakietowi startowemu",
+            "verified" => "weryfikuje Twoje konto",
+            "unverified" => "cofa weryfikację Twojego konta",
+            _ => "",
+        },
     };
 
-    public static string NotifyMe => "Powiadomienia o nowych wpisach";
-    public static string NotifyOff => "Wyłączone";
-    public static string NotifyPosts => "Nowe wpisy";
-    public static string NotifyPostsAndReplies => "Nowe wpisy i odpowiedzi";
-    public static string NotifyOn => "Powiadomienia o nowych wpisach są włączone";
+    public static string NotifyMe => L("Powiadomienia o nowych wpisach", "Mitteilungen über neue Beiträge", "Notifications about new posts");
+    public static string NotifyOff => L("Wyłączone", "Aus", "Off");
+    public static string NotifyPosts => L("Nowe wpisy", "Neue Beiträge", "New posts");
+    public static string NotifyPostsAndReplies => L("Nowe wpisy i odpowiedzi", "Neue Beiträge und Antworten", "New posts and replies");
+    public static string NotifyOn => L("Powiadomienia o nowych wpisach są włączone", "Mitteilungen über neue Beiträge sind an", "Notifications about new posts are on");
 
-    public static string Follow => "Obserwuj";
-    public static string FollowBack => "Obserwuj również";
-    public static string YouFollowThem => "Obserwujesz";
-    public static string Unfollow => "Przestań obserwować";
-    public static string FollowsYou => "Obserwuje Cię";
-    public static string CopyProfileLink => "Kopiuj link do profilu";
-    public static string CopyHandle => "Kopiuj nazwę użytkownika";
-    public static string SearchTheirPosts => "Szukaj we wpisach";
-    public static string BlockAccount => "Zablokuj konto";
-    public static string UnblockAccount => "Odblokuj konto";
-    public static string BlockQuestion(string name) => $"Zablokować konto {name}? Nie będziecie widzieć swoich wpisów ani się nawzajem obserwować.";
-    public static string Blocked => "Zablokowano to konto.";
-    public static string Copied => "Skopiowano.";
+    public static string Follow => L("Obserwuj", "Folgen", "Follow");
+    public static string FollowBack => L("Obserwuj również", "Zurückfolgen", "Follow back");
+    public static string YouFollowThem => L("Obserwujesz", "Du folgst", "Following");
+    public static string Unfollow => L("Przestań obserwować", "Nicht mehr folgen", "Unfollow");
+    public static string FollowsYou => L("Obserwuje Cię", "Folgt dir", "Follows you");
+    public static string CopyProfileLink => L("Kopiuj link do profilu", "Link zum Profil kopieren", "Copy link to profile");
+    public static string CopyHandle => L("Kopiuj nazwę użytkownika", "Handle kopieren", "Copy handle");
+    public static string SearchTheirPosts => L("Szukaj we wpisach", "In den Beiträgen suchen", "Search their posts");
+    public static string BlockAccount => L("Zablokuj konto", "Konto blockieren", "Block account");
+    public static string UnblockAccount => L("Odblokuj konto", "Blockierung aufheben", "Unblock account");
+    public static string BlockQuestion(string name) => L($"Zablokować konto {name}? Nie będziecie widzieć swoich wpisów ani się nawzajem obserwować.",
+        $"{name} blockieren? Ihr seht dann die Beiträge des anderen nicht mehr und könnt euch nicht mehr folgen.",
+        $"Block {name}? You won't see each other's posts or be able to follow each other.");
+    public static string Blocked => L("Zablokowano to konto.", "Das Konto ist blockiert.", "This account is blocked.");
+    public static string Copied => L("Skopiowano.", "Kopiert.", "Copied.");
 
-    public static string ShowWholeThread => "Pokaż cały wątek";
+    public static string ShowWholeThread => L("Pokaż cały wątek", "Ganzen Thread anzeigen", "Show full thread");
 
-    public static string Moderation => "Moderacja";
-    public static string AddToLists => "Dodaj do list";
-    public static string ListsFor(string name) => $"Listy: {name}";
-    public static string NoOwnLists => "Nie masz jeszcze żadnych list. Listy możesz tworzyć w aplikacji Bluesky.";
-    public static string ModerationListShort => "moderacyjna";
-    public static string ReportAccount => "Zgłoś konto";
-    public static string ReportPost => "Zgłoś wpis";
-    public static string ReportWhy => "Dlaczego to zgłaszasz? Zgłoszenie trafia do moderacji Bluesky.";
-    public static string ReportSpam => "Spam";
-    public static string ReportSpamHint => "Nadmierne wzmianki, odpowiedzi lub powtarzające się treści";
-    public static string ReportViolation => "Naruszenie zasad";
-    public static string ReportViolationHint => "Treści niezgodne z prawem lub warunkami korzystania";
-    public static string ReportMisleading => "Wprowadzanie w błąd";
-    public static string ReportMisleadingHint => "Podszywanie się, dezinformacja lub fałszywe twierdzenia";
-    public static string ReportSexual => "Niechciane treści seksualne";
-    public static string ReportSexualHint => "Nagość lub pornografia bez odpowiedniego oznaczenia";
-    public static string ReportRude => "Nękanie lub obraźliwe zachowanie";
-    public static string ReportRudeHint => "Groźby, nienawiść lub zastraszanie";
-    public static string ReportOther => "Inny powód";
-    public static string ReportOtherHint => "Coś, czego nie ma na liście";
-    public static string ReportDetails => "Dodatkowe informacje (opcjonalnie)";
-    public static string ReportSend => "Wyślij zgłoszenie";
-    public static string ReportSent => "Dziękujemy, zgłoszenie zostało wysłane.";
-    public static string ModerationLists => "Listy moderacyjne";
-    public static string ModerationListsHint => "Subskrybowane listy, których członków wyciszasz lub blokujesz. Nowe listy można subskrybować w aplikacji Bluesky.";
-    public static string NoModerationLists => "Nie subskrybujesz żadnych list moderacyjnych.";
-    public static string ListMuted => "wyciszona";
-    public static string ListBlocked => "zablokowana";
-    public static string Unsubscribe => "Zrezygnuj";
-    public static string ShowMedia => "Pokaż";
-    public static string AdultContentTitle => "Treści dla dorosłych";
-    public static string AllowAdultContent => "Zezwalaj na treści dla dorosłych";
-    public static string AdultContentHint => "Bez tej zgody wpisy z nagością i treściami seksualnymi są zawsze ukryte. Ustawienia są zapisywane na Twoim koncie.";
-    public static string Porn => "Pornografia";
-    public static string PornHint => "Treści seksualne o charakterze jednoznacznym";
-    public static string Sexual => "Treści o charakterze seksualnym";
-    public static string SexualHint => "Nagość lub sugestywne treści, które nie są pornografią";
-    public static string Nudity => "Nagość nieerotyczna";
-    public static string NudityHint => "Na przykład sztuka albo edukacja";
-    public static string GraphicMedia => "Drastyczne treści";
-    public static string GraphicMediaHint => "Przemoc, krew, wypadki";
-    public static string ModeShow => "Pokaż";
-    public static string ModeWarn => "Ostrzegaj";
-    public static string ModeHide => "Ukryj";
-    public static string MutedWordsTitle => "Wyciszone słowa i tagi";
-    public static string MutedWordsHint => "Wpisy z tymi słowami lub tagami nie pojawiają się na stronie głównej, w kanałach ani w wyszukiwaniu. Lista jest zapisywana na Twoim koncie, więc działa też w innych aplikacjach.";
-    public static string MutedWordPlaceholder => "Słowo, wyrażenie lub #tag";
-    public static string MuteInTextAndTags => "Tekst i tagi";
-    public static string MuteInTagsOnly => "Tylko tagi";
-    public static string MuteFor => "Na jak długo";
-    public static string Forever => "Na zawsze";
-    public static string For24Hours => "24 godziny";
-    public static string For7Days => "7 dni";
-    public static string For30Days => "30 dni";
-    public static string Add => "Dodaj";
-    public static string Remove => "Usuń";
-    public static string NoMutedWords => "Nie wyciszono jeszcze żadnych słów.";
-    public static string Until(DateTimeOffset at) => "do " + at.ToLocalTime().ToString("d MMMM yyyy, HH:mm", Culture);
-    public static string Expired => "wygasło";
-    public static string MutedAccounts => "Wyciszone konta";
-    public static string MutedAccountsHint => "Wpisy tych kont nie są pokazywane. One o tym nie wiedzą.";
-    public static string BlockedAccounts => "Zablokowane konta";
-    public static string BlockedAccountsHint => "Zablokowane konta nie mogą odpowiadać na Twoje wpisy, wspominać Cię ani wchodzić z Tobą w interakcje.";
-    public static string NoMutedAccounts => "Nie wyciszono żadnych kont.";
-    public static string NoBlockedAccounts => "Nie zablokowano żadnych kont.";
-    public static string SignInForModeration => "Zaloguj się, aby zarządzać moderacją.";
-    public static string HideReposts => "Ukryj podania dalej";
-    public static string ShowReposts => "Pokaż podania dalej";
-    public static string RepostsHidden(string name) => $"Podania dalej konta {name} są ukryte.";
+    public static string Moderation => L("Moderacja", "Moderation", "Moderation");
+    public static string AddToLists => L("Dodaj do list", "Zu Listen hinzufügen", "Add to lists");
+    public static string ListsFor(string name) => L($"Listy: {name}", $"Listen: {name}", $"Lists: {name}");
+    public static string NoOwnLists => L("Nie masz jeszcze żadnych list. Listy możesz tworzyć w aplikacji Bluesky.",
+        "Du hast noch keine Listen. Listen kannst du in der Bluesky-App anlegen.", "You don't have any lists yet. You can create lists in the Bluesky app.");
+    public static string ModerationListShort => L("moderacyjna", "Moderation", "moderation");
+    public static string ReportAccount => L("Zgłoś konto", "Konto melden", "Report account");
+    public static string ReportPost => L("Zgłoś wpis", "Beitrag melden", "Report post");
+    public static string ReportWhy => L("Dlaczego to zgłaszasz? Zgłoszenie trafia do moderacji Bluesky.",
+        "Warum meldest du das? Die Meldung geht an die Moderation von Bluesky.", "Why are you reporting this? The report goes to Bluesky's moderation team.");
+    public static string ReportSpam => L("Spam", "Spam", "Spam");
+    public static string ReportSpamHint => L("Nadmierne wzmianki, odpowiedzi lub powtarzające się treści", "Übermäßige Erwähnungen, Antworten oder sich wiederholende Inhalte", "Excessive mentions, replies or repetitive content");
+    public static string ReportViolation => L("Naruszenie zasad", "Regelverstoß", "Rule violation");
+    public static string ReportViolationHint => L("Treści niezgodne z prawem lub warunkami korzystania", "Inhalte, die gegen Gesetze oder Nutzungsbedingungen verstoßen", "Content that breaks the law or the terms of service");
+    public static string ReportMisleading => L("Wprowadzanie w błąd", "Irreführend", "Misleading");
+    public static string ReportMisleadingHint => L("Podszywanie się, dezinformacja lub fałszywe twierdzenia", "Identitätsbetrug, Desinformation oder falsche Behauptungen", "Impersonation, misinformation or false claims");
+    public static string ReportSexual => L("Niechciane treści seksualne", "Unerwünschte sexuelle Inhalte", "Unwanted sexual content");
+    public static string ReportSexualHint => L("Nagość lub pornografia bez odpowiedniego oznaczenia", "Nacktheit oder Pornografie ohne passende Kennzeichnung", "Nudity or pornography without a proper label");
+    public static string ReportRude => L("Nękanie lub obraźliwe zachowanie", "Belästigung oder beleidigendes Verhalten", "Harassment or abusive behaviour");
+    public static string ReportRudeHint => L("Groźby, nienawiść lub zastraszanie", "Drohungen, Hass oder Einschüchterung", "Threats, hate or intimidation");
+    public static string ReportOther => L("Inny powód", "Anderer Grund", "Other reason");
+    public static string ReportOtherHint => L("Coś, czego nie ma na liście", "Etwas, das hier nicht aufgeführt ist", "Something not listed here");
+    public static string ReportDetails => L("Dodatkowe informacje (opcjonalnie)", "Weitere Angaben (optional)", "Additional details (optional)");
+    public static string ReportSend => L("Wyślij zgłoszenie", "Meldung senden", "Send report");
+    public static string ReportSent => L("Dziękujemy, zgłoszenie zostało wysłane.", "Danke, die Meldung wurde gesendet.", "Thank you, the report was sent.");
+    public static string ModerationLists => L("Listy moderacyjne", "Moderationslisten", "Moderation lists");
+    public static string ModerationListsHint => L("Subskrybowane listy, których członków wyciszasz lub blokujesz. Nowe listy można subskrybować w aplikacji Bluesky.",
+        "Abonnierte Listen, deren Mitglieder du stummschaltest oder blockierst. Neue Listen kannst du in der Bluesky-App abonnieren.",
+        "Subscribed lists whose members you mute or block. You can subscribe to new lists in the Bluesky app.");
+    public static string NoModerationLists => L("Nie subskrybujesz żadnych list moderacyjnych.", "Du hast keine Moderationslisten abonniert.", "You aren't subscribed to any moderation lists.");
+    public static string ListMuted => L("wyciszona", "stummgeschaltet", "muted");
+    public static string ListBlocked => L("zablokowana", "blockiert", "blocked");
+    public static string Unsubscribe => L("Zrezygnuj", "Abbestellen", "Unsubscribe");
+    public static string ShowMedia => L("Pokaż", "Anzeigen", "Show");
+    public static string AdultContentTitle => L("Treści dla dorosłych", "Inhalte für Erwachsene", "Adult content");
+    public static string AllowAdultContent => L("Zezwalaj na treści dla dorosłych", "Inhalte für Erwachsene erlauben", "Allow adult content");
+    public static string AdultContentHint => L("Bez tej zgody wpisy z nagością i treściami seksualnymi są zawsze ukryte. Ustawienia są zapisywane na Twoim koncie.",
+        "Ohne diese Zustimmung sind Beiträge mit Nacktheit und sexuellen Inhalten immer ausgeblendet. Die Einstellungen werden in deinem Konto gespeichert.",
+        "Without this consent, posts with nudity and sexual content are always hidden. The settings are saved in your account.");
+    public static string Porn => L("Pornografia", "Pornografie", "Pornography");
+    public static string PornHint => L("Treści seksualne o charakterze jednoznacznym", "Eindeutig sexuelle Inhalte", "Explicit sexual content");
+    public static string Sexual => L("Treści o charakterze seksualnym", "Sexuell anzügliche Inhalte", "Sexually suggestive content");
+    public static string SexualHint => L("Nagość lub sugestywne treści, które nie są pornografią", "Nacktheit oder anzügliche Inhalte, die keine Pornografie sind", "Nudity or suggestive content that isn't pornography");
+    public static string Nudity => L("Nagość nieerotyczna", "Nicht-erotische Nacktheit", "Non-sexual nudity");
+    public static string NudityHint => L("Na przykład sztuka albo edukacja", "Zum Beispiel Kunst oder Bildung", "For example art or education");
+    public static string GraphicMedia => L("Drastyczne treści", "Drastische Inhalte", "Graphic content");
+    public static string GraphicMediaHint => L("Przemoc, krew, wypadki", "Gewalt, Blut, Unfälle", "Violence, blood, accidents");
+    public static string ModeShow => L("Pokaż", "Anzeigen", "Show");
+    public static string ModeWarn => L("Ostrzegaj", "Warnen", "Warn");
+    public static string ModeHide => L("Ukryj", "Ausblenden", "Hide");
+    public static string MutedWordsTitle => L("Wyciszone słowa i tagi", "Stummgeschaltete Wörter und Tags", "Muted words and tags");
+    public static string MutedWordsHint => L("Wpisy z tymi słowami lub tagami nie pojawiają się na stronie głównej, w kanałach ani w wyszukiwaniu. Lista jest zapisywana na Twoim koncie, więc działa też w innych aplikacjach.",
+        "Beiträge mit diesen Wörtern oder Tags erscheinen nicht auf der Startseite, in Feeds oder in der Suche. Die Liste wird in deinem Konto gespeichert und gilt deshalb auch in anderen Apps.",
+        "Posts with these words or tags don't appear on the home page, in feeds or in search. The list is saved in your account, so it also works in other apps.");
+    public static string MutedWordPlaceholder => L("Słowo, wyrażenie lub #tag", "Wort, Ausdruck oder #Tag", "Word, phrase or #tag");
+    public static string MuteInTextAndTags => L("Tekst i tagi", "Text und Tags", "Text and tags");
+    public static string MuteInTagsOnly => L("Tylko tagi", "Nur Tags", "Tags only");
+    public static string MuteFor => L("Na jak długo", "Wie lange", "For how long");
+    public static string Forever => L("Na zawsze", "Für immer", "Forever");
+    public static string For24Hours => L("24 godziny", "24 Stunden", "24 hours");
+    public static string For7Days => L("7 dni", "7 Tage", "7 days");
+    public static string For30Days => L("30 dni", "30 Tage", "30 days");
+    public static string Add => L("Dodaj", "Hinzufügen", "Add");
+    public static string Remove => L("Usuń", "Entfernen", "Remove");
+    public static string NoMutedWords => L("Nie wyciszono jeszcze żadnych słów.", "Noch keine Wörter stummgeschaltet.", "No words muted yet.");
+    public static string Until(DateTimeOffset at) => L("do ", "bis ", "until ") + at.ToLocalTime().ToString(L("d MMMM yyyy, HH:mm", "d. MMMM yyyy, HH:mm", "d MMMM yyyy, HH:mm"), Culture);
+    public static string Expired => L("wygasło", "abgelaufen", "expired");
+    public static string MutedAccounts => L("Wyciszone konta", "Stummgeschaltete Konten", "Muted accounts");
+    public static string MutedAccountsHint => L("Wpisy tych kont nie są pokazywane. One o tym nie wiedzą.", "Beiträge dieser Konten werden nicht angezeigt. Die Konten erfahren davon nichts.", "Posts from these accounts aren't shown. The accounts don't know about it.");
+    public static string BlockedAccounts => L("Zablokowane konta", "Blockierte Konten", "Blocked accounts");
+    public static string BlockedAccountsHint => L("Zablokowane konta nie mogą odpowiadać na Twoje wpisy, wspominać Cię ani wchodzić z Tobą w interakcje.",
+        "Blockierte Konten können nicht auf deine Beiträge antworten, dich erwähnen oder anderweitig mit dir interagieren.",
+        "Blocked accounts can't reply to your posts, mention you or otherwise interact with you.");
+    public static string NoMutedAccounts => L("Nie wyciszono żadnych kont.", "Keine Konten stummgeschaltet.", "No accounts muted.");
+    public static string NoBlockedAccounts => L("Nie zablokowano żadnych kont.", "Keine Konten blockiert.", "No accounts blocked.");
+    public static string SignInForModeration => L("Zaloguj się, aby zarządzać moderacją.", "Melde dich an, um die Moderation zu verwalten.", "Sign in to manage moderation.");
+    public static string HideReposts => L("Ukryj podania dalej", "Geteilte Beiträge ausblenden", "Hide reposts");
+    public static string ShowReposts => L("Pokaż podania dalej", "Geteilte Beiträge anzeigen", "Show reposts");
+    public static string RepostsHidden(string name) => L($"Podania dalej konta {name} są ukryte.", $"Von {name} geteilte Beiträge sind ausgeblendet.", $"Reposts from {name} are hidden.");
 
-    public static string Comments => "Komentarze";
-    public static string CommentsShowAs => "Pokazuj komentarze";
-    public static string CommentTree => "Jako drzewo";
-    public static string CommentTreeHint => "Odpowiedzi stoją pod komentarzem, na który odpowiadają, z wcięciem.";
-    public static string CommentList => "Jako listę";
-    public static string CommentListHint => "Wszystkie komentarze jeden pod drugim, od najstarszego. Przy odpowiedziach widać, do kogo są skierowane.";
+    public static string Comments => L("Komentarze", "Kommentare", "Comments");
+    public static string CommentsShowAs => L("Pokazuj komentarze", "Kommentare anzeigen", "Show comments");
+    public static string CommentTree => L("Jako drzewo", "Als Baum", "As a tree");
+    public static string CommentTreeHint => L("Odpowiedzi stoją pod komentarzem, na który odpowiadają, z wcięciem.",
+        "Antworten stehen eingerückt unter dem Kommentar, auf den sie antworten.", "Replies appear indented under the comment they answer.");
+    public static string CommentList => L("Jako listę", "Als Liste", "As a list");
+    public static string CommentListHint => L("Wszystkie komentarze jeden pod drugim, od najstarszego. Przy odpowiedziach widać, do kogo są skierowane.",
+        "Alle Kommentare untereinander, der älteste zuerst. Bei Antworten steht, an wen sie gerichtet sind.",
+        "All comments one below the other, oldest first. Replies show who they're addressed to.");
 
-    public static string Interactions => "Ustawienia interakcji";
-    public static string InteractionsHint => "Te ustawienia obowiązują domyślnie dla nowych wpisów. W edytorze możesz je zmienić dla pojedynczego wpisu.";
-    public static string WhoCanComment => "Kto może komentować";
-    public static string Anyone => "Wszyscy";
-    public static string Nobody => "Nikt";
-    public static string YourFollowers => "Twoi obserwujący";
-    public static string PeopleYouFollow => "Osoby, które obserwujesz";
-    public static string PeopleYouMention => "Osoby, o których wspominasz";
-    public static string FromYourLists => "Osoby z Twoich list";
-    public static string NoLists => "Nie masz jeszcze żadnych list.";
-    public static string AllowQuotes => "Zezwalaj na cytowanie wpisu";
-    public static string AnyoneCanComment => "Wszyscy mogą komentować";
-    public static string NobodyCanComment => "Nikt nie może komentować";
-    public static string SomeCanComment => "Ograniczone komentarze";
-    public static string NoQuotes => "bez cytowania";
-    public static string Allowed => "Tak";
-    public static string NotAllowed => "Nie";
-    public static string AccentEuBlue => "Błękit europejski";
-    public static string AccentBlue => "Niebieski";
-    public static string AccentTeal => "Morski";
-    public static string AccentGreen => "Zielony";
-    public static string AccentGold => "Złoty";
-    public static string AccentOrange => "Pomarańczowy";
-    public static string AccentRed => "Czerwony";
-    public static string AccentPink => "Różowy";
-    public static string AccentViolet => "Fioletowy";
-    public static string NoLanguage => "Nie określono";
-    public static string AddVideo => "Dodaj wideo";
-    public static string RemoveVideo => "Usuń wideo";
-    public static string VideoTooLong => "Wideo może trwać najwyżej 3 minuty.";
-    public static string VideoTooLarge => "Wideo może mieć najwyżej 100 MB.";
-    public static string TrimVideo => "Przytnij wideo";
-    public static string TrimHint => "Bluesky przyjmuje wideo do 3 minut i 100 MB. Wybierz fragment, a EUforia przygotuje go do wysłania. Oryginał pozostaje bez zmian.";
-    public static string TrimStart => "Początek";
-    public static string TrimEnd => "Koniec";
-    public static string TrimLength(string length) => $"Długość: {length} (najwyżej 3:00)";
-    public static string TrimQuality => "Jakość";
-    public static string TrimAction => "Przytnij";
-    public static string TrimFailed => "Nie udało się przyciąć wideo.";
-    public static string TrimStillTooLarge => "Fragment jest nadal większy niż 100 MB. Wybierz krótszy fragment albo 720p.";
-    public static string VideoUnreadable => "Nie można odczytać tego wideo.";
-    public static string VideoLimit => "Dzienny limit wideo został osiągnięty. Spróbuj ponownie później.";
-    public static string VideoFailed => "Nie udało się przetworzyć wideo.";
-    public static string VideoUploading => "Przesyłam wideo…";
-    public static string VideoProcessing(int percent) => $"Przetwarzam wideo… {percent}%";
-    public static string GifSoon => "Dodaj GIF (wkrótce)";
+    public static string Interactions => L("Ustawienia interakcji", "Interaktionen", "Interaction settings");
+    public static string InteractionsHint => L("Te ustawienia obowiązują domyślnie dla nowych wpisów. W edytorze możesz je zmienić dla pojedynczego wpisu.",
+        "Diese Einstellungen gelten als Vorgabe für neue Beiträge. Im Editor kannst du sie für einzelne Beiträge ändern.",
+        "These settings are the default for new posts. You can change them for a single post in the editor.");
+    public static string WhoCanComment => L("Kto może komentować", "Wer darf kommentieren", "Who can comment");
+    public static string Anyone => L("Wszyscy", "Alle", "Everyone");
+    public static string Nobody => L("Nikt", "Niemand", "Nobody");
+    public static string YourFollowers => L("Twoi obserwujący", "Deine Follower", "Your followers");
+    public static string PeopleYouFollow => L("Osoby, które obserwujesz", "Leute, denen du folgst", "People you follow");
+    public static string PeopleYouMention => L("Osoby, o których wspominasz", "Leute, die du erwähnst", "People you mention");
+    public static string FromYourLists => L("Osoby z Twoich list", "Leute aus deinen Listen", "People from your lists");
+    public static string NoLists => L("Nie masz jeszcze żadnych list.", "Du hast noch keine Listen.", "You don't have any lists yet.");
+    public static string AllowQuotes => L("Zezwalaj na cytowanie wpisu", "Zitieren des Beitrags erlauben", "Allow quoting the post");
+    public static string AnyoneCanComment => L("Wszyscy mogą komentować", "Alle dürfen kommentieren", "Everyone can comment");
+    public static string NobodyCanComment => L("Nikt nie może komentować", "Niemand darf kommentieren", "Nobody can comment");
+    public static string SomeCanComment => L("Ograniczone komentarze", "Eingeschränkte Kommentare", "Limited comments");
+    public static string NoQuotes => L("bez cytowania", "ohne Zitieren", "no quotes");
+    public static string Allowed => L("Tak", "Ja", "Yes");
+    public static string NotAllowed => L("Nie", "Nein", "No");
+    public static string AccentEuBlue => L("Błękit europejski", "Europablau", "European blue");
+    public static string AccentBlue => L("Niebieski", "Blau", "Blue");
+    public static string AccentTeal => L("Morski", "Petrol", "Teal");
+    public static string AccentGreen => L("Zielony", "Grün", "Green");
+    public static string AccentGold => L("Złoty", "Gold", "Gold");
+    public static string AccentOrange => L("Pomarańczowy", "Orange", "Orange");
+    public static string AccentRed => L("Czerwony", "Rot", "Red");
+    public static string AccentPink => L("Różowy", "Rosa", "Pink");
+    public static string AccentViolet => L("Fioletowy", "Violett", "Violet");
+    public static string NoLanguage => L("Nie określono", "Ohne Angabe", "Not specified");
+    public static string AddVideo => L("Dodaj wideo", "Video hinzufügen", "Add video");
+    public static string RemoveVideo => L("Usuń wideo", "Video entfernen", "Remove video");
+    public static string VideoTooLong => L("Wideo może trwać najwyżej 3 minuty.", "Ein Video darf höchstens 3 Minuten lang sein.", "A video can be at most 3 minutes long.");
+    public static string VideoTooLarge => L("Wideo może mieć najwyżej 100 MB.", "Ein Video darf höchstens 100 MB groß sein.", "A video can be at most 100 MB.");
+    public static string TrimVideo => L("Przytnij wideo", "Video zuschneiden", "Trim video");
+    public static string TrimHint => L("Bluesky przyjmuje wideo do 3 minut i 100 MB. Wybierz fragment, a EUforia przygotuje go do wysłania. Oryginał pozostaje bez zmian.",
+        "Bluesky nimmt Videos bis 3 Minuten und 100 MB an. Wähle einen Ausschnitt, EUforia bereitet ihn zum Hochladen vor. Das Original bleibt unverändert.",
+        "Bluesky accepts videos up to 3 minutes and 100 MB. Pick a section and EUforia prepares it for upload. The original stays unchanged.");
+    public static string TrimStart => L("Początek", "Anfang", "Start");
+    public static string TrimEnd => L("Koniec", "Ende", "End");
+    public static string TrimLength(string length) => L($"Długość: {length} (najwyżej 3:00)", $"Länge: {length} (höchstens 3:00)", $"Length: {length} (at most 3:00)");
+    public static string TrimQuality => L("Jakość", "Qualität", "Quality");
+    public static string TrimAction => L("Przytnij", "Zuschneiden", "Trim");
+    public static string TrimFailed => L("Nie udało się przyciąć wideo.", "Das Video konnte nicht zugeschnitten werden.", "The video could not be trimmed.");
+    public static string TrimStillTooLarge => L("Fragment jest nadal większy niż 100 MB. Wybierz krótszy fragment albo 720p.",
+        "Der Ausschnitt ist noch größer als 100 MB. Wähle einen kürzeren Ausschnitt oder 720p.", "The section is still larger than 100 MB. Pick a shorter section or 720p.");
+    public static string VideoUnreadable => L("Nie można odczytać tego wideo.", "Dieses Video lässt sich nicht lesen.", "This video can't be read.");
+    public static string VideoLimit => L("Dzienny limit wideo został osiągnięty. Spróbuj ponownie później.", "Das tägliche Videolimit ist erreicht. Versuche es später noch einmal.", "The daily video limit has been reached. Try again later.");
+    public static string VideoFailed => L("Nie udało się przetworzyć wideo.", "Das Video konnte nicht verarbeitet werden.", "The video could not be processed.");
+    public static string VideoUploading => L("Przesyłam wideo…", "Video wird hochgeladen…", "Uploading video…");
+    public static string VideoProcessing(int percent) => L($"Przetwarzam wideo… {percent}%", $"Video wird verarbeitet… {percent} %", $"Processing video… {percent}%");
+    public static string GifSoon => L("Dodaj GIF (wkrótce)", "GIF hinzufügen (bald)", "Add GIF (soon)");
     public static string Emoji => "Emoji";
     public static string EmojiHint => "Emoji (Win+.)";
-    public static string Publish => "Opublikuj";
-    public static string PublishHint => "Opublikuj (Ctrl+Enter)";
-    public static string PostLanguage => "Język wpisu";
-    public static string PostLanguageHint => "Język pomaga innym znaleźć Twój wpis i działa w filtrach języka.";
-    public static string Published => "Wpis został opublikowany.";
-    public static string ShowPost => "Pokaż";
+    public static string Publish => L("Opublikuj", "Veröffentlichen", "Post");
+    public static string PublishHint => L("Opublikuj (Ctrl+Enter)", "Veröffentlichen (Strg+Enter)", "Post (Ctrl+Enter)");
+    public static string PostLanguage => L("Język wpisu", "Sprache des Beitrags", "Post language");
+    public static string PostLanguageHint => L("Język pomaga innym znaleźć Twój wpis i działa w filtrach języka.",
+        "Die Sprache hilft anderen, deinen Beitrag zu finden, und wirkt in Sprachfiltern.", "The language helps others find your post and works with language filters.");
+    public static string Published => L("Wpis został opublikowany.", "Der Beitrag wurde veröffentlicht.", "The post was published.");
+    public static string ShowPost => L("Pokaż", "Anzeigen", "Show");
 
     // Medien
-    public static string MediaAndContent => "Multimedia i treści";
-    public static string ExternalMedia => "Multimedia zewnętrzne";
-    public static string ExternalMediaInfo => "Multimedia zewnętrzne mogą umożliwiać innym serwisom zbieranie informacji o Tobie i Twoim urządzeniu. Odtwarzacz łączy się z serwisem dopiero po naciśnięciu przycisku odtwarzania.";
-    public static string EnablePlayersFor => "Włącz odtwarzacz dla";
-    public static string Play(string service) => $"Odtwórz: {service}";
+    public static string MediaAndContent => L("Multimedia i treści", "Medien und Inhalte", "Media and content");
+    public static string ExternalMedia => L("Multimedia zewnętrzne", "Externe Medien", "External media");
+    public static string ExternalMediaInfo => L("Multimedia zewnętrzne mogą umożliwiać innym serwisom zbieranie informacji o Tobie i Twoim urządzeniu. Odtwarzacz łączy się z serwisem dopiero po naciśnięciu przycisku odtwarzania.",
+        "Externe Medien können anderen Diensten erlauben, Daten über dich und dein Gerät zu sammeln. Der Player verbindet sich erst mit dem Dienst, wenn du auf Abspielen drückst.",
+        "External media may let other services collect information about you and your device. The player only connects to the service once you press play.");
+    public static string EnablePlayersFor => L("Włącz odtwarzacz dla", "Player einschalten für", "Enable player for");
+    public static string Play(string service) => L($"Odtwórz: {service}", $"Abspielen: {service}", $"Play: {service}");
 
     // Aktionen
-    public static string Post => "Wpis";
-    public static string OpenPost => "otwórz wpis";
-    public static string PostNotFound => "Ten wpis nie jest dostępny.";
-    public static string PinnedPost => "Przypięty wpis";
-    public static string Comment(long count) => $"Komentarze: {count}";
-    public static string Like(long count) => $"Polub (polubienia: {count})";
-    public static string Unlike(long count) => $"Cofnij polubienie (polubienia: {count})";
-    public static string Repost(long count) => $"Podaj dalej (podane dalej: {count})";
-    public static string UndoRepost(long count) => $"Cofnij podanie dalej (podane dalej: {count})";
+    public static string Post => L("Wpis", "Beitrag", "Post");
+    public static string OpenPost => L("otwórz wpis", "Beitrag öffnen", "open post");
+    public static string PostNotFound => L("Ten wpis nie jest dostępny.", "Dieser Beitrag ist nicht verfügbar.", "This post isn't available.");
+    public static string PinnedPost => L("Przypięty wpis", "Angehefteter Beitrag", "Pinned post");
+    public static string Comment(long count) => L($"Komentarze: {count}", $"Kommentare: {count}", $"Comments: {count}");
+    public static string Like(long count) => L($"Polub (polubienia: {count})", $"Gefällt mir (bisher {count})", $"Like ({count} likes)");
+    public static string Unlike(long count) => L($"Cofnij polubienie (polubienia: {count})", $"Gefällt mir zurücknehmen (bisher {count})", $"Unlike ({count} likes)");
+    public static string Repost(long count) => L($"Podaj dalej (podane dalej: {count})", $"Teilen (bisher {count}-mal geteilt)", $"Repost ({count} reposts)");
+    public static string UndoRepost(long count) => L($"Cofnij podanie dalej (podane dalej: {count})", $"Teilen zurücknehmen (bisher {count}-mal geteilt)", $"Undo repost ({count} reposts)");
     public static string Count(long count) => count switch
     {
         0 => "",
         < 10_000 => count.ToString("N0", Culture),
-        < 1_000_000 => (count / 1000).ToString("N0", Culture) + " tys.",
-        _ => (count / 1_000_000.0).ToString("0.#", Culture) + " mln",
+        < 1_000_000 => (count / 1000).ToString("N0", Culture) + L(" tys.", " Tsd.", "K"),
+        _ => (count / 1_000_000.0).ToString("0.#", Culture) + L(" mln", " Mio.", "M"),
     };
-    public static string More => "Więcej";
-    public static string CopyText => "Kopiuj tekst";
-    public static string CopyLink => "Kopiuj link";
-    public static string OpenInBrowserMenu => "Otwórz w przeglądarce";
-    public static string HidePost => "Ukryj ten wpis";
-    public static string PostHidden => "Wpis został ukryty.";
-    public static string MuteAccount => "Wycisz konto";
-    public static string UnmuteAccount => "Wyłącz wyciszenie konta";
-    public static string AccountMuted(string name) => $"Wyciszono konto: {name}.";
-    public static string Undo => "Cofnij";
-    public static string PinToProfile => "Przypnij do profilu";
-    public static string UnpinFromProfile => "Odepnij od profilu";
-    public static string DeletePost => "Usuń wpis";
-    public static string DeleteQuestion => "Czy na pewno usunąć ten wpis? Tego nie można cofnąć.";
-    public static string Delete => "Usuń";
-    public static string WriteReply => "Napisz komentarz";
-    public static string CommentAction => "Skomentuj";
-    public static string CommentPublished => "Komentarz został opublikowany.";
-    public static string SendReply => "Odpowiedz";
-    public static string ReplyLanguage => "Język komentarza";
-    public static string RepliesDisabled => "Autor ograniczył możliwość komentowania.";
-    public static string NoReplies => "Nie ma jeszcze komentarzy.";
+    public static string More => L("Więcej", "Mehr", "More");
+    public static string CopyText => L("Kopiuj tekst", "Text kopieren", "Copy text");
+    public static string CopyLink => L("Kopiuj link", "Link kopieren", "Copy link");
+    public static string OpenInBrowserMenu => L("Otwórz w przeglądarce", "Im Browser öffnen", "Open in browser");
+    public static string HidePost => L("Ukryj ten wpis", "Diesen Beitrag ausblenden", "Hide this post");
+    public static string PostHidden => L("Wpis został ukryty.", "Der Beitrag ist ausgeblendet.", "The post is hidden.");
+    public static string MuteAccount => L("Wycisz konto", "Konto stummschalten", "Mute account");
+    public static string UnmuteAccount => L("Wyłącz wyciszenie konta", "Stummschaltung aufheben", "Unmute account");
+    public static string AccountMuted(string name) => L($"Wyciszono konto: {name}.", $"{name} ist stummgeschaltet.", $"{name} is muted.");
+    public static string Undo => L("Cofnij", "Rückgängig", "Undo");
+    public static string PinToProfile => L("Przypnij do profilu", "Im Profil anheften", "Pin to profile");
+    public static string UnpinFromProfile => L("Odepnij od profilu", "Vom Profil lösen", "Unpin from profile");
+    public static string DeletePost => L("Usuń wpis", "Beitrag löschen", "Delete post");
+    public static string DeleteQuestion => L("Czy na pewno usunąć ten wpis? Tego nie można cofnąć.", "Diesen Beitrag wirklich löschen? Das lässt sich nicht rückgängig machen.", "Really delete this post? This can't be undone.");
+    public static string Delete => L("Usuń", "Löschen", "Delete");
+    public static string WriteReply => L("Napisz komentarz", "Kommentar schreiben", "Write a comment");
+    public static string CommentAction => L("Skomentuj", "Kommentieren", "Comment");
+    public static string CommentPublished => L("Komentarz został opublikowany.", "Der Kommentar wurde veröffentlicht.", "The comment was published.");
+    public static string SendReply => L("Odpowiedz", "Antworten", "Reply");
+    public static string ReplyLanguage => L("Język komentarza", "Sprache des Kommentars", "Comment language");
+    public static string RepliesDisabled => L("Autor ograniczył możliwość komentowania.", "Der Autor hat das Kommentieren eingeschränkt.", "The author has limited who can comment.");
+    public static string NoReplies => L("Nie ma jeszcze komentarzy.", "Noch keine Kommentare.", "No comments yet.");
 
     // Profil
-    public static string OpenProfile(string name) => $"Otwórz profil: {name}";
-    public static string ProfileCounts(long followers, long follows, long posts) =>
-        string.Create(Culture, $"Obserwujący: {followers:N0} · Obserwowani: {follows:N0} · Wpisy: {posts:N0}");
-    public static string ProfileNeedsSignIn => "Aby zobaczyć swój profil, zaloguj się.";
+    public static string OpenProfile(string name) => L($"Otwórz profil: {name}", $"Profil öffnen: {name}", $"Open profile: {name}");
+    public static string ProfileCounts(long followers, long follows, long posts) => Language switch
+    {
+        "de" => string.Create(Culture, $"Follower: {followers:N0} · Folgt: {follows:N0} · Beiträge: {posts:N0}"),
+        "en" => string.Create(Culture, $"Followers: {followers:N0} · Following: {follows:N0} · Posts: {posts:N0}"),
+        _ => string.Create(Culture, $"Obserwujący: {followers:N0} · Obserwowani: {follows:N0} · Wpisy: {posts:N0}"),
+    };
+    public static string ProfileNeedsSignIn => L("Aby zobaczyć swój profil, zaloguj się.", "Melde dich an, um dein Profil zu sehen.", "Sign in to see your profile.");
 
     // Suche
-    public static string SearchPosts => "Szukaj wpisów";
-    public static string SearchHint => "Szukaj słów, #hasztagów lub @osób. Obowiązuje Twój filtr języka.";
-    public static string SearchNeedsSignIn => "Aby szukać, zaloguj się w ustawieniach.";
+    public static string SearchPosts => L("Szukaj wpisów", "Beiträge suchen", "Search posts");
+    public static string SearchHint => L("Szukaj słów, #hasztagów lub @osób. Obowiązuje Twój filtr języka.",
+        "Suche nach Wörtern, #Hashtags oder @Personen. Dein Sprachfilter gilt dabei.", "Search for words, #hashtags or @people. Your language filter applies.");
+    public static string SearchNeedsSignIn => L("Aby szukać, zaloguj się w ustawieniach.", "Melde dich in den Einstellungen an, um zu suchen.", "Sign in in the settings to search.");
 
     // Einstellungen
-    public static string Account => "Konto";
-    public static string Handle => "Nazwa użytkownika";
-    public static string HandleExample => "nazwa.eurosky.social lub nazwa.bsky.social";
-    public static string SignInInfo => "Logujesz się w przeglądarce bezpośrednio u swojego dostawcy. EUforia nie widzi Twojego hasła. Może czytać wpisy oraz, gdy tego chcesz, polubić je, podawać dalej, komentować, wyciszać konta oraz usuwać Twoje wpisy i przypinać je do profilu.";
-    public static string LanguagesTitle => "Języki";
-    public static string About => "O aplikacji";
-    public static string AboutText => "Lekki klient Eurosky i Bluesky";
-    public static string FlagCredits => "Flagi:";
-    public static string Version(string number) => $"Wersja {number}";
-    public static string Privacy => "Ochrona danych";
-    public static string Terms => "Warunki użytkowania";
-    public static string Back => "Wstecz";
-    public static string BackHint => "Wstecz (Alt+←)";
-    public static string SignIn => "Zaloguj się";
-    public static string SignOut => "Wyloguj się";
-    public static string Cancel => "Anuluj";
-    public static string NotSignedIn => "Niezalogowano";
-    public static string SignedInVia(string host) => $"Zalogowano przez {host}";
-    public static string LookingUpAccount => "Szukanie konta…";
-    public static string ContinueInBrowser => "Zaloguj się w przeglądarce…";
-    public static string PostLanguagesTitle => "Języki wpisów";
-    public static string German => "Niemiecki";
-    public static string Polish => "Polski";
-    public static string PostsWithoutLanguage => "Wpisy bez podanego języka";
-    public static string Show => "Pokazuj";
-    public static string Hide => "Ukrywaj";
+    public static string Account => L("Konto", "Konto", "Account");
+    public static string Handle => L("Nazwa użytkownika", "Handle", "Handle");
+    public static string HandleExample => L("nazwa.eurosky.social lub nazwa.bsky.social", "name.eurosky.social oder name.bsky.social", "name.eurosky.social or name.bsky.social");
+    public static string SignInInfo => L("Logujesz się w przeglądarce bezpośrednio u swojego dostawcy. EUforia nie widzi Twojego hasła. Może czytać wpisy oraz, gdy tego chcesz, polubić je, podawać dalej, komentować, wyciszać konta oraz usuwać Twoje wpisy i przypinać je do profilu.",
+        "Du meldest dich im Browser direkt bei deinem Anbieter an. EUforia sieht dein Passwort nicht. Die App kann Beiträge lesen und, wenn du es willst, liken, teilen, kommentieren, Konten stummschalten sowie deine Beiträge löschen und im Profil anheften.",
+        "You sign in in the browser, directly with your provider. EUforia never sees your password. It can read posts and, when you want it to, like, repost and comment on them, mute accounts, and delete your posts or pin them to your profile.");
+    public static string LanguagesTitle => L("Języki", "Sprachen", "Languages");
+    public static string About => L("O aplikacji", "Über die App", "About");
+    public static string AboutText => L("Lekki klient Eurosky i Bluesky", "Ein schlanker Client für Eurosky und Bluesky", "A lightweight client for Eurosky and Bluesky");
+    public static string FlagCredits => L("Flagi:", "Flaggen:", "Flags:");
+    public static string Version(string number) => L($"Wersja {number}", $"Version {number}", $"Version {number}");
+    public static string Privacy => L("Ochrona danych", "Datenschutz", "Privacy");
+    public static string Terms => L("Warunki użytkowania", "Nutzungsbedingungen", "Terms of use");
+    public static string Back => L("Wstecz", "Zurück", "Back");
+    public static string BackHint => L("Wstecz (Alt+←)", "Zurück (Alt+←)", "Back (Alt+←)");
+    public static string SignIn => L("Zaloguj się", "Anmelden", "Sign in");
+    public static string SignOut => L("Wyloguj się", "Abmelden", "Sign out");
+    public static string Cancel => L("Anuluj", "Abbrechen", "Cancel");
+    public static string NotSignedIn => L("Niezalogowano", "Nicht angemeldet", "Not signed in");
+    public static string SignedInVia(string host) => L($"Zalogowano przez {host}", $"Angemeldet über {host}", $"Signed in via {host}");
+    public static string LookingUpAccount => L("Szukanie konta…", "Konto wird gesucht…", "Looking up account…");
+    public static string ContinueInBrowser => L("Zaloguj się w przeglądarce…", "Im Browser anmelden…", "Sign in in the browser…");
+    public static string PostLanguagesTitle => L("Języki wpisów", "Sprachen der Beiträge", "Post languages");
+    public static string German => L("Niemiecki", "Deutsch", "German");
+    public static string Polish => L("Polski", "Polnisch", "Polish");
+    public static string PostsWithoutLanguage => L("Wpisy bez podanego języka", "Beiträge ohne Sprachangabe", "Posts without a language");
+    public static string Show => L("Pokazuj", "Anzeigen", "Show");
+    public static string Hide => L("Ukrywaj", "Ausblenden", "Hide");
 
     // Seite im Browser nach der Anmeldung
-    public static string BrowserDone => "Gotowe. Możesz zamknąć tę kartę i wrócić do EUforii.";
+    public static string BrowserDone => L("Gotowe. Możesz zamknąć tę kartę i wrócić do EUforii.", "Fertig. Du kannst diesen Tab schließen und zu EUforia zurückkehren.", "Done. You can close this tab and return to EUforia.");
 
     // Fehler
-    public static string NoConnection => "Brak połączenia z serwerem. Sprawdź połączenie z internetem.";
-    public static string Timeout => "Serwer nie odpowiedział na czas.";
-    public static string Unexpected(string message) => $"Nieoczekiwany błąd: {message}";
-    public static string SessionExpired => "Twoja sesja wygasła. Zaloguj się ponownie w ustawieniach.";
-    public static string HandleIncomplete => "Podaj pełną nazwę użytkownika, na przykład nazwa.eurosky.social.";
-    public static string HandleNotFound(string handle) => $"Nie znaleziono nazwy {handle}.";
-    public static string HandleNotLinked(string handle) => $"Nazwa {handle} nie jest prawidłowo powiązana z kontem.";
-    public static string NoServer(string handle) => $"Dla {handle} nie podano serwera.";
-    public static string ServerError(string code) => $"Serwer zgłosił błąd ({code}).";
-    public static string SignInServerError(string code) => $"Serwer logowania zgłosił błąd ({code}).";
-    public static string SignInMismatch => "Odpowiedź serwera nie pasuje do tego logowania. Spróbuj jeszcze raz.";
-    public static string SignInCancelled => "Logowanie zostało anulowane.";
-    public static string SignInRefused(string code) => $"Serwer odrzucił logowanie ({code}).";
-    public static string SignInNoCode => "Serwer nie przesłał kodu logowania.";
-    public static string SignInServerInconsistent => "Serwer logowania podaje sprzeczne dane.";
-    public static string SignInServerAddress => "Serwer logowania podaje nieprawidłowy adres.";
-    public static string OtherAccount => "Zalogowano się na inne konto niż podane.";
+    public static string NoConnection => L("Brak połączenia z serwerem. Sprawdź połączenie z internetem.", "Keine Verbindung zum Server. Bitte prüfe deine Internetverbindung.", "No connection to the server. Please check your internet connection.");
+    public static string Timeout => L("Serwer nie odpowiedział na czas.", "Der Server hat nicht rechtzeitig geantwortet.", "The server didn't respond in time.");
+    public static string Unexpected(string message) => L($"Nieoczekiwany błąd: {message}", $"Unerwarteter Fehler: {message}", $"Unexpected error: {message}");
+    public static string SessionExpired => L("Twoja sesja wygasła. Zaloguj się ponownie w ustawieniach.", "Deine Sitzung ist abgelaufen. Bitte melde dich in den Einstellungen neu an.", "Your session has expired. Please sign in again in the settings.");
+    public static string HandleIncomplete => L("Podaj pełną nazwę użytkownika, na przykład nazwa.eurosky.social.", "Bitte gib das vollständige Handle ein, zum Beispiel name.eurosky.social.", "Please enter the full handle, for example name.eurosky.social.");
+    public static string HandleNotFound(string handle) => L($"Nie znaleziono nazwy {handle}.", $"Das Handle {handle} wurde nicht gefunden.", $"The handle {handle} wasn't found.");
+    public static string HandleNotLinked(string handle) => L($"Nazwa {handle} nie jest prawidłowo powiązana z kontem.", $"Das Handle {handle} ist nicht richtig mit einem Konto verknüpft.", $"The handle {handle} isn't properly linked to an account.");
+    public static string NoServer(string handle) => L($"Dla {handle} nie podano serwera.", $"Für {handle} ist kein Server angegeben.", $"No server is given for {handle}.");
+    public static string ServerError(string code) => L($"Serwer zgłosił błąd ({code}).", $"Der Server meldet einen Fehler ({code}).", $"The server reported an error ({code}).");
+    public static string SignInServerError(string code) => L($"Serwer logowania zgłosił błąd ({code}).", $"Der Anmeldeserver meldet einen Fehler ({code}).", $"The sign-in server reported an error ({code}).");
+    public static string SignInMismatch => L("Odpowiedź serwera nie pasuje do tego logowania. Spróbuj jeszcze raz.", "Die Antwort des Servers passt nicht zu dieser Anmeldung. Bitte versuche es noch einmal.", "The server's answer doesn't match this sign-in. Please try again.");
+    public static string SignInCancelled => L("Logowanie zostało anulowane.", "Die Anmeldung wurde abgebrochen.", "Sign-in was cancelled.");
+    public static string SignInRefused(string code) => L($"Serwer odrzucił logowanie ({code}).", $"Der Server hat die Anmeldung abgelehnt ({code}).", $"The server refused the sign-in ({code}).");
+    public static string SignInNoCode => L("Serwer nie przesłał kodu logowania.", "Der Server hat keinen Anmeldecode geschickt.", "The server didn't send a sign-in code.");
+    public static string SignInServerInconsistent => L("Serwer logowania podaje sprzeczne dane.", "Der Anmeldeserver macht widersprüchliche Angaben.", "The sign-in server gives contradictory information.");
+    public static string SignInServerAddress => L("Serwer logowania podaje nieprawidłowy adres.", "Der Anmeldeserver nennt eine ungültige Adresse.", "The sign-in server gives an invalid address.");
+    public static string OtherAccount => L("Zalogowano się na inne konto niż podane.", "Du wurdest bei einem anderen Konto als dem angegebenen angemeldet.", "You were signed in to a different account than the one entered.");
 }

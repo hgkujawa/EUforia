@@ -10,13 +10,19 @@ namespace EUforia.Views;
 public sealed partial class AppearanceView : Page
 {
     // Was beim Start galt, um zu erkennen, ob ein Neustart nötig ist.
-    private static readonly (string?, string?) Started = (App.Store.Settings.Theme, App.Store.Settings.Accent);
+    private static readonly (string?, string?, string) Started = (App.Store.Settings.Theme, App.Store.Settings.Accent, App.Store.Settings.UiLanguage);
 
     public AppearanceView()
     {
         InitializeComponent();
         _ = Started;
         var settings = App.Store.Settings;
+        foreach (var (language, languageName) in Texts.UiLanguages)
+        {
+            var button = new RadioButton { Content = languageName, GroupName = "language", IsChecked = settings.UiLanguage == language };
+            button.Checked += (_, _) => Save(App.Store.Settings with { UiLanguage = language });
+            UiLanguages.Children.Add(button);
+        }
         foreach (var (code, name) in new[] { ((string?)null, Texts.LikeWindows), ("light", Texts.ThemeLight), ("dark", Texts.ThemeDark) })
         {
             var button = new RadioButton { Content = name, GroupName = "theme", IsChecked = settings.Theme == code };
@@ -48,7 +54,7 @@ public sealed partial class AppearanceView : Page
         ShowRestart();
     }
 
-    private void ShowRestart() => RestartBar.IsOpen = (App.Store.Settings.Theme, App.Store.Settings.Accent) != Started;
+    private void ShowRestart() => RestartBar.IsOpen = (App.Store.Settings.Theme, App.Store.Settings.Accent, App.Store.Settings.UiLanguage) != Started;
 
     private void OnRestart(object sender, RoutedEventArgs e) => App.Restart();
 }

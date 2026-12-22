@@ -18,6 +18,8 @@
                         <Button Content="{x:Bind core:Texts.RestartNow}" Click="OnRestart" />
                     </InfoBar.ActionButton>
                 </InfoBar>
+                <TextBlock Text="{x:Bind core:Texts.UiLanguage}" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                <StackPanel x:Name="UiLanguages" Margin="0,0,0,16" />
                 <TextBlock Text="{x:Bind core:Texts.Theme}" Style="{ThemeResource BodyStrongTextBlockStyle}" />
                 <StackPanel x:Name="Themes" />
                 <TextBlock Text="{x:Bind core:Texts.AccentColor}" Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,16,0,0" />

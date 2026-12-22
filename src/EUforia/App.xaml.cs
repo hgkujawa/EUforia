@@ -25,6 +25,12 @@ public partial class App : Application
 
     public App()
     {
+#if DEBUG
+        // Für Oberflächentests: --lang de|en.
+        if (Source.Demo && Environment.GetCommandLineArgs() is var langArgs && langArgs.Zip(langArgs.Skip(1)).FirstOrDefault(p => p.First == "--lang").Second is { } lang)
+            Store.SaveSettings(Store.Settings with { UiLanguage = lang });
+#endif
+        Texts.Use(Store.Settings.UiLanguage);
         // Auch eingebaute Texte wie "Schließen" in der Sprache der App statt der von Windows.
         Microsoft.Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride = Texts.Culture.Name;
         // Design und Akzentfarbe gelten für die ganze App und lassen sich nur beim Start festlegen.
