@@ -27,14 +27,45 @@ public sealed partial class PostListView : UserControl
             if (scroller is not null || FindScroller(PostList) is not { } found) return;
             scroller = found;
             // Erst nach gut zwei Bildschirmhöhen lohnt sich der Knopf.
-            scroller.ViewChanged += (_, _) => TopButton.Visibility = found.VerticalOffset > 2 * found.ViewportHeight ? Visibility.Visible : Visibility.Collapsed;
+            scroller.ViewChanged += (_, _) =>
+            {
+                var now = found.VerticalOffset > 2 * found.ViewportHeight;
+                if (now == farDown) return;
+                farDown = now;
+                ShowTop();
+            };
         };
+        Loaded += (_, _) => { onScreen = true; ShowTop(); };
+        Unloaded += (_, _) => { onScreen = false; ShowTop(); };
+        RegisterPropertyChangedCallback(VisibilityProperty, (_, _) => ShowTop());
     }
+
+    private bool farDown;
+    private bool onScreen;
+
+    /// <summary>Die sichtbare Liste, wenn sie weit nach unten gerollt ist. Für den Pfeil in der rechten Spalte.</summary>
+    internal static PostListView? TopList { get; private set; }
+
+    internal static event Action? TopListChanged;
+
+    /// <summary>Wahr, solange die rechte Spalte den Pfeil zeigt; sonst steht er in der Liste.</summary>
+    internal static bool TopIsOutside { get; set; }
+
+    internal void ShowTop()
+    {
+        var wanted = farDown && onScreen && Visibility == Visibility.Visible;
+        TopButton.Visibility = wanted && !TopIsOutside ? Visibility.Visible : Visibility.Collapsed;
+        if (wanted) TopList = this;
+        else if (TopList == this) TopList = null;
+        TopListChanged?.Invoke();
+    }
+
+    internal void ScrollToTop() => scroller?.ChangeView(null, 0, null, true);
 
     private ScrollViewer? scroller;
 
     // Ohne Animation, sonst müsste die Liste auf dem Weg alle Beiträge noch einmal aufbauen.
-    private void OnTop(object sender, RoutedEventArgs e) => scroller?.ChangeView(null, 0, null, true);
+    private void OnTop(object sender, RoutedEventArgs e) => ScrollToTop();
 
     /// <summary>Steht über den Beiträgen und rollt mit.</summary>
     public object? Header
@@ -67,6 +98,13 @@ public sealed partial class PostListView : UserControl
         await LoadAsync();
     }
 
+    /// <summary>Nimmt Beiträge heraus, die nach neuen Einstellungen stummgeschaltet sind, ohne neu zu laden.</summary>
+    public void Filter(AppSettings settings)
+    {
+        timeline?.Use(settings);
+        foreach (var post in posts.Where(p => settings.Mutes(p) || settings.HiddenPosts.Contains(p.AtUri)).ToList()) posts.Remove(post);
+    }
+
     private async Task LoadAsync()
     {
         if (timeline is not { } current) return;
@@ -78,13 +116,19 @@ public sealed partial class PostListView : UserControl
         Progress.IsActive = posts.Count > 0;
         try
         {
-            var next = await current.NextAsync(ct);
-            if (ct.IsCancellationRequested) return;
-            foreach (var post in next)
+            // Schon Gefundenes gleich zeigen, auch wenn der Sprachfilter noch weitere Seiten braucht.
+            await current.NextAsync(ct, found =>
             {
-                App.Actions.Refresh(post);
-                posts.Add(post);
-            }
+                if (ct.IsCancellationRequested || found.Count == 0) return;
+                foreach (var post in found)
+                {
+                    App.Actions.Refresh(post);
+                    posts.Add(post);
+                }
+                ShowSkeleton(false);
+                Progress.IsActive = true;
+            });
+            if (ct.IsCancellationRequested) return;
             FooterText.Text = ((current.AtEnd ? posts.Count == 0 ? Texts.NoPosts : Texts.EndOfList
                     : posts.Count == 0 ? Texts.NoPostsYet : "")
                 + (current.Hidden > 0 ? " " + Texts.HiddenByFilter(current.Hidden) : "")).Trim();

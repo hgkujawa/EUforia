@@ -13,7 +13,7 @@
         <views:PageHeader Title="{x:Bind core:Texts.About}" />
         <StackPanel Grid.Row="1" Padding="16,24" Spacing="8">
             <Image Source="ms-appx:///Assets/EUforia.png" Width="96" Height="96" />
-            <TextBlock Text="EUforia" Style="{ThemeResource SubtitleTextBlockStyle}" HorizontalTextAlignment="Center" />
+            <TextBlock Text="EUforia Social" Style="{ThemeResource SubtitleTextBlockStyle}" HorizontalTextAlignment="Center" />
             <TextBlock Text="{x:Bind core:Texts.AboutText}" TextWrapping="Wrap" HorizontalTextAlignment="Center" />
             <TextBlock x:Name="VersionText" HorizontalTextAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
             <StackPanel Spacing="8" Margin="0,16,0,8" HorizontalAlignment="Center">

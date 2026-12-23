@@ -22,6 +22,8 @@
                 <StackPanel x:Name="UiLanguages" Margin="0,0,0,16" />
                 <TextBlock Text="{x:Bind core:Texts.Theme}" Style="{ThemeResource BodyStrongTextBlockStyle}" />
                 <StackPanel x:Name="Themes" />
+                <TextBlock Text="{x:Bind core:Texts.PostAge}" Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,16,0,0" />
+                <StackPanel x:Name="Ages" />
                 <TextBlock Text="{x:Bind core:Texts.AccentColor}" Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,16,0,0" />
                 <StackPanel x:Name="Accents" />
             </StackPanel>

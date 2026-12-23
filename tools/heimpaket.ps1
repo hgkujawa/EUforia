@@ -2,9 +2,9 @@
   Baut EUforia als MSIX zum direkten Installieren, ohne Store: alles Nötige ist enthalten (.NET und Windows App Runtime).
   Name und Herausgeber unterscheiden sich vom Store-Paket, denn dessen Signatur kommt von Microsoft.
   Signiert wird mit einem Zertifikat aus dem eigenen Windows-Zertifikatspeicher; der Herausgeber muss dessen Betreff sein.
-  Aufruf: powershell -File tools/heimpaket.ps1 -Version 1.0.5.0
+  Aufruf: powershell -File tools/heimpaket.ps1 -Version 1.0.6.0
 #>
-param([string]$Version = '1.0.5.0', [string]$Publisher = 'CN=M-Mail', [string]$Name = 'EUforia.Zuhause')
+param([string]$Version = '1.0.6.0', [string]$Publisher = 'CN=M-Mail', [string]$Name = 'EUforia.Zuhause')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $work = Join-Path $root '.build\heim'
@@ -26,7 +26,7 @@ $manifest.Load($file)
 $manifest.Package.Identity.SetAttribute('Name', $Name)
 $manifest.Package.Identity.SetAttribute('Publisher', $Publisher)
 $manifest.Package.Identity.SetAttribute('Version', $Version)
-$manifest.Package.Properties.DisplayName = 'EUforia'
+$manifest.Package.Properties.DisplayName = 'EUforia Social'
 $manifest.Save($file)
 
 $target = "$root\.build\EUforia_${Version}_x64.msix"

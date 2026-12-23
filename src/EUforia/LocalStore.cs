@@ -76,10 +76,17 @@ public sealed class LocalStore : ISessionStore
         if (settings.AccountDid is null) { SaveSettings(settings with { AccountDid = did }); return; }
         var accounts = new Dictionary<string, AccountState>(settings.Accounts)
         {
-            [settings.AccountDid] = new(settings.Feeds, settings.Drafts, settings.HiddenPosts),
+            [settings.AccountDid] = new(settings.Feeds, settings.Drafts, settings.HiddenPosts)
+            {
+                MutedWords = settings.MutedWords, Content = settings.Content, LastFeed = settings.LastFeed,
+            },
         };
         var next = accounts.Remove(did, out var saved) ? saved : new AccountState([PinnedFeed.ForYou], [], []);
-        SaveSettings(settings with { AccountDid = did, Accounts = accounts, Feeds = next.Feeds, Drafts = next.Drafts, HiddenPosts = next.HiddenPosts });
+        SaveSettings(settings with
+        {
+            AccountDid = did, Accounts = accounts, Feeds = next.Feeds, Drafts = next.Drafts, HiddenPosts = next.HiddenPosts,
+            MutedWords = next.MutedWords, Content = next.Content, LastFeed = next.LastFeed,
+        });
     }
 
     /// <summary>Nach dem Abmelden eines Kontos: seine beiseitegelegten Werte verwerfen.</summary>

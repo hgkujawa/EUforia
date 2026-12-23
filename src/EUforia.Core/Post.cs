@@ -79,6 +79,10 @@ public sealed record Post
     public bool HasSensitiveMedia => Labels.Count > 0;
     public required Uri WebUri { get; init; }
 
+    /// <summary>Der Text zum Bearbeiten: gekürzte Links ausgeschrieben, Hashtags und Erwähnungen so, wie sie im Text stehen.</summary>
+    public string EditableText => string.Concat(Text.Select(t =>
+        t is { Link: { } link, Tag: null, MentionedDid: null } && t.Text != link.OriginalString ? link.OriginalString : t.Text));
+
     // So lesen Bildschirmleser den Beitrag in der Liste vor.
     public override string ToString() => $"{AuthorName}: {string.Concat(Text.Select(t => t.Text))}";
 }

@@ -51,6 +51,8 @@ public sealed partial class TrendsPanel : UserControl
         }
         try
         {
+            // Die Startseite hat Vorrang.
+            if (posts.Count == 0) await Task.Delay(1500, ct);
             var collected = new List<Post>();
             string? cursor = null;
             for (var page = 0; page < MaxPages; page++)

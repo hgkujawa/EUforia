@@ -77,7 +77,12 @@ public sealed record Draft(string Text, string Language, DateTime Saved)
 }
 
 /// <summary>Was zu einem Konto gehört und beim Kontowechsel mitwandert.</summary>
-public sealed record AccountState(List<PinnedFeed> Feeds, List<Draft> Drafts, List<string> HiddenPosts);
+public sealed record AccountState(List<PinnedFeed> Feeds, List<Draft> Drafts, List<string> HiddenPosts)
+{
+    public List<MutedWord> MutedWords { get; init; } = [];
+    public ContentFilters Content { get; init; } = new();
+    public string LastFeed { get; init; } = "";
+}
 
 public sealed record AppSettings
 {
@@ -86,6 +91,12 @@ public sealed record AppSettings
 
     /// <summary>Feeds neben "Folge ich", das immer als Erstes kommt.</summary>
     public List<PinnedFeed> Feeds { get; init; } = [PinnedFeed.ForYou];
+
+    /// <summary>Bei Beiträgen, die älter als ein Tag sind, das Datum statt "3 Tage".</summary>
+    public bool ShowDates { get; init; }
+
+    /// <summary>Direkt hochgeladene Videos ohne Ton abspielen.</summary>
+    public bool VideosMuted { get; init; }
 
     /// <summary>Der auf der Startseite zuletzt geöffnete Feed, leer für "Folge ich".</summary>
     public string LastFeed { get; init; } = "";

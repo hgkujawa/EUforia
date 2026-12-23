@@ -85,6 +85,29 @@ public static class Texts
     public static string Now => L("teraz", "jetzt", "now");
     public static string Minutes(int count) => L($"{count} min", $"{count} Min.", $"{count} min");
     public static string Hours(int count) => L($"{count} godz.", $"{count} Std.", $"{count} h");
+    public static string Days(int count) => L(count == 1 ? "1 dzień" : $"{count} dni", count == 1 ? "1 Tag" : $"{count} Tage", count == 1 ? "1 day" : $"{count} days");
+    public static string Months(int count) => L($"{count} mies.", count == 1 ? "1 Monat" : $"{count} Monate", count == 1 ? "1 month" : $"{count} months");
+    public static string Years(int count) => L(
+        count == 1 ? "1 rok" : count % 10 is >= 2 and <= 4 && count % 100 is < 12 or > 14 ? $"{count} lata" : $"{count} lat",
+        count == 1 ? "1 Jahr" : $"{count} Jahre", count == 1 ? "1 year" : $"{count} years");
+
+    /// <summary>Wie alt etwas ist. Ab einem Tag wahlweise das Datum.</summary>
+    public static string Age(DateTimeOffset time, DateTimeOffset now, bool dates) => (now - time) switch
+    {
+        { TotalMinutes: < 1 } => Now,
+        { TotalHours: < 1 } span => Minutes((int)span.TotalMinutes),
+        { TotalDays: < 1 } span => Hours((int)span.TotalHours),
+        _ when dates => time.ToLocalTime().ToString("d", Culture),
+        { TotalDays: < 30 } span => Days((int)span.TotalDays),
+        { TotalDays: < 365 } span => Months(Math.Clamp((int)(span.TotalDays / 30.4), 1, 11)),
+        var span => Years(Math.Max(1, (int)(span.TotalDays / 365.25))),
+    };
+
+    public static string PostAge => L("Wiek wpisów", "Alter der Beiträge", "Age of posts");
+    public static string AgeRelative => L("Jak dawno temu, na przykład „3 dni”", "Wie lange her, zum Beispiel „3 Tage“", "How long ago, for example “3 days”");
+    public static string AgeDate => L("Data, na przykład „20.12.2026”", "Datum, zum Beispiel „20.12.2026“", "Date, for example “20/12/2026”");
+    public static string MuteVideo => L("Wycisz filmy", "Videos stummschalten", "Mute videos");
+    public static string UnmuteVideo => L("Włącz dźwięk", "Ton einschalten", "Turn sound on");
 
     // Neuer Beitrag
     public static string NewPost => L("Nowy wpis", "Neuer Beitrag", "New post");

@@ -876,6 +876,27 @@ public class ActionTests
     }
 
     [TestMethod]
+    public void EditingKeepsTagsAndMentions()
+    {
+        var post = Post with
+        {
+            Text = [new("Hallo "), new("@ola.test", new("https://bsky.app/profile/did:plc:a"), "did:plc:a"), new(" "),
+                new("#Test", new("https://bsky.app/hashtag/Test"), null, "Test"), new(" "), new("x.test/lang...", new("https://x.test/langer-link"))],
+        };
+        Assert.AreEqual("Hallo @ola.test #Test https://x.test/langer-link", post.EditableText);
+    }
+
+    [TestMethod]
+    public async Task FoundPostsAreReportedPageByPage()
+    {
+        var timeline = new FilteredTimeline((cursor, _) => Task.FromResult(new TimelinePage(
+            [Post with { AtUri = "at://" + (cursor ?? "1") }], cursor is null ? "2" : null)), null);
+        var pages = new List<int>();
+        await timeline.NextAsync(default, found => pages.Add(found.Count));
+        CollectionAssert.AreEqual(new[] { 1, 1 }, pages);
+    }
+
+    [TestMethod]
     public async Task PinnedPostIgnoresLanguageFilter()
     {
         var timeline = new FilteredTimeline((_, _) => Task.FromResult(new TimelinePage([Post with { IsPinned = true, Languages = ["en"] }], null)), new AppSettings());
@@ -1009,6 +1030,50 @@ public class SignInTests
     }
 
     [TestMethod]
+    public async Task ReadsRunTogetherAndRefreshOnlyOnce()
+    {
+        var server = new FakeServer();
+        var listener = new FakeListener();
+        var account = new Account(new HttpClient(server), new MemoryStore());
+        await account.SignInAsync("ola.eurosky.social", listener, uri => listener.Approve(server, uri));
+        await account.GetTimelineAsync(null);
+
+        // Beide Abfragen sind unterwegs, bevor eine beantwortet ist, und beide brauchen ein neues Token.
+        server.AcceptedToken = "access-2";
+        server.BothArrived = new();
+        var pages = await Task.WhenAll(account.GetTimelineAsync(null), account.GetTimelineAsync(null)).WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.IsTrue(pages.All(p => p.Posts.Count == 1));
+        Assert.AreEqual(1, server.Refreshes);
+        Assert.AreEqual("access-2", account.Session!.AccessToken);
+    }
+
+    [TestMethod]
+    public void AgeIsReadable()
+    {
+        var now = new DateTimeOffset(2026, 12, 23, 12, 0, 0, TimeSpan.Zero);
+        try
+        {
+            Texts.Use("de");
+            string Age(double days, bool dates = false) => Texts.Age(now.AddDays(-days), now, dates);
+            Assert.AreEqual("5 Std.", Age(5.1 / 24));
+            Assert.AreEqual("1 Tag", Age(1.5));
+            Assert.AreEqual("29 Tage", Age(29.9));
+            Assert.AreEqual("1 Monat", Age(30));
+            Assert.AreEqual("2 Monate", Age(62));
+            Assert.AreEqual("11 Monate", Age(364));
+            Assert.AreEqual("1 Jahr", Age(365));
+            Assert.AreEqual("2 Jahre", Age(740));
+            Assert.AreEqual("20.12.2026", Age(3, dates: true));
+            Texts.Use("pl");
+            Assert.AreEqual("1 dzień", Age(1));
+            Assert.AreEqual("3 lata", Age(3.1 * 366));
+            Assert.AreEqual("5 lat", Age(5.1 * 366));
+            Assert.AreEqual("12 lat", Age(12.1 * 366));
+        }
+        finally { Texts.Use("pl"); }
+    }
+
+    [TestMethod]
     public async Task OtherAccountIsRejected()
     {
         var server = new FakeServer { TokenSubject = "did:plc:zzzzzzzzzzzzzzzzzzzzzzzz" };
@@ -1061,6 +1126,10 @@ public class SignInTests
         public string AcceptedToken { get; set; } = "access-1";
         public string TokenSubject { get; init; } = Did;
         public bool RejectRefresh { get; set; }
+        public int Refreshes { get; private set; }
+        /// <summary>Gesetzt: Die erste Abfrage der Timeline wird erst beantwortet, wenn auch die zweite da ist.</summary>
+        public TaskCompletionSource? BothArrived { get; set; }
+        private int arrived;
         public bool Revoked { get; private set; }
         public string? Written { get; private set; }
 
@@ -1105,6 +1174,7 @@ public class SignInTests
                     Assert.AreEqual(Par!["code_challenge"], DpopKey.Sha256(form["code_verifier"]!));
                     return Token(1);
                 case "/oauth/token":
+                    Refreshes++;
                     return RejectRefresh || form["refresh_token"] != "refresh-1"
                         ? Reply(HttpStatusCode.BadRequest, """{"error":"invalid_grant"}""") : Token(2);
                 case "/xrpc/com.atproto.repo.getRecord":
@@ -1113,6 +1183,11 @@ public class SignInTests
                     Written = await request.Content!.ReadAsStringAsync(ct);
                     return Reply(HttpStatusCode.OK, "{}");
                 case "/xrpc/app.bsky.feed.getTimeline":
+                    if (BothArrived is { } both)
+                    {
+                        if (Interlocked.Increment(ref arrived) == 2) both.SetResult();
+                        await both.Task;
+                    }
                     return request.Headers.GetValues("Authorization").Single() == $"DPoP {AcceptedToken}"
                         ? Reply(HttpStatusCode.OK, $$$"""
                             {"feed":[{"post":{"uri":"at://{{{Did}}}/app.bsky.feed.post/1","author":{"did":"{{{Did}}}","handle":"ola.eurosky.social"},"record":{"text":"Hallo"} } }]}

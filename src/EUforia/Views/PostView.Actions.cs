@@ -81,7 +81,7 @@ public sealed partial class PostView
         {
             // Vor dem Text, sonst ginge alles nach dem ersten Zeilenumbruch verloren.
             AcceptsReturn = true,
-            Text = string.Concat(post.Text.Select(t => t.Link is { } link && t.Text != link.OriginalString ? link.OriginalString : t.Text)), TextWrapping = TextWrapping.Wrap,
+            Text = post.EditableText, TextWrapping = TextWrapping.Wrap,
             MinHeight = 140, MaxHeight = 320, Width = 460,
         };
         ScrollViewer.SetVerticalScrollBarVisibility(box, ScrollBarVisibility.Auto);

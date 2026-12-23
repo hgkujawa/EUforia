@@ -5,7 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:core="using:EUforia.Core"
     xmlns:views="using:EUforia.Views"
-    Title="EUforia">
+    Title="EUforia Social">
     <Window.SystemBackdrop>
         <MicaBackdrop />
     </Window.SystemBackdrop>
@@ -15,7 +15,7 @@
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <TitleBar x:Name="AppTitleBar" Title="EUforia">
+        <TitleBar x:Name="AppTitleBar" Title="EUforia Social">
             <TitleBar.IconSource>
                 <ImageIconSource ImageSource="ms-appx:///Assets/EUforia.png" />
             </TitleBar.IconSource>
@@ -42,6 +42,10 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
                 <Button Click="OnOwnProfile" IsTabStop="False" Padding="4" BorderThickness="0" Background="Transparent" HorizontalAlignment="Stretch"
                         HorizontalContentAlignment="Stretch" AutomationProperties.Name="{x:Bind core:Texts.Profile}">
                 <Grid ColumnSpacing="12">
@@ -82,6 +86,11 @@
                 </Grid>
             </Border>
 
+            <Button x:Name="TopButton" Grid.Column="3" Canvas.ZIndex="1" Visibility="Collapsed" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="16,0,0,24"
+                    Style="{ThemeResource AccentButtonStyle}" Width="44" Height="44" CornerRadius="22" Padding="0" Click="OnTop"
+                    AutomationProperties.Name="{x:Bind core:Texts.ToTop}" ToolTipService.ToolTip="{x:Bind core:Texts.ToTop}">
+                <FontIcon Glyph="&#xE74A;" FontSize="16" />
+            </Button>
             <StackPanel x:Name="RightColumn" Grid.Column="3" Width="316" Padding="16,16,0,16" Spacing="16">
                 <AutoSuggestBox x:Name="SearchBox" PlaceholderText="{x:Bind core:Texts.Search}" QueryIcon="Find" QuerySubmitted="OnSearch"
                                 AutomationProperties.Name="{x:Bind core:Texts.SearchPosts}" />

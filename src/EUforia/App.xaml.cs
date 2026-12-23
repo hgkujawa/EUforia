@@ -18,7 +18,7 @@ public partial class App : Application
     })
     {
         Timeout = TimeSpan.FromSeconds(30),
-        DefaultRequestHeaders = { { "User-Agent", "EUforia/1.0.5" } },
+        DefaultRequestHeaders = { { "User-Agent", "EUforia/1.0.6" } },
     }, Store);
 
     public static PostActions Actions { get; } = new(Source.Writer, Source.ResolveHandleAsync);
@@ -83,6 +83,9 @@ public partial class App : Application
             // --wheel dreht nach dem Laden am Mausrad.
             if (cli.Contains("--wheel"))
                 window.DispatcherQueue.TryEnqueue(async () => { await Task.Delay(5000); for (var i = 0; i < 40; i++) { window.ScrollCenter(-120); await Task.Delay(30); } });
+            // --late-words: Stummschaltungen kommen wie vom Konto erst nach der Liste an.
+            if (cli.Contains("--late-words"))
+                window.DispatcherQueue.TryEnqueue(async () => { await Task.Delay(8000); Store.SaveSettings(Store.Settings with { MutedWords = [new("die", false)] }); });
             // --compose <Text> öffnet den Editor, als hätte man den Text gerade getippt.
             if (Array.IndexOf(cli, "--compose") is var co and >= 0 && co + 1 < cli.Length) { var typed = cli[co + 1]; window.DispatcherQueue.TryEnqueue(() => window.ShowCompose(typed)); }
             return;

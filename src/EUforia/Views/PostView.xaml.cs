@@ -258,13 +258,7 @@ public sealed partial class PostView : UserControl
         block.Visibility = text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
     }
 
-    internal static string Ago(DateTimeOffset time) => (DateTimeOffset.Now - time) switch
-    {
-        { TotalMinutes: < 1 } => Texts.Now,
-        { TotalHours: < 1 } span => Texts.Minutes((int)span.TotalMinutes),
-        { TotalDays: < 1 } span => Texts.Hours((int)span.TotalHours),
-        _ => time.ToLocalTime().ToString("d", Texts.Culture),
-    };
+    internal static string Ago(DateTimeOffset time) => Texts.Age(time, DateTimeOffset.Now, App.Store.Settings.ShowDates);
 
     private void OnOpenAuthor(object sender, RoutedEventArgs e) => OpenAuthor();
 

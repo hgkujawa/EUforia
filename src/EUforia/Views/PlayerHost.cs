@@ -73,10 +73,20 @@ public sealed partial class PlayerHost : ContentControl
             TransportControls = new() { IsZoomButtonVisible = false, IsPlaybackRateButtonVisible = false },
         };
         var player = new Windows.Media.Playback.MediaPlayer { AutoPlay = true };
+        player.IsMuted = App.Store.Settings.VideosMuted;
 #if DEBUG
         // Tests laufen ohne Ton.
-        player.IsMuted = Source.Demo && Environment.GetCommandLineArgs().Contains("--background");
+        if (Source.Demo && Environment.GetCommandLineArgs().Contains("--background")) player.IsMuted = true;
 #endif
+        // Auch der Lautsprecher in der Steuerleiste zählt; die Wahl gilt für alle weiteren Videos.
+        player.IsMutedChanged += (_, _) => DispatcherQueue.TryEnqueue(() =>
+        {
+            if (video != view) return;
+            var muted = player.IsMuted;
+            muteChanged?.Invoke(muted);
+            if (App.Store.Settings.VideosMuted != muted) App.Store.SaveSettings(App.Store.Settings with { VideosMuted = muted });
+        });
+        muteChanged = null;
         player.MediaFailed += (_, _) => DispatcherQueue.TryEnqueue(() =>
         {
             if (video != view) return;
@@ -86,7 +96,7 @@ public sealed partial class PlayerHost : ContentControl
         player.Source = Windows.Media.Core.MediaSource.CreateFromUri(stream);
         view.SetMediaPlayer(player);
         view.DoubleTapped += (_, e) => { e.Handled = true; EnterFullScreen(view); };
-        var frame = new Grid { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Black), Children = { view, ScreenButton("\uE740", Texts.FullScreen, () => EnterFullScreen(view)) } };
+        var frame = new Grid { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Black), Children = { view, ScreenButton("\uE740", Texts.FullScreen, () => EnterFullScreen(view)), MuteButton(player) } };
         // Hochkant wäre für die Steuerleiste zu schmal, dann stehen schwarze Ränder neben dem Bild.
         Content = new AspectPanel { Ratio = Math.Max(ratio, 1), HorizontalAlignment = HorizontalAlignment.Left, Children = { frame } };
     }
@@ -108,7 +118,7 @@ public sealed partial class PlayerHost : ContentControl
         var layer = new Grid
         {
             Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Black), RequestedTheme = ElementTheme.Dark,
-            Width = root.Size.Width, Height = root.Size.Height, Children = { big, exit },
+            Width = root.Size.Width, Height = root.Size.Height, Children = { big, exit, MuteButton(player) },
         };
         big.DoubleTapped += (_, e) => { e.Handled = true; LeaveFullScreen(); };
         layer.PreviewKeyDown += (_, e) =>
@@ -141,6 +151,25 @@ public sealed partial class PlayerHost : ContentControl
         leave = null;
         popup.IsOpen = false;
         App.SetFullScreen(false);
+    }
+
+    private Action<bool>? muteChanged;
+
+    // Links neben dem Knopf für Vollbild.
+    private Button MuteButton(Windows.Media.Playback.MediaPlayer player)
+    {
+        var button = ScreenButton("\uE767", Texts.MuteVideo, () => player.IsMuted = !player.IsMuted);
+        button.Margin = new(8, 8, 52, 8);
+        void Show(bool muted)
+        {
+            ((FontIcon)button.Content).Glyph = muted ? "\uE74F" : "\uE767";
+            var name = muted ? Texts.UnmuteVideo : Texts.MuteVideo;
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, name);
+            ToolTipService.SetToolTip(button, name);
+        }
+        Show(player.IsMuted);
+        muteChanged += Show;
+        return button;
     }
 
     private static Button ScreenButton(string glyph, string name, Action action)

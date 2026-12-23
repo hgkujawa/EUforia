@@ -12,8 +12,9 @@ public sealed partial class TimelineView : Page
     private const string Following = "";
     private readonly Dictionary<string, PostListView> lists = [];
     private IReadOnlyList<PinnedFeed>? shownFeeds;
-    private (string? Did, string Filter) shown;
+    private (string? Did, string Languages, string Filter) shown;
     private bool updating;
+    private bool switched;
 
     public TimelineView()
     {
@@ -63,11 +64,15 @@ public sealed partial class TimelineView : Page
             : Texts.WelcomeAgain;
 
         // Nur neu laden, wenn sich Konto oder Filter geändert haben, sonst bleibt die Leseposition erhalten.
-        var next = (did, settings.LanguageFilter);
+        var next = (did, $"{string.Join(',', settings.Languages)}|{settings.ShowPostsWithoutLanguage}|{settings.ShowDates}", settings.LanguageFilter);
         if (next != shown)
         {
+            // Kommen nur die Stummschaltungen vom Konto nach, während die Liste zu sehen ist, genügt es, Beiträge herauszunehmen.
+            var refilter = IsLoaded && (next.did, next.Item2) == (shown.Did, shown.Languages);
+            if (did != shown.Did) switched = true;
             shown = next;
-            foreach (var feed in lists.Keys.ToList()) Remove(feed);
+            foreach (var (feed, list) in lists.ToList())
+                if (refilter) list.Filter(settings); else Remove(feed);
         }
         ShowFeeds(settings.Feeds);
         ShowSelected();
@@ -75,10 +80,11 @@ public sealed partial class TimelineView : Page
 
     private void ShowFeeds(IReadOnlyList<PinnedFeed> feeds)
     {
-        if (shownFeeds is not null && shownFeeds.SequenceEqual(feeds)) return;
-        // Beim Start dort weitermachen, wo man zuletzt war.
-        var selected = shownFeeds is null ? App.Store.Settings.LastFeed : SelectedFeed;
+        if (!switched && shownFeeds is not null && shownFeeds.SequenceEqual(feeds)) return;
+        // Beim Start und nach einem Kontowechsel dort weitermachen, wo man zuletzt war.
+        var selected = shownFeeds is null || switched ? App.Store.Settings.LastFeed : SelectedFeed;
         shownFeeds = [.. feeds];
+        switched = false;
         updating = true;
         Feeds.Items.Clear();
         Feeds.Items.Add(new() { Text = Texts.Following, Tag = Following });

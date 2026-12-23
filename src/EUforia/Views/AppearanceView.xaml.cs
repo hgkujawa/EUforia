@@ -29,6 +29,12 @@ public sealed partial class AppearanceView : Page
             button.Checked += (_, _) => Save(App.Store.Settings with { Theme = code });
             Themes.Children.Add(button);
         }
+        foreach (var (dates, name) in new[] { (false, Texts.AgeRelative), (true, Texts.AgeDate) })
+        {
+            var button = new RadioButton { Content = name, GroupName = "age", IsChecked = settings.ShowDates == dates };
+            button.Checked += (_, _) => Save(App.Store.Settings with { ShowDates = dates });
+            Ages.Children.Add(button);
+        }
 
         Accents.Children.Add(AccentButton(null, Texts.LikeWindows, new SolidColorBrush(new Windows.UI.ViewManagement.UISettings()
             .GetColorValue(Windows.UI.ViewManagement.UIColorType.Accent))));

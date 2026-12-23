@@ -46,6 +46,7 @@ public sealed partial class MainWindow : Window
     {
         InitializeComponent();
         Views.MentionPopup.Attach(SearchBox);
+        Views.PostListView.TopListChanged += ShowTop;
         // Ein Fenster aktualisiert x:Bind sonst erst beim Aktivieren, im Testmodus also nie.
         Bindings.Update();
         ExtendsContentIntoTitleBar = true;
@@ -397,9 +398,19 @@ public sealed partial class MainWindow : Window
         LeftColumn.Visibility = Show(left);
         LeftColumn.Width = fullMenu ? 224 : 64;
         AccountText.Visibility = ComposeText.Visibility = Show(fullMenu);
+        // Im schmalen Menü passt der Pfeil nicht neben das Bild, dann steht er darunter.
+        Grid.SetRow(AccountMenuButton, fullMenu ? 0 : 1);
+        Grid.SetColumn(AccountMenuButton, fullMenu ? 1 : 0);
+        AccountMenuButton.HorizontalAlignment = fullMenu ? HorizontalAlignment.Left : HorizontalAlignment.Center;
         ComposeButton.HorizontalAlignment = fullMenu ? HorizontalAlignment.Stretch : HorizontalAlignment.Center;
         foreach (var text in menuTexts) text.Visibility = Show(fullMenu);
         RightColumn.Visibility = Show(width >= RightColumnFrom);
+        if (Views.PostListView.TopIsOutside != width >= RightColumnFrom)
+        {
+            Views.PostListView.TopIsOutside = width >= RightColumnFrom;
+            Views.PostListView.TopList?.ShowTop();
+            ShowTop();
+        }
         BottomBar.Visibility = Show(!left);
 
         Center.Width = left ? new(CenterWidth) : new(1, GridUnitType.Star);
@@ -408,6 +419,11 @@ public sealed partial class MainWindow : Window
 
         static Visibility Show(bool visible) => visible ? Visibility.Visible : Visibility.Collapsed;
     }
+
+    private void ShowTop() =>
+        TopButton.Visibility = Views.PostListView.TopIsOutside && Views.PostListView.TopList is not null ? Visibility.Visible : Visibility.Collapsed;
+
+    private void OnTop(object sender, RoutedEventArgs e) => Views.PostListView.TopList?.ScrollToTop();
 
     public void RefreshAccount() => ShowAccount();
 

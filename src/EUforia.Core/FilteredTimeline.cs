@@ -13,7 +13,11 @@ public sealed class FilteredTimeline(Func<string?, CancellationToken, Task<Timel
     /// <summary>Zahl der Beiträge, die der Sprachfilter bisher ausgeblendet hat.</summary>
     public int Hidden { get; private set; }
 
-    public async Task<IReadOnlyList<Post>> NextAsync(CancellationToken ct = default)
+    /// <summary>Neue Einstellungen für alles, was ab jetzt geladen wird.</summary>
+    public void Use(AppSettings changed) { if (settings is not null) settings = changed; }
+
+    /// <param name="found">Bekommt die passenden Beiträge jeder geladenen Seite sofort, nicht erst am Ende.</param>
+    public async Task<IReadOnlyList<Post>> NextAsync(CancellationToken ct = default, Action<IReadOnlyList<Post>>? found = null)
     {
         var result = new List<Post>();
         for (var i = 0; i < MaxRequests && result.Count < Wanted && !AtEnd; i++)
@@ -24,6 +28,7 @@ public sealed class FilteredTimeline(Func<string?, CancellationToken, Task<Timel
             catch (Exception) when (result.Count > 0 && !ct.IsCancellationRequested) { break; }
             AtEnd = page.Cursor is null || page.Cursor == cursor;
             cursor = page.Cursor;
+            var before = result.Count;
             foreach (var post in page.Posts)
             {
                 if (!seen.Add(post.AtUri) || settings?.HiddenPosts.Contains(post.AtUri) == true) continue;
@@ -31,6 +36,7 @@ public sealed class FilteredTimeline(Func<string?, CancellationToken, Task<Timel
                 // Was jemand im Profil anheftet, zeigt die App immer.
                 if (settings is null || post.IsPinned || settings.Accepts(post)) result.Add(post); else Hidden++;
             }
+            found?.Invoke(result[before..]);
         }
         return result;
     }

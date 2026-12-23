@@ -39,7 +39,8 @@ public sealed class Account : IRecordWriter
     private readonly HttpClient http;
     private readonly ISessionStore store;
     private readonly OAuthClient oauth;
-    private readonly SemaphoreSlim gate = new(1, 1);
+    private readonly SemaphoreSlim refreshing = new(1, 1);
+    private readonly SemaphoreSlim writing = new(1, 1);
     private string? nonce;
     private (string Did, Profile Profile)? knownProfile;
 
@@ -551,18 +552,22 @@ public sealed class Account : IRecordWriter
     private async Task<JsonDocument> SendAsync(HttpMethod method, string path, string? content, CancellationToken ct, IReadOnlyList<string>? languages = null,
         (byte[] Data, string MimeType)? upload = null, string? proxy = null)
     {
-        // Refresh-Tokens gelten nur einmal, deshalb darf immer nur ein Aufruf gleichzeitig laufen.
-        await gate.WaitAsync(ct);
+        // Lesen darf gleichzeitig laufen, Geschriebenes bleibt in der Reihenfolge.
+        var write = method != HttpMethod.Get;
+        if (write) await writing.WaitAsync(ct);
         try
         {
+            var did = Session?.Did;
             var refreshed = false;
             var nonceRetried = false;
             while (true)
             {
                 var session = Session ?? throw new SessionExpiredException();
+                // Inzwischen das Konto gewechselt: Die Antwort will niemand mehr, und Geschriebenes gehört nicht ins andere Konto.
+                if (session.Did != did) throw new OperationCanceledException();
                 if (session.ExpiresAt < DateTimeOffset.UtcNow.AddSeconds(30) && !refreshed)
                 {
-                    await RefreshAsync(session);
+                    await RefreshOnceAsync(session);
                     refreshed = true;
                     continue;
                 }
@@ -595,14 +600,22 @@ public sealed class Account : IRecordWriter
                     var needsNonce = error == "use_dpop_nonce"
                         || response.Headers.WwwAuthenticate.ToString().Contains("use_dpop_nonce", StringComparison.Ordinal);
                     if (needsNonce && !nonceRetried) { nonceRetried = true; continue; }
-                    if (!refreshed) { await RefreshAsync(session); refreshed = true; continue; }
-                    Forget();
+                    if (!refreshed) { await RefreshOnceAsync(session); refreshed = true; continue; }
+                    if (ReferenceEquals(Session, session)) Forget();
                     throw new SessionExpiredException();
                 }
                 throw new EUforiaException(Texts.ServerError(error ?? ((int)response.StatusCode).ToString()));
             }
         }
-        finally { gate.Release(); }
+        finally { if (write) writing.Release(); }
+    }
+
+    // Refresh-Tokens gelten nur einmal: Brauchen mehrere Aufrufe zugleich ein neues, holt es nur der erste.
+    private async Task RefreshOnceAsync(Session session)
+    {
+        await refreshing.WaitAsync();
+        try { if (ReferenceEquals(Session, session)) await RefreshAsync(session); }
+        finally { refreshing.Release(); }
     }
 
     private async Task RefreshAsync(Session session)
