@@ -18,7 +18,7 @@ public sealed partial class PlayerHost : ContentControl
     private static Task<CoreWebView2Environment>? environment;
     private static PlayerHost? playing;
     private WebView2? web;
-    private MediaPlayerElement? video;
+    private VideoLoopView? video;
 
     public PlayerHost()
     {
@@ -79,41 +79,30 @@ public sealed partial class PlayerHost : ContentControl
         playing?.Stop();
         playing = this;
         StartedItself = byItself;
-        var view = video = new MediaPlayerElement
-        {
-            // Bis das Video geladen ist, bleibt das Standbild stehen.
-            PosterSource = still is null ? null : new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(still),
-            AutoPlay = true, Stretch = Microsoft.UI.Xaml.Media.Stretch.Uniform,
-            HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch,
-            TransportControls = new() { IsZoomButtonVisible = false, IsPlaybackRateButtonVisible = false },
-        };
-        var player = new Windows.Media.Playback.MediaPlayer { AutoPlay = true, IsLoopingEnabled = true };
-        player.IsMuted = byItself || App.Store.Settings.VideosMuted;
-        if (byItself) player.CommandManager.IsEnabled = false;
+        var muted = byItself || App.Store.Settings.VideosMuted;
 #if DEBUG
         // Tests laufen ohne Ton.
-        if (Source.Demo && Environment.GetCommandLineArgs().Contains("--background")) player.IsMuted = true;
+        if (Source.Demo && Environment.GetCommandLineArgs().Contains("--background")) muted = true;
 #endif
+        var loop = new VideoLoop(stream, muted, mediaKeys: !byItself);
+        var view = video = new VideoLoopView(still) { Loop = loop };
         // Auch der Lautsprecher in der Steuerleiste zählt; die Wahl gilt für alle weiteren Videos.
-        player.IsMutedChanged += (_, _) => DispatcherQueue.TryEnqueue(() =>
+        loop.MutedChanged += muted =>
         {
             if (video != view) return;
-            var muted = player.IsMuted;
             muteChanged?.Invoke(muted);
             if (App.Store.Settings.VideosMuted != muted) App.Store.SaveSettings(App.Store.Settings with { VideosMuted = muted });
-        });
+        };
         muteChanged = null;
-        player.MediaFailed += (_, _) => DispatcherQueue.TryEnqueue(() =>
+        loop.Failed += () =>
         {
             if (video != view) return;
             Stop();
             failed();
-        });
-        player.Source = Windows.Media.Core.MediaSource.CreateFromUri(stream);
-        view.SetMediaPlayer(player);
+        };
         view.DoubleTapped += (_, e) => { e.Handled = true; EnterFullScreen(view); };
-        var frame = new Grid { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Black), Children = { view, ScreenButton("\uE740", Texts.FullScreen, () => EnterFullScreen(view)), MuteButton(player) } };
-        VideoControls.ShowOnHover(frame, view);
+        var frame = new Grid { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Black), Children = { view, ScreenButton("\uE740", Texts.FullScreen, () => EnterFullScreen(view)), MuteButton(loop) } };
+        VideoControls.ShowOnHover(frame, view.ShowControls);
         // Hochkant wäre für die Steuerleiste zu schmal, dann stehen schwarze Ränder neben dem Bild.
         Content = new AspectPanel { Ratio = Math.Max(ratio, 1), HorizontalAlignment = HorizontalAlignment.Left, Children = { frame } };
     }
@@ -121,23 +110,19 @@ public sealed partial class PlayerHost : ContentControl
     private Microsoft.UI.Xaml.Controls.Primitives.Popup? fullScreen;
 
     // Die Steuerung von WinUI hat kein Vollbild. Deshalb wandert der laufende Player in eine Ebene über der ganzen App.
-    private void EnterFullScreen(MediaPlayerElement view)
+    private void EnterFullScreen(VideoLoopView view)
     {
-        if (fullScreen is not null || video != view || XamlRoot is not { } root || view.MediaPlayer is not { } player) return;
-        view.SetMediaPlayer(null);
-        var big = new MediaPlayerElement
-        {
-            Stretch = Microsoft.UI.Xaml.Media.Stretch.Uniform,
-            TransportControls = new() { IsZoomButtonVisible = false, IsPlaybackRateButtonVisible = false },
-        };
-        big.SetMediaPlayer(player);
+        if (fullScreen is not null || video != view || XamlRoot is not { } root || view.Loop is not { } loop) return;
+        view.ShowControls(false);
+        view.Loop = null;
+        var big = new VideoLoopView { Loop = loop };
         var exit = ScreenButton("\uE73F", Texts.ExitFullScreen, LeaveFullScreen);
         var layer = new Grid
         {
             Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Black), RequestedTheme = ElementTheme.Dark,
-            Width = root.Size.Width, Height = root.Size.Height, Children = { big, exit, MuteButton(player) },
+            Width = root.Size.Width, Height = root.Size.Height, Children = { big, exit, MuteButton(loop) },
         };
-        VideoControls.ShowOnHover(layer, big);
+        VideoControls.ShowOnHover(layer, big.ShowControls);
         big.DoubleTapped += (_, e) => { e.Handled = true; LeaveFullScreen(); };
         layer.PreviewKeyDown += (_, e) =>
         {
@@ -151,8 +136,9 @@ public sealed partial class PlayerHost : ContentControl
         popup.Closed += (_, _) => root.Changed -= Resize;
         leave = () =>
         {
-            big.SetMediaPlayer(null);
-            if (video == view) view.SetMediaPlayer(player);
+            big.ShowControls(false);
+            big.Loop = null;
+            if (video == view) view.Loop = loop;
         };
         App.SetFullScreen(true);
         popup.IsOpen = true;
@@ -174,9 +160,9 @@ public sealed partial class PlayerHost : ContentControl
     private Action<bool>? muteChanged;
 
     // Links neben dem Knopf für Vollbild.
-    private Button MuteButton(Windows.Media.Playback.MediaPlayer player)
+    private Button MuteButton(VideoLoop loop)
     {
-        var button = ScreenButton("\uE767", Texts.MuteVideo, () => player.IsMuted = !player.IsMuted);
+        var button = ScreenButton("\uE767", Texts.MuteVideo, () => loop.IsMuted = !loop.IsMuted);
         button.Margin = new(8, 8, 52, 8);
         void Show(bool muted)
         {
@@ -185,7 +171,7 @@ public sealed partial class PlayerHost : ContentControl
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, name);
             ToolTipService.SetToolTip(button, name);
         }
-        Show(player.IsMuted);
+        Show(loop.IsMuted);
         muteChanged += Show;
         return button;
     }
@@ -204,17 +190,15 @@ public sealed partial class PlayerHost : ContentControl
         return button;
     }
 
-    private void StopVideo(MediaPlayerElement view)
+    private void StopVideo(VideoLoopView view)
     {
         LeaveFullScreen();
         video = null;
         if (playing == this) playing = null;
-        var player = view.MediaPlayer;
-        view.SetMediaPlayer(null);
+        var loop = view.Loop;
+        view.Loop = null;
         Content = null;
-        var source = player?.Source as IDisposable;
-        player?.Dispose();
-        source?.Dispose();
+        loop?.Dispose();
         Stopped?.Invoke();
     }
 

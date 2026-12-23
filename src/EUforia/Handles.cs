@@ -3,7 +3,7 @@ namespace EUforia;
 /// <summary>Findet die DID zu einem Handle.</summary>
 public static class Handles
 {
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(10), DefaultRequestHeaders = { { "User-Agent", "EUforia/1.2.5" } } };
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(10), DefaultRequestHeaders = { { "User-Agent", "EUforia/1.2.6" } } };
 
     /// <summary>Null, wenn es das Handle nicht gibt. Das geht ohne Anmeldung über den öffentlichen Dienst von Bluesky.</summary>
     public static async Task<string?> ResolveAsync(string handle)

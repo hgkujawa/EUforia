@@ -14,9 +14,9 @@ namespace EUforia.Views;
 internal static class VideoControls
 {
     /// <param name="frame">Die Fläche rund um den Player, auf der die Maus zählt.</param>
-    public static void ShowOnHover(FrameworkElement frame, MediaPlayerElement player)
+    /// <param name="show">Blendet die Leiste ein oder aus.</param>
+    public static void ShowOnHover(FrameworkElement frame, Action<bool> show)
     {
-        player.AreTransportControlsEnabled = false;
         Point? entered = null;
         var inside = false;
         var hide = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
@@ -25,13 +25,13 @@ internal static class VideoControls
             // Solange etwa der Lautstärkeregler offen ist, liegt die Maus nur scheinbar außerhalb.
             if (!inside && HasOpenMenu(frame)) return;
             hide.Stop();
-            if (!inside) player.AreTransportControlsEnabled = false;
+            if (!inside) show(false);
         };
         void Show()
         {
             inside = true;
             hide.Stop();
-            if (!player.AreTransportControlsEnabled) player.AreTransportControlsEnabled = true;
+            show(true);
         }
         void Leave()
         {
@@ -56,14 +56,17 @@ internal static class VideoControls
         frame.LostFocus += (_, _) => { if (entered is null && inside) Leave(); };
         frame.Unloaded += (_, _) => hide.Stop();
 #if DEBUG
-        // "--hover" zeigt die Leiste nach vier Sekunden und lässt sie nach acht wieder verschwinden, für Tests ohne Maus.
+        // "--hover" zeigt die Leiste zweimal für vier Sekunden, für Tests ohne Maus.
         if (Source.Demo && Environment.GetCommandLineArgs().Contains("--hover")) _ = SimulateAsync();
         async Task SimulateAsync()
         {
-            await Task.Delay(4000);
-            Show();
-            await Task.Delay(4000);
-            Leave();
+            for (var i = 0; i < 2; i++)
+            {
+                await Task.Delay(i == 0 ? 4000 : 6000);
+                Show();
+                await Task.Delay(4000);
+                Leave();
+            }
         }
 #endif
     }
