@@ -24,7 +24,7 @@ Ein schlanker Client für Eurosky/Bluesky (AT Protocol) unter Windows 11.
 - Unterhaltungen lesen, kommentieren, liken und weitergeben, eigene Beiträge löschen und anheften, fremde ausblenden und Konten stummschalten
 - YouTube, Spotify und andere externe Medien auf Klick im Beitrag abspielen, je Dienst abschaltbar
 - Drei Spalten, die sich bei schmalem Fenster stufenweise auf die mittlere reduzieren
-- Oberfläche auf Polnisch, alle Texte stehen in `src/EUforia.Core/Texts.cs` (Deutsch und Englisch folgen später)
+- Alle Texte der Oberfläche stehen in `src/EUforia.Core/Texts.cs`
 - Auswahl der Sprachen für Beiträge: alle 24 Amtssprachen der EU, gewählte oben, die übrigen aufklappbar
 
 ## Starten
