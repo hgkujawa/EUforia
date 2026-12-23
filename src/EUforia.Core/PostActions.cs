@@ -124,7 +124,7 @@ public sealed class PostActions(IRecordWriter writer, Func<string, Task<string?>
     {
         text = text.Trim();
         var record = new JsonObject { ["text"] = text };
-        if (language.Length > 0) record["langs"] = new JsonArray(language);
+        if (PostLanguages.Split(language) is { Count: > 0 } languages) record["langs"] = new JsonArray([.. languages.Select(l => (JsonNode)l)]);
         if (images is { Count: > 0 })
         {
             var list = new JsonArray();

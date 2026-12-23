@@ -44,8 +44,11 @@ public static class PostLanguages
     /// <summary>Für neue Nutzer: Polnisch, Deutsch und Englisch.</summary>
     public static IReadOnlyList<string> Defaults { get; } = ["pl", "de", "en"];
 
-    /// <summary>Für eigene Beiträge: die Sprachen und dazu "nicht festgelegt", dann ohne Sprachangabe.</summary>
-    public static IReadOnlyList<PostLanguage> ForWriting => [.. Available, new("")];
+    /// <summary>So viele Sprachen erlaubt Bluesky für einen Beitrag.</summary>
+    public const int MaxPerPost = 3;
+
+    /// <summary>Die Sprachen eines eigenen Beitrags: Kürzel mit Komma, leer für "nicht festgelegt".</summary>
+    public static IReadOnlyList<string> Split(string codes) => [.. codes.Split(',', StringSplitOptions.RemoveEmptyEntries).Distinct().Take(MaxPerPost)];
 }
 
 /// <summary>Angehefteter Feed mit dem Namen und Bild vom Zeitpunkt des Anheftens.</summary>
@@ -101,7 +104,7 @@ public sealed record AppSettings
     /// <summary>Der auf der Startseite zuletzt geöffnete Feed, leer für "Folge ich".</summary>
     public string LastFeed { get; init; } = "";
 
-    /// <summary>Sprache, mit der eigene Antworten gekennzeichnet werden: die zuletzt gewählte.</summary>
+    /// <summary>Sprachen, mit denen eigene Beiträge gekennzeichnet werden: die zuletzt gewählten, siehe PostLanguages.Split.</summary>
     public string ReplyLanguage { get; init; } = "pl";
 
     /// <summary>Dienste, deren Medien nur im Browser geöffnet werden. Neue Dienste sind so von selbst erlaubt.</summary>

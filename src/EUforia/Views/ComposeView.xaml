@@ -151,8 +151,19 @@
                         AutomationProperties.Name="{x:Bind core:Texts.Emoji}" ToolTipService.ToolTip="{x:Bind core:Texts.EmojiHint}">
                     <FontIcon Glyph="&#xE76E;" FontSize="20" />
                 </Button>
-                <ComboBox x:Name="LanguageBox" Grid.Column="5" DisplayMemberPath="Name" VerticalAlignment="Center"
-                          AutomationProperties.Name="{x:Bind core:Texts.PostLanguage}" ToolTipService.ToolTip="{x:Bind core:Texts.PostLanguageHint}" />
+                <DropDownButton x:Name="LanguageButton" Grid.Column="5" VerticalAlignment="Center" ToolTipService.ToolTip="{x:Bind core:Texts.PostLanguageHint}">
+                    <DropDownButton.Flyout>
+                        <Flyout Placement="Top" Opening="OnLanguagesOpening">
+                            <StackPanel Width="240" Spacing="8">
+                                <TextBlock Text="{x:Bind core:Texts.PostLanguagesInfo}" TextWrapping="Wrap" Style="{ThemeResource CaptionTextBlockStyle}"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <ScrollViewer MaxHeight="300">
+                                    <StackPanel x:Name="LanguageChoices" />
+                                </ScrollViewer>
+                            </StackPanel>
+                        </Flyout>
+                    </DropDownButton.Flyout>
+                </DropDownButton>
                 <TextBlock x:Name="Remaining" Grid.Column="6" VerticalAlignment="Center" Margin="8,0,0,0" MinWidth="28" HorizontalTextAlignment="Right" />
             </Grid>
         </Grid>

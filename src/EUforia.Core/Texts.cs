@@ -372,6 +372,7 @@ public static class Texts
     public static string AccentRed => L("Czerwony", "Rot", "Red");
     public static string AccentPink => L("Różowy", "Rosa", "Pink");
     public static string AccentViolet => L("Fioletowy", "Violett", "Violet");
+    public static string PostLanguagesInfo => L("Najwyżej trzy języki. Bez wyboru język pozostaje nieokreślony.", "Höchstens drei Sprachen. Ohne Auswahl bleibt die Sprache offen.", "Up to three languages. Without a choice, no language is set.");
     public static string NoLanguage => L("Nie określono", "Ohne Angabe", "Not specified");
     public static string AddVideo => L("Dodaj wideo", "Video hinzufügen", "Add video");
     public static string RemoveVideo => L("Usuń wideo", "Video entfernen", "Remove video");

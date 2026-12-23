@@ -28,7 +28,6 @@ public sealed partial class ComposeView : UserControl
             menu.Opening -= OnTextMenuOpening;
             menu.Opening += OnTextMenuOpening;
         };
-        LanguageBox.ItemsSource = PostLanguages.ForWriting;
         var gifName = GifPicker.Available ? Texts.AddGif : Texts.GifSoon;
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(GifButton, gifName);
         ToolTipService.SetToolTip(GifButton, gifName);
@@ -72,7 +71,7 @@ public sealed partial class ComposeView : UserControl
         SendButton.Content = replyTo is null ? Texts.Publish : Texts.CommentAction;
         // Wer kommentieren darf, legt nur der Beitrag fest, der den Thread beginnt.
         InteractionButton.Visibility = replyTo is null ? Visibility.Visible : Visibility.Collapsed;
-        LanguageBox.SelectedItem = PostLanguages.ForWriting.FirstOrDefault(l => l.Code == App.Store.Settings.ReplyLanguage) ?? PostLanguages.ForWriting[0];
+        SetLanguages(App.Store.Settings.ReplyLanguage);
         ShowAuthor();
         // Ein Zitat lässt sich auch ohne eigenen Text veröffentlichen.
         OnTextChanged(this, null);
@@ -106,6 +105,47 @@ public sealed partial class ComposeView : UserControl
         }
     }
 #endif
+
+    // Die Sprachen des Beitrags als Kürzel mit Komma, leer für "nicht festgelegt".
+    private string languages = "";
+
+    private void SetLanguages(string codes)
+    {
+        languages = codes;
+        var chosen = PostLanguages.Split(codes).Select(c => new PostLanguage(c)).ToList();
+        // Bei mehreren reichen die Kürzel, sonst wird der Knopf zu breit.
+        LanguageButton.Content = chosen.Count switch { 0 => Texts.NoLanguage, 1 => chosen[0].Name, _ => string.Join(", ", chosen.Select(l => l.Code.ToUpperInvariant())) };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(LanguageButton,
+            $"{Texts.PostLanguage}: {(chosen.Count == 0 ? Texts.NoLanguage : string.Join(", ", chosen.Select(l => l.Name)))}");
+    }
+
+    private void OnLanguagesOpening(object sender, object e)
+    {
+        LanguageChoices.Children.Clear();
+        var boxes = new List<(CheckBox Box, string Code)>();
+        // Gewählte zuerst, dann die Sprachen der Timeline, danach alle anderen.
+        var chosen = PostLanguages.Split(languages);
+        foreach (var language in PostLanguages.Available
+            .OrderBy(l => chosen.Contains(l.Code) ? 0 : App.Store.Settings.Languages.Contains(l.Code) ? 1 : 2))
+        {
+            var box = new CheckBox { Content = language.Name, IsChecked = chosen.Contains(language.Code) };
+            box.Click += (_, _) =>
+            {
+                var codes = PostLanguages.Split(languages).Where(c => c != language.Code);
+                SetLanguages(string.Join(",", box.IsChecked == true ? codes.Append(language.Code) : codes));
+                Limit();
+            };
+            boxes.Add((box, language.Code));
+            LanguageChoices.Children.Add(box);
+        }
+        Limit();
+
+        void Limit()
+        {
+            var full = PostLanguages.Split(languages).Count >= PostLanguages.MaxPerPost;
+            foreach (var (box, _) in boxes) box.IsEnabled = !full || box.IsChecked == true;
+        }
+    }
 
     // Selbst gesetzte Warnungen: die Kennzeichnungen von Bluesky. Von den ersten dreien gilt höchstens eine.
     private readonly List<(CheckBox Box, string Label, string Name)> warnings = [];
@@ -212,7 +252,7 @@ public sealed partial class ComposeView : UserControl
                 case ContentDialogResult.None: return;
                 case ContentDialogResult.Primary:
                     var settings = App.Store.Settings;
-                    var draft = new Draft(PostBox.Text, ((PostLanguage)LanguageBox.SelectedItem).Code, DateTime.Now);
+                    var draft = new Draft(PostBox.Text, languages, DateTime.Now);
                     App.Store.SaveSettings(settings with { Drafts = [draft, .. settings.Drafts.Take(Draft.Max - 1)] });
                     App.ShowNotice(Texts.DraftSaved);
                     break;
@@ -359,7 +399,7 @@ public sealed partial class ComposeView : UserControl
             {
                 var settings = App.Store.Settings;
                 App.Store.SaveSettings(settings with { Drafts = [.. settings.Drafts.Where(d => d != draft)] });
-                LanguageBox.SelectedItem = PostLanguages.ForWriting.FirstOrDefault(l => l.Code == draft.Language) ?? LanguageBox.SelectedItem;
+                SetLanguages(draft.Language);
                 PostBox.Text = draft.Text;
                 PostBox.SelectionStart = PostBox.Text.Length;
                 PostBox.Focus(FocusState.Programmatic);
@@ -649,7 +689,7 @@ public sealed partial class ComposeView : UserControl
         if (video is not null) ShowNote(Texts.VideoUploading);
         try
         {
-            var language = ((PostLanguage)LanguageBox.SelectedItem).Code;
+            var language = languages;
             // TextBox trennt Zeilen mit "\r".
             var parent = replyTo;
             var post = await App.Actions.PublishLongAsync(LongPosts.Split(PostBox.Text.Replace('\r', '\n')), language, parent, await Source.OwnProfileAsync(), Source.CurrentDid!, images.ToList(), video,

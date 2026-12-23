@@ -665,6 +665,16 @@ public class ActionTests
     }
 
     [TestMethod]
+    public async Task PostCanHaveSeveralLanguages()
+    {
+        var writer = new FakeWriter();
+        await new PostActions(writer).PublishAsync("Hej", "pl,de", null, new("Ja", "ja.test", null), "did:plc:me");
+        StringAssert.Contains(writer.Record, "\"langs\":[\"pl\",\"de\"]");
+        Assert.AreEqual("pl de en", string.Join(" ", PostLanguages.Split("pl,de,pl,en,fr")));
+        Assert.AreEqual(0, PostLanguages.Split("").Count);
+    }
+
+    [TestMethod]
     public void NewsMixesLanguagesAndOutlets()
     {
         var now = DateTimeOffset.Parse("2026-12-23T12:00:00Z");
