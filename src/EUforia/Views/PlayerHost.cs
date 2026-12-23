@@ -83,7 +83,7 @@ public sealed partial class PlayerHost : ContentControl
         {
             // Bis das Video geladen ist, bleibt das Standbild stehen.
             PosterSource = still is null ? null : new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(still),
-            AreTransportControlsEnabled = true, AutoPlay = true, Stretch = Microsoft.UI.Xaml.Media.Stretch.Uniform,
+            AutoPlay = true, Stretch = Microsoft.UI.Xaml.Media.Stretch.Uniform,
             HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch,
             TransportControls = new() { IsZoomButtonVisible = false, IsPlaybackRateButtonVisible = false },
         };
@@ -113,6 +113,7 @@ public sealed partial class PlayerHost : ContentControl
         view.SetMediaPlayer(player);
         view.DoubleTapped += (_, e) => { e.Handled = true; EnterFullScreen(view); };
         var frame = new Grid { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Black), Children = { view, ScreenButton("\uE740", Texts.FullScreen, () => EnterFullScreen(view)), MuteButton(player) } };
+        VideoControls.ShowOnHover(frame, view);
         // Hochkant wäre für die Steuerleiste zu schmal, dann stehen schwarze Ränder neben dem Bild.
         Content = new AspectPanel { Ratio = Math.Max(ratio, 1), HorizontalAlignment = HorizontalAlignment.Left, Children = { frame } };
     }
@@ -126,7 +127,7 @@ public sealed partial class PlayerHost : ContentControl
         view.SetMediaPlayer(null);
         var big = new MediaPlayerElement
         {
-            AreTransportControlsEnabled = true, Stretch = Microsoft.UI.Xaml.Media.Stretch.Uniform,
+            Stretch = Microsoft.UI.Xaml.Media.Stretch.Uniform,
             TransportControls = new() { IsZoomButtonVisible = false, IsPlaybackRateButtonVisible = false },
         };
         big.SetMediaPlayer(player);
@@ -136,6 +137,7 @@ public sealed partial class PlayerHost : ContentControl
             Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Black), RequestedTheme = ElementTheme.Dark,
             Width = root.Size.Width, Height = root.Size.Height, Children = { big, exit, MuteButton(player) },
         };
+        VideoControls.ShowOnHover(layer, big);
         big.DoubleTapped += (_, e) => { e.Handled = true; LeaveFullScreen(); };
         layer.PreviewKeyDown += (_, e) =>
         {
