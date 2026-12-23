@@ -919,6 +919,34 @@ public class ActionTests
     }
 
     [TestMethod]
+    public async Task NewsReaderMixesOutletsByTime()
+    {
+        var start = DateTimeOffset.Parse("2026-12-23T12:00:00Z");
+        Post P(string outlet, int minutesAgo, string? title = null) => new()
+        {
+            AtUri = $"{outlet}{minutesAgo}", Cid = "c", WebUri = new("https://bsky.app"), AuthorDid = outlet, AuthorName = outlet, AuthorHandle = outlet,
+            CreatedAt = start.AddMinutes(-minutesAgo), Languages = [], Text = [], Card = title is null ? null : new(new("https://example.org"), title, ""),
+        };
+        // a veröffentlicht viel, b wenig, c ist ausgefallen.
+        Task<TimelinePage> Load(string outlet, string? cursor, CancellationToken ct) => (outlet, cursor) switch
+        {
+            ("a", null) => Task.FromResult(new TimelinePage([P("a", 900) with { IsPinned = true }, P("a", 1, "x"), P("a", 3, "x"), P("a", 5)], "2")),
+            ("a", "2") => Task.FromResult(new TimelinePage([P("a", 7), P("a", 9) with { Parent = new("p", "c") }], null)),
+            ("b", null) => Task.FromResult(new TimelinePage([P("b", 2), P("b", 6), P("b", 8)], null)),
+            _ => throw new EUforiaException("weg"),
+        };
+        var reader = new NewsReader(["a", "b", "c"], Load, () => new());
+        var first = await reader.NextAsync();
+        Assert.AreEqual("a1 b2 a5", string.Join(" ", first.Posts.Select(p => p.AtUri)));
+        Assert.IsNotNull(first.Cursor);
+        var second = await reader.NextAsync();
+        Assert.AreEqual("b6 a7 b8", string.Join(" ", second.Posts.Select(p => p.AtUri)));
+        await Assert.ThrowsExactlyAsync<EUforiaException>(() => new NewsReader(["c"], Load, () => new()).NextAsync());
+        CollectionAssert.AreEqual(new[] { "pl", "de" }, News.LanguagesOf(["pl", "fr", "de"]).ToArray());
+        Assert.IsEmpty(News.OutletsFor(["fr"]));
+    }
+
+    [TestMethod]
     public void TrendsCountTagsAndActiveAccounts()
     {
         var now = DateTimeOffset.Parse("2026-12-22T12:00:00Z");

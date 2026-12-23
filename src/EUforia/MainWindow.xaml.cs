@@ -24,6 +24,7 @@ public sealed partial class MainWindow : Window
     [
         (Texts.Home, "\uE80F", typeof(TimelineView)),
         (Texts.Explore, "\uE721", typeof(SearchView)),
+        (Texts.News, "\uE8A1", typeof(NewsView)),
         (Texts.Feeds, "\uE8FD", typeof(FeedSettingsView)),
         (Texts.Saved, "\uE734", typeof(SavedView)),
         (Texts.Notifications, "\uEA8F", typeof(NotificationsView)),

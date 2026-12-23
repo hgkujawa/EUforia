@@ -15,6 +15,20 @@ public static class News
         ["en"] = ["theguardian.com", "reuters.com", "euronews.com"],
     };
 
+    // Weitere Medien für die Seite "Aktuelles", die mehr Platz hat als die rechte Spalte.
+    private static readonly Dictionary<string, string[]> MoreOutlets = new()
+    {
+        ["pl"] = ["wyborcza.biz"],
+        ["de"] = ["taz.de", "heise.de", "netzpolitik.org", "correctiv.org"],
+    };
+
+    /// <summary>Die gewählten Sprachen, für die es Medien gibt.</summary>
+    public static IReadOnlyList<string> LanguagesOf(IEnumerable<string> languages) => [.. languages.Distinct().Where(Outlets.ContainsKey)];
+
+    /// <summary>Alle Medien für die Seite "Aktuelles".</summary>
+    public static IReadOnlyList<string> OutletsFor(IEnumerable<string> languages) =>
+        [.. LanguagesOf(languages).SelectMany(l => Outlets[l].Concat(MoreOutlets.GetValueOrDefault(l) ?? []))];
+
     /// <summary>Die Medien zu den gewählten Sprachen, je Sprache eine Gruppe.</summary>
     public static IReadOnlyList<IReadOnlyList<string>> For(IEnumerable<string> languages) =>
         [.. languages.Distinct().Where(Outlets.ContainsKey).Select(l => (IReadOnlyList<string>)Outlets[l])];
