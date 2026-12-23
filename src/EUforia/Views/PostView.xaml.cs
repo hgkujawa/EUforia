@@ -54,7 +54,7 @@ public sealed partial class PostView : UserControl
         Author.Inlines.AddText(post.AuthorName, run => run.FontWeight = FontWeights.SemiBold);
         Author.Inlines.Add(new Run { Text = " @" + post.AuthorHandle, Foreground = Context.Foreground });
         // Teil eines langen Beitrags ("2/5") und ob er bearbeitet wurde.
-        Time.Content = (Part is { } part ? part + " · " : "") + Ago(post.CreatedAt) + (post.EditedAt is null ? "" : " · " + Texts.Edited);
+        Time.Content = ((Part ?? (post is { LongPart: { } mark, Continuation.Count: 0 } ? Texts.Part(mark.Index, mark.Count) : null)) is { } part ? part + " · " : "") + Ago(post.CreatedAt) + (post.EditedAt is null ? "" : " · " + Texts.Edited);
         ToolTipService.SetToolTip(Time, post.CreatedAt.ToLocalTime().ToString("f", Texts.Culture) + " – " + Texts.OpenPost);
         Context.Inlines.Clear();
         if (post.IsPinned) Context.Inlines.Add(new Run { Text = Texts.PinnedPost });
@@ -63,9 +63,15 @@ public sealed partial class PostView : UserControl
         Context.Visibility = Context.Inlines.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
 
         Body.Blocks.Clear();
-        Body.Visibility = post.Text.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        var text = post.FullText;
+        // In Listen beginnt ein sehr langer Beitrag gekürzt, sonst nähme er mehrere Bildschirme ein.
+        var shorten = !Whole && unfolded != post.AtUri && post.Continuation.Count > 0 && text.Sum(t => t.Text.Length) > 900;
+        Body.MaxLines = shorten ? 14 : 0;
+        Body.TextTrimming = shorten ? TextTrimming.CharacterEllipsis : TextTrimming.None;
+        UnfoldButton.Visibility = shorten ? Visibility.Visible : Visibility.Collapsed;
+        Body.Visibility = text.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         var paragraph = new Paragraph();
-        RichText.Fill(paragraph.Inlines, post.Text, MarkLinkClicked);
+        RichText.Fill(paragraph.Inlines, text, MarkLinkClicked);
         RichText.UnderlineOnHover(Body);
         Body.Blocks.Add(paragraph);
 
@@ -308,6 +314,18 @@ public sealed partial class PostView : UserControl
         revealed = post.AtUri;
         ShowImages(post);
         ShowCardMedia(post);
+    }
+
+    private string? unfolded;
+
+    /// <summary>Lange Beiträge ganz zeigen, etwa in der Unterhaltung. Vor Post setzen.</summary>
+    internal bool Whole { get; set; }
+
+    private void OnUnfold(object sender, RoutedEventArgs e)
+    {
+        unfolded = (Post as Post)?.AtUri;
+        Body.MaxLines = 0;
+        UnfoldButton.Visibility = Visibility.Collapsed;
     }
 
     private bool nested;

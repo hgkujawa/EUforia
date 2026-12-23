@@ -18,7 +18,7 @@ public partial class App : Application
     })
     {
         Timeout = TimeSpan.FromSeconds(30),
-        DefaultRequestHeaders = { { "User-Agent", "EUforia/1.0.9" } },
+        DefaultRequestHeaders = { { "User-Agent", "EUforia/1.1.0" } },
     }, Store);
 
     public static PostActions Actions { get; } = new(Source.Writer, Source.ResolveHandleAsync);
@@ -47,6 +47,8 @@ public partial class App : Application
         string? Arg(string name) => args.Zip(args.Skip(1)).FirstOrDefault(p => p.First == name).Second;
         if (Source.Demo && (Arg("--theme") is not null || Arg("--accent") is not null))
             Store.SaveSettings(Store.Settings with { Theme = Arg("--theme"), Accent = Arg("--accent") });
+        // --languages en,de für den Sprachfilter.
+        if (Source.Demo && Arg("--languages") is { } codes) Store.SaveSettings(Store.Settings with { Languages = [.. codes.Split(',')] });
 #endif
         if (Store.Settings.Theme == "light") RequestedTheme = ApplicationTheme.Light;
         if (Store.Settings.Theme == "dark") RequestedTheme = ApplicationTheme.Dark;

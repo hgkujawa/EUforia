@@ -38,6 +38,13 @@ public sealed record Post
     public PostRef Ref => new(AtUri, Cid);
     /// <summary>Bei Antworten der erste Beitrag der Unterhaltung.</summary>
     public PostRef? Root { get; init; }
+    public PostRef? Parent { get; init; }
+    /// <summary>Gesetzt bei Teilen eines langen Beitrags aus EUforia.</summary>
+    public LongPart? LongPart { get; init; }
+    /// <summary>Die weiteren Teile eines langen Beitrags; Text, Bilder und Zähler gehören zum ersten.</summary>
+    public IReadOnlyList<Post> Continuation { get; init; } = [];
+    /// <summary>Der Text mit allen Teilen.</summary>
+    public IReadOnlyList<TextSegment> FullText => LongPosts.Join(this);
     public string? LikeUri { get; init; }
     public string? RepostUri { get; init; }
     public long Likes { get; init; }
@@ -84,7 +91,7 @@ public sealed record Post
         t is { Link: { } link, Tag: null, MentionedDid: null } && t.Text != link.OriginalString ? link.OriginalString : t.Text));
 
     // So lesen Bildschirmleser den Beitrag in der Liste vor.
-    public override string ToString() => $"{AuthorName}: {string.Concat(Text.Select(t => t.Text))}";
+    public override string ToString() => $"{AuthorName}: {string.Concat(FullText.Select(t => t.Text))}";
 }
 
 public sealed record ProfileLink(Uri Uri, string Title, Uri? Icon);
@@ -312,6 +319,8 @@ public static class FeedParser
         {
             Cid = Str(post, "cid") ?? "",
             Root = Prop(record, "reply") is { } thread && Prop(thread, "root") is { } root ? ParseRef(root) : null,
+            Parent = Prop(record, "reply") is { } above && Prop(above, "parent") is { } direct ? ParseRef(direct) : null,
+            LongPart = ParsePart(record),
             LikeUri = Str(viewer, "like"),
             Bookmarked = IsTrue(viewer, "bookmarked"),
             RepostUri = Str(viewer, "repost"),
@@ -345,6 +354,14 @@ public static class FeedParser
         // Ein mu-Mini ist eine Linkkarte, deren Eintrag zusätzlich auf das Mini zeigt (embed.external.tile).
         if (result.Card is { } found && (found.IsMini || IsMiniRecord(post))) result = result with { Card = found with { IsMini = true } };
         return result;
+    }
+
+    private static LongPart? ParsePart(JsonElement record)
+    {
+        if (Prop(record, "euforiaPart") is not { } part) return null;
+        long index = Number(part, "index"), count = Number(part, "count");
+        if (count is < 2 or > LongPosts.MaxParts || index < 1 || index > count) return null;
+        return new((int)index, (int)count, Str(part, "before") is { Length: <= 4 } before && string.IsNullOrWhiteSpace(before) ? before : null);
     }
 
     private static bool IsMiniRecord(JsonElement post)

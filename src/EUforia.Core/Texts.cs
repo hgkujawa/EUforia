@@ -548,6 +548,9 @@ public static class Texts
     public static string PostChangedMeanwhile => L("Wpis został w międzyczasie zmieniony gdzie indziej.", "Der Beitrag wurde inzwischen anderswo geändert.", "The post was changed elsewhere in the meantime.");
     public static string EditNotConfirmed => L("Bluesky nie przyjął zmiany. Być może minęło już 5 minut, wpis był już edytowany albo konto jest młodsze niż 7 dni.", "Bluesky hat die Änderung nicht übernommen. Vielleicht sind die 5 Minuten vorbei, der Beitrag wurde schon einmal bearbeitet oder das Konto ist jünger als 7 Tage.", "Bluesky did not take the change. Maybe the 5 minutes are over, the post was already edited, or the account is less than 7 days old.");
     public static string PartsCount(int parts) => L($"{parts} części", $"{parts} Teile", $"{parts} parts");
+    public static string DeleteLongQuestion(int parts) => L($"Czy na pewno usunąć ten wpis? Składa się z {parts} części i wszystkie zostaną usunięte. Tego nie można cofnąć.", $"Diesen Beitrag wirklich löschen? Er besteht aus {parts} Teilen, die alle gelöscht werden. Das lässt sich nicht rückgängig machen.", $"Really delete this post? It has {parts} parts and all of them will be deleted. This can't be undone.");
+    public static string ShowMoreText => L("Pokaż więcej", "Mehr anzeigen", "Show more");
+    public static string EditPart(int part, TimeSpan left) => L($"Edytuj część {part} ({left:m\\:ss})", $"Teil {part} bearbeiten ({left:m\\:ss})", $"Edit part {part} ({left:m\\:ss})");
     public static string TooManyParts => L($"Najwyżej {LongPosts.MaxParts} części", $"Höchstens {LongPosts.MaxParts} Teile", $"At most {LongPosts.MaxParts} parts");
     public static string Part(int position, int count) => $"{position}/{count}";
     public static string Saved => L("Zapisane", "Gespeichert", "Saved");

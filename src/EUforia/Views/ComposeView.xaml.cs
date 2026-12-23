@@ -692,7 +692,7 @@ public sealed partial class ComposeView : UserControl
             var language = languages;
             // TextBox trennt Zeilen mit "\r".
             var parent = replyTo;
-            var post = await App.Actions.PublishLongAsync(LongPosts.Split(PostBox.Text.Replace('\r', '\n')), language, parent, await Source.OwnProfileAsync(), Source.CurrentDid!, images.ToList(), video,
+            var post = await App.Actions.PublishLongAsync(LongPosts.Cut(PostBox.Text.Replace('\r', '\n')), language, parent, await Source.OwnProfileAsync(), Source.CurrentDid!, images.ToList(), video,
                 new Progress<int>(percent => ShowNote(Texts.VideoProcessing(percent))), Interactions.Value,
                 gif is not null ? gif.ToLinkDraft(gifAlt) : images.Count == 0 && video is null ? linkCard : null,
                 gif is not null ? gifStill : images.Count == 0 && video is null ? linkImage : null, quoting,

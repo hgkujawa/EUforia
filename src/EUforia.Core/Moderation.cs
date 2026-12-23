@@ -66,7 +66,8 @@ public static class MutedWords
     public static bool Hides(Post post, IReadOnlyList<MutedWord> words, DateTimeOffset now)
     {
         if (words.Count == 0) return false;
-        var tags = post.Text.Where(s => s.Tag is not null).Select(s => s.Tag!).ToList();
+        var whole = post.FullText;
+        var tags = whole.Where(s => s.Tag is not null).Select(s => s.Tag!).ToList();
         string? text = null;
         HashSet<string>? tokens = null;
         foreach (var word in words)
@@ -76,7 +77,7 @@ public static class MutedWords
             if (value.Length == 0) continue;
             if (tags.Contains(value, StringComparer.OrdinalIgnoreCase)) return true;
             if (word.TagsOnly) continue;
-            text ??= string.Concat(post.Text.Select(s => s.Text));
+            text ??= string.Concat(whole.Select(s => s.Text));
             if (value.Any(char.IsWhiteSpace))
             {
                 if (text.Contains(value, StringComparison.OrdinalIgnoreCase)) return true;

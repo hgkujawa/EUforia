@@ -94,7 +94,7 @@ public sealed partial class PostListView : UserControl
         Progress.IsActive = false;
         FooterText.Text = "";
         MoreButton.Visibility = Visibility.Collapsed;
-        timeline = load is null ? null : new(load, filter ? App.Store.Settings : null);
+        timeline = load is null ? null : new(async (cursor, ct) => await LongPosts.JoinAsync(await load(cursor, ct), Source.ThreadAsync, ct), filter ? App.Store.Settings : null);
         await LoadAsync();
     }
 

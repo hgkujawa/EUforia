@@ -120,10 +120,15 @@ public sealed class PostActions(IRecordWriter writer, Func<string, Task<string?>
     public async Task<Post> PublishAsync(string text, string language, Post? parent, Profile author, string authorDid,
         IReadOnlyList<ImageUpload>? images = null, VideoUpload? video = null, IProgress<int>? progress = null,
         InteractionSettings? interactions = null, LinkDraft? link = null, ImageUpload? linkImage = null, Post? quote = null,
-        IReadOnlyCollection<string>? labels = null)
+        IReadOnlyCollection<string>? labels = null, LongPart? part = null)
     {
         text = text.Trim();
         var record = new JsonObject { ["text"] = text };
+        if (part is not null)
+        {
+            record["euforiaPart"] = new JsonObject { ["index"] = part.Index, ["count"] = part.Count };
+            if (part.Before is { Length: <= 4 } before) record["euforiaPart"]!["before"] = before;
+        }
         if (PostLanguages.Split(language) is { Count: > 0 } languages) record["langs"] = new JsonArray([.. languages.Select(l => (JsonNode)l)]);
         if (images is { Count: > 0 })
         {
@@ -211,21 +216,25 @@ public sealed class PostActions(IRecordWriter writer, Func<string, Task<string?>
 
     /// <summary>
     /// Ein langer Beitrag: der erste Teil wie ein normaler Beitrag (mit Bildern, Video oder Linkkarte),
-    /// jeder weitere als Antwort auf den vorigen. Liefert den ersten Teil.
+    /// jeder weitere als Antwort auf den vorigen. Liefert den ganzen Beitrag. Die Teile kommen aus <see cref="LongPosts.Cut"/>.
     /// </summary>
-    public async Task<Post> PublishLongAsync(IReadOnlyList<string> parts, string language, Post? parent, Profile author, string authorDid,
+    public async Task<Post> PublishLongAsync(IReadOnlyList<(string Before, string Text)> parts, string language, Post? parent, Profile author, string authorDid,
         IReadOnlyList<ImageUpload>? images = null, VideoUpload? video = null, IProgress<int>? progress = null,
         InteractionSettings? interactions = null, LinkDraft? link = null, ImageUpload? linkImage = null, Post? quote = null,
         IReadOnlyCollection<string>? labels = null)
     {
-        var first = await PublishAsync(parts[0], language, parent, author, authorDid, images, video, progress, interactions, link, linkImage, quote, labels);
-        var previous = first;
-        foreach (var part in parts.Skip(1)) previous = await PublishAsync(part, language, previous, author, authorDid, interactions: interactions);
-        return first;
+        LongPart? Mark(int i) => parts.Count == 1 ? null : new(i + 1, parts.Count, i == 0 ? null : parts[i].Before);
+        var first = await PublishAsync(parts[0].Text, language, parent, author, authorDid, images, video, progress, interactions, link, linkImage, quote, labels, Mark(0));
+        var rest = new List<Post>();
+        for (var i = 1; i < parts.Count; i++)
+            rest.Add(await PublishAsync(parts[i].Text, language, rest.LastOrDefault() ?? first, author, authorDid, interactions: interactions, part: Mark(i)));
+        return LongPosts.Combine(first, rest);
     }
 
+    /// <summary>Löscht einen Beitrag, bei langen alle Teile, vom letzten an.</summary>
     public async Task DeleteAsync(Post post)
     {
+        foreach (var part in post.Continuation.Reverse()) await writer.DeleteAsync(part.AtUri);
         await writer.DeleteAsync(post.AtUri);
         var state = StateOf(post);
         state.IsDeleted = true;

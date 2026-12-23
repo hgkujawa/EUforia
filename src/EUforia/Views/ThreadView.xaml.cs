@@ -51,7 +51,7 @@ public sealed partial class ThreadView : Page
         if (!thread.Replies.Any(r => Contains(r, parent.AtUri))) return;
         try
         {
-            shownThread = await Source.ThreadAsync(post.AtUri, closed.Token);
+            shownThread = LongPosts.Merge(await Source.ThreadAsync(post.AtUri, closed.Token));
             ShowReplies();
         }
         catch (Exception) { }
@@ -75,6 +75,9 @@ public sealed partial class ThreadView : Page
         try
         {
             var thread = await Source.ThreadAsync(uri, closed.Token);
+            // Ein späterer Teil eines langen Beitrags öffnet den ganzen Beitrag.
+            if (LongPosts.StartOf(thread) is { } start) thread = await Source.ThreadAsync(start, closed.Token);
+            thread = LongPosts.Merge(thread);
             if (closed.IsCancellationRequested) return;
             post = thread.Post;
             // Ein langer Beitrag liest sich als ein Stück: Teile nummeriert, Fortsetzungen direkt unter dem Beitrag.
@@ -178,7 +181,7 @@ public sealed partial class ThreadView : Page
     private static PostView View(Post post, bool lineBelow = false, bool divider = true, string? part = null)
     {
         App.Actions.Refresh(post);
-        return new() { LineBelow = lineBelow, NoDivider = !divider, Part = part, Post = post };
+        return new() { LineBelow = lineBelow, NoDivider = !divider, Whole = true, Part = part, Post = post };
     }
 
     private void ShowMore()

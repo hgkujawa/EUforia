@@ -74,7 +74,8 @@ public sealed partial class PostView
         catch (Exception e) { App.ShowError(e); }
     }
 
-    private async Task EditAsync(Post post)
+    // whole ist der gezeigte Beitrag, post der Teil, der geändert wird; bei kurzen Beiträgen sind beide gleich.
+    private async Task EditAsync(Post whole, Post post)
     {
         if (XamlRoot is null) return;
         var box = new TextBox
@@ -126,7 +127,9 @@ public sealed partial class PostView
             finally { wait.Complete(); }
         };
         if (await dialog.ShowAsync() != ContentDialogResult.Primary || changed is null) return;
-        Post = changed;
+        Post = post.AtUri == whole.AtUri
+            ? whole with { Text = changed.Text, Cid = changed.Cid, EditedAt = changed.EditedAt }
+            : whole with { Continuation = [.. whole.Continuation.Select(p => p.AtUri == post.AtUri ? changed : p)] };
         App.ShowNotice(Texts.PostEdited);
     }
 
@@ -134,7 +137,7 @@ public sealed partial class PostView
     {
         if (Post is not Post post) return;
         var menu = new MenuFlyout();
-        if (post.Text.Count > 0) Add(Texts.CopyText, "\uE8C8", () => Copy(string.Concat(post.Text.Select(t => t.Text))));
+        if (post.Text.Count > 0) Add(Texts.CopyText, "\uE8C8", () => Copy(string.Concat(post.FullText.Select(t => t.Text))));
         Add(Texts.CopyLink, "\uE71B", () => Copy(post.WebUri.ToString()));
         Add(Texts.OpenInBrowserMenu, "\uE8A7", async () => await App.OpenAsync(post.WebUri));
         if (Source.CurrentDid is not null)
@@ -150,8 +153,15 @@ public sealed partial class PostView
         {
             menu.Items.Add(new MenuFlyoutSeparator());
             // Bearbeiten geht einmal, in den ersten fünf Minuten.
-            if (post.EditedAt is null && post.IndexedAt is { } indexed && DateTimeOffset.UtcNow - indexed is var age && age < TimeSpan.FromMinutes(5) && age >= TimeSpan.Zero)
-                Add(Texts.EditTimeLeft(TimeSpan.FromMinutes(5) - age), "\uE70F", () => Run(EditAsync));
+            Post[] parts = [post, .. post.Continuation];
+            for (var i = 0; i < parts.Length; i++)
+            {
+                var part = parts[i];
+                if (part.EditedAt is not null || part.IndexedAt is not { } indexed) continue;
+                var left = TimeSpan.FromMinutes(5) - (DateTimeOffset.UtcNow - indexed);
+                if (left <= TimeSpan.Zero || left > TimeSpan.FromMinutes(5)) continue;
+                Add(parts.Length == 1 ? Texts.EditTimeLeft(left) : Texts.EditPart(i + 1, left), "\uE70F", () => Run(whole => EditAsync(whole, part)));
+            }
             var pinned = App.Actions.StateOf(post).IsPinned;
             Add(pinned ? Texts.UnpinFromProfile : Texts.PinToProfile, pinned ? "\uE77A" : "\uE718", () => Run(App.Actions.TogglePinAsync));
             Add(Texts.DeletePost, "\uE74D", () => ConfirmDelete(post));
@@ -195,7 +205,7 @@ public sealed partial class PostView
 
     private async void ConfirmDelete(Post post)
     {
-        if (!await Confirm.AskAsync(this, Texts.DeletePost, Texts.DeleteQuestion, Texts.Delete)) return;
+        if (!await Confirm.AskAsync(this, Texts.DeletePost, post.Continuation.Count == 0 ? Texts.DeleteQuestion : Texts.DeleteLongQuestion(post.Continuation.Count + 1), Texts.Delete)) return;
         try { await App.Actions.DeleteAsync(post); }
         catch (Exception e) { App.ShowError(e); }
     }

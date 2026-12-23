@@ -316,7 +316,7 @@ public class ActionTests
 
         // Bei einem langen Beitrag zitiert nur der erste Teil.
         var parts = new FakeWriter();
-        await new PostActions(parts).PublishLongAsync(["Eins", "Zwei"], "pl", null, me, "did:plc:me", quote: Post);
+        await new PostActions(parts).PublishLongAsync([("", "Eins"), (" ", "Zwei")], "pl", null, me, "did:plc:me", quote: Post);
         Assert.Contains("app.bsky.embed.record", parts.Created[0].Record);
         Assert.DoesNotContain("app.bsky.embed.record", parts.Created[1].Record);
     }
@@ -347,7 +347,7 @@ public class ActionTests
     public async Task ContentWarningsAreSelfLabels()
     {
         var writer = new FakeWriter();
-        await new PostActions(writer).PublishLongAsync(["Eins", "Zwei"], "pl", null, new("Ja", "ja.test", null), "did:plc:me", labels: ["nudity", "graphic-media"]);
+        await new PostActions(writer).PublishLongAsync([("", "Eins"), (" ", "Zwei")], "pl", null, new("Ja", "ja.test", null), "did:plc:me", labels: ["nudity", "graphic-media"]);
         var labels = JsonDocument.Parse(writer.Created[0].Record).RootElement.GetProperty("labels");
         Assert.AreEqual("""{"$type":"com.atproto.label.defs#selfLabels","values":[{"val":"nudity"},{"val":"graphic-media"}]}""", labels.GetRawText());
         Assert.DoesNotContain("labels", writer.Created[1].Record);
@@ -584,6 +584,86 @@ public class ActionTests
         var paragraphs = LongPosts.Split(new string('a', 200) + "\n\n" + new string('b', 200));
         CollectionAssert.AreEqual(new[] { new string('a', 200), new string('b', 200) }, paragraphs.ToArray());
         Assert.IsTrue(LongPosts.Split(new string('x', 700)).All(p => p.Length <= 300), "ohne Leerzeichen hart getrennt");
+    }
+
+    private static Post Piece(string id, string? parent, int second = 0, string did = "me", LongPart? part = null, string? text = null) => new()
+    {
+        AtUri = "at://x/app.bsky.feed.post/" + id, Cid = id, AuthorDid = did, AuthorName = did, AuthorHandle = did, LongPart = part,
+        Parent = parent is null ? null : new("at://x/app.bsky.feed.post/" + parent, parent), Replies = 1,
+        CreatedAt = DateTimeOffset.Parse("2026-12-23T10:00:00Z").AddSeconds(second), Text = [new(text ?? id)], Languages = [], WebUri = new("https://bsky.app/"),
+    };
+
+    private static string Whole(Post post) => string.Concat(post.FullText.Select(t => t.Text));
+
+    [TestMethod]
+    public void LongTextComesBackExactly()
+    {
+        var sentence = "Zażółć gęślą jaźń, sagte der Übersetzer. ";
+        foreach (var text in new[]
+        {
+            string.Concat(Enumerable.Repeat(sentence, 30)).Trim(),
+            string.Join("\n\n", Enumerable.Repeat(string.Concat(Enumerable.Repeat(sentence, 4)).Trim(), 6)),
+            string.Join("\n", Enumerable.Repeat(sentence.Trim(), 30)), new string('x', 700),
+        })
+        {
+            var parts = LongPosts.Cut(text);
+            Assert.IsTrue(parts.Count is > 1 and <= 10);
+            var posts = parts.Select((p, i) => Piece("p" + i, i == 0 ? null : "p" + (i - 1), i * 500, part: new(i + 1, parts.Count, i == 0 ? null : p.Before), text: p.Text)).ToList();
+            for (var i = 1; i < posts.Count; i++) Assert.IsTrue(LongPosts.Continues(posts[i - 1], posts[i]));
+            Assert.AreEqual(text, Whole(LongPosts.Combine(posts[0], posts[1..])));
+        }
+    }
+
+    [TestMethod]
+    public void ThreadShowsLongPostsAsOne()
+    {
+        var card = new LinkCard(new("https://example.org"), "Titel", "");
+        var thread = LongPosts.Merge(new([Piece("o", null, did: "other")], Piece("a", "o", 0), [
+            new(Piece("x", "a", 5, "other"), [new(Piece("x2", "x", 6, "other"), [])]),
+            new(Piece("b", "a", 1), [new(Piece("c", "b", 2) with { Card = card }, []), new(Piece("y", "b", 9, "other"), [])]),
+            new(Piece("d", "a", 90), []),
+        ]));
+        Assert.AreEqual("a b", Whole(thread.Post)); // c hat eine Linkkarte, d kam viel später
+        CollectionAssert.AreEqual(new[] { "x", "d", "c", "y" }, thread.Replies.Select(r => r.Post.Cid).ToArray());
+        Assert.AreEqual("x x2", Whole(thread.Replies[0].Post));
+        Assert.AreEqual("at://x/app.bsky.feed.post/a", LongPosts.StartOf(new([Piece("a", "o"), Piece("b", "a", 1)], Piece("c", "b", 2), [])));
+        Assert.IsNull(LongPosts.StartOf(new([Piece("o", null, did: "other")], Piece("a", "o"), [])));
+    }
+
+    [TestMethod]
+    public async Task ListsJoinLongPostsAndLoadOnlyWhatIsMissing()
+    {
+        var loads = new List<string>();
+        Task<PostThread> Load(string uri, CancellationToken ct)
+        {
+            loads.Add(uri[^1..]);
+            if (uri.EndsWith('f')) throw new HttpRequestException();
+            return Task.FromResult(new PostThread([], Piece("m", null, part: new(1, 3, null)),
+                [new(Piece("m2", "m", part: new(2, 3, "\n")), [new(Piece("m3", "m2", part: new(3, 3, "")), [])])]));
+        }
+        var page = await LongPosts.JoinAsync(new([
+            Piece("a", null), Piece("m", null, part: new(1, 3, null)), Piece("f", null, part: new(1, 2, null)),
+            // Profil: alle Teile stehen einzeln in der Liste.
+            Piece("p2", "p", 1) with { Replies = 0 }, Piece("p", null),
+        ], "next"), Load);
+        Assert.AreEqual("a|m\nm2m3|f|p p2", string.Join("|", page.Posts.Select(Whole)));
+        CollectionAssert.AreEquivalent(new[] { "m", "f" }, loads);
+        Assert.AreEqual("next", page.Cursor);
+    }
+
+    [TestMethod]
+    public async Task LongPostIsMarkedAndDeletedWhole()
+    {
+        var writer = new FakeWriter();
+        var actions = new PostActions(writer);
+        var post = await actions.PublishLongAsync([("", "Eins."), ("\n\n", "Zwei.")], "pl", null, new("Ja", "ja.test", null), "did:plc:me");
+        Assert.AreEqual("Eins.\n\nZwei.", Whole(post));
+        StringAssert.Contains(writer.Created[0].Record, "\"euforiaPart\":{\"index\":1,\"count\":2}");
+        StringAssert.Contains(writer.Created[1].Record, "\"euforiaPart\":{\"index\":2,\"count\":2,\"before\":\"\\n\\n\"}");
+        await actions.PublishLongAsync([("", "Kurz")], "pl", null, new("Ja", "ja.test", null), "did:plc:me");
+        Assert.IsFalse(writer.Created[2].Record.Contains("euforiaPart"));
+        await actions.DeleteAsync(post);
+        Assert.AreEqual(2, writer.Deletions);
     }
 
     [TestMethod]
@@ -948,7 +1028,8 @@ public class ActionTests
             Created.Add((collection, record.ToJsonString(), rkey));
             return Task.FromResult(new PostRef($"at://did:plc:me/{collection}/{rkey ?? "1"}", "c2"));
         }
-        public Task DeleteAsync(string uri) { Deleted = uri; return Task.CompletedTask; }
+        public Task DeleteAsync(string uri) { Deleted = uri; Deletions++; return Task.CompletedTask; }
+        public int Deletions { get; private set; }
         public Task PinAsync(PostRef? post) => Task.CompletedTask;
         public Task MuteAsync(string did, bool mute) => Task.CompletedTask;
         public List<string> Uploads { get; } = [];

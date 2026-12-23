@@ -235,7 +235,7 @@ public static class Source
     public static async Task<PostThread> ThreadAsync(string uri, CancellationToken ct)
     {
         if (!Demo) return await App.Account.GetThreadAsync(uri, ct);
-        using var json = await DemoJsonAsync($"app.bsky.feed.getPostThread?depth=6&parentHeight=20&uri={Uri.EscapeDataString(uri)}", ct);
+        using var json = await DemoJsonAsync($"app.bsky.feed.getPostThread?depth=10&parentHeight=20&uri={Uri.EscapeDataString(uri)}", ct);
         return FeedParser.ParseThread(json.RootElement);
     }
 
@@ -302,7 +302,7 @@ public static class Source
             var text = file is null ? "{}" : await File.ReadAllTextAsync(file, ct);
             return System.Text.Json.JsonDocument.Parse(text.Replace("{base}", ShowcaseBase()));
         }
-        using var http = new HttpClient { DefaultRequestHeaders = { { "Accept-Language", "de,pl" }, { "User-Agent", "EUforia/1.0.9" } } };
+        using var http = new HttpClient { DefaultRequestHeaders = { { "Accept-Language", "de,pl" }, { "User-Agent", "EUforia/1.1.0" } } };
         return System.Text.Json.JsonDocument.Parse(await http.GetStringAsync($"https://api.bsky.app/xrpc/{call}", ct));
     }
 #else

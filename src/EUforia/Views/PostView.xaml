@@ -34,6 +34,7 @@
                     </Grid>
                 </StackPanel>
                 <RichTextBlock x:Name="Body" TextWrapping="Wrap" />
+                <HyperlinkButton x:Name="UnfoldButton" Padding="0" Visibility="Collapsed" Click="OnUnfold" Content="{x:Bind core:Texts.ShowMoreText}" />
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <TextBlock x:Name="MediaNote" Style="{ThemeResource CaptionTextBlockStyle}" VerticalAlignment="Center"
                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
