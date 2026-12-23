@@ -46,6 +46,11 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        if (App.Store.Settings.Theme == Appearance.Black)
+        {
+            SystemBackdrop = null;
+            Root.Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Black);
+        }
         Views.MentionPopup.Attach(SearchBox);
         Views.PostListView.TopListChanged += ShowTop;
         // Ein Fenster aktualisiert x:Bind sonst erst beim Aktivieren, im Testmodus also nie.

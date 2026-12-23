@@ -125,9 +125,9 @@ EUforia braucht ein Konto im AT Protocol. Für die Prüfer ein eigenes Testkonto
 
 ## Neuerungen 1.2.2 (enthält 1.2.1)
 
-- pl: Profil ma teraz karty: wpisy, odpowiedzi, multimedia i wideo, a we własnym profilu także polubione. Kilka zdjęć we wpisie widać teraz w całości, bez obcinania. Wpisy z więcej niż czterema zdjęciami pokazują wszystkie zdjęcia. Gdy kanał na chwilę nie odpowiada, EUforia sama pyta ponownie.
-- de: Profile haben jetzt Tabs: Beiträge, Antworten, Medien und Videos, im eigenen Profil auch „Gefällt mir“. Mehrere Bilder in einem Beitrag sind jetzt ganz zu sehen, statt beschnitten zu werden. Beiträge mit mehr als vier Bildern zeigen alle Bilder. Antwortet ein Feed kurz nicht, fragt EUforia von selbst noch einmal nach.
-- en: Profiles now have tabs: posts, replies, media and videos, plus likes in your own profile. Several images in a post are now shown whole instead of cropped. Posts with more than four images show all of them. If a feed briefly fails to respond, EUforia asks again by itself.
+- pl: Profil ma teraz karty: wpisy, odpowiedzi, multimedia i wideo, a we własnym profilu także polubione. Nowy motyw „Czarny“ z czarnym tłem. Kilka zdjęć we wpisie widać teraz w całości, bez obcinania. Wpisy z więcej niż czterema zdjęciami pokazują wszystkie zdjęcia. Gdy kanał na chwilę nie odpowiada, EUforia sama pyta ponownie.
+- de: Profile haben jetzt Tabs: Beiträge, Antworten, Medien und Videos, im eigenen Profil auch „Gefällt mir“. Neues Design „Schwarz“ mit schwarzem Hintergrund. Mehrere Bilder in einem Beitrag sind jetzt ganz zu sehen, statt beschnitten zu werden. Beiträge mit mehr als vier Bildern zeigen alle Bilder. Antwortet ein Feed kurz nicht, fragt EUforia von selbst noch einmal nach.
+- en: Profiles now have tabs: posts, replies, media and videos, plus likes in your own profile. New “Black” theme with a black background. Several images in a post are now shown whole instead of cropped. Posts with more than four images show all of them. If a feed briefly fails to respond, EUforia asks again by itself.
 
 ## Neuerungen 1.2.0 (enthält 1.0.2 bis 1.1.0)
 

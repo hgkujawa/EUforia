@@ -23,7 +23,7 @@ public sealed partial class AppearanceView : Page
             button.Checked += (_, _) => Save(App.Store.Settings with { UiLanguage = language });
             UiLanguages.Children.Add(button);
         }
-        foreach (var (code, name) in new[] { ((string?)null, Texts.LikeWindows), ("light", Texts.ThemeLight), ("dark", Texts.ThemeDark) })
+        foreach (var (code, name) in new[] { ((string?)null, Texts.LikeWindows), ("light", Texts.ThemeLight), ("dark", Texts.ThemeDark), (Appearance.Black, Texts.ThemeBlack) })
         {
             var button = new RadioButton { Content = name, GroupName = "theme", IsChecked = settings.Theme == code };
             button.Checked += (_, _) => Save(App.Store.Settings with { Theme = code });

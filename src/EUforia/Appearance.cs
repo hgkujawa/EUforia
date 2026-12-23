@@ -37,10 +37,20 @@ public static class Appearance
         for (var i = 0; i < Keys.Length; i++) resources[Keys[i]] = shades[i];
     }
 
+    /// <summary>Wie das dunkle Design, aber mit rein schwarzem Hintergrund.</summary>
+    public const string Black = "black";
+
+    // Flächen, die den Fensterhintergrund fortsetzen. Karten, Menüs und Hinweise bleiben dunkelgrau, damit sie sich abheben.
+    public static void ApplyBlack(ResourceDictionary resources)
+    {
+        resources["SolidBackgroundFillColorBase"] = Microsoft.UI.Colors.Black;
+        resources["SolidBackgroundFillColorBaseBrush"] = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Black);
+    }
+
     public static void ApplyTitleBar(Window window, AppSettings settings) =>
         window.AppWindow.TitleBar.PreferredTheme = settings.Theme switch
         {
-            "light" => TitleBarTheme.Light, "dark" => TitleBarTheme.Dark, _ => TitleBarTheme.UseDefaultAppMode,
+            "light" => TitleBarTheme.Light, "dark" or Black => TitleBarTheme.Dark, _ => TitleBarTheme.UseDefaultAppMode,
         };
 
     public static Color? Parse(string hex) =>

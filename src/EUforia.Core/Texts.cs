@@ -139,6 +139,7 @@ public static class Texts
     public static string LikeWindows => L("Jak w systemie Windows", "Wie in Windows", "Same as Windows");
     public static string ThemeLight => L("Jasny", "Hell", "Light");
     public static string ThemeDark => L("Ciemny", "Dunkel", "Dark");
+    public static string ThemeBlack => L("Czarny", "Schwarz", "Black");
     public static string AccentColor => L("Kolor akcentu", "Akzentfarbe", "Accent colour");
     public static string UiLanguage => L("Język aplikacji", "Sprache der App", "App language");
     public static string RestartNeeded => L("Zmiany będą widoczne po ponownym uruchomieniu EUforii.", "Die Änderungen sind nach einem Neustart von EUforia zu sehen.", "The changes take effect after EUforia restarts.");

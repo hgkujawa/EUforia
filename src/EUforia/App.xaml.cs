@@ -44,7 +44,7 @@ public partial class App : Application
         Microsoft.Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride = Texts.Culture.Name;
         // Design und Akzentfarbe gelten für die ganze App und lassen sich nur beim Start festlegen.
 #if DEBUG
-        // Für Oberflächentests: --theme light|dark und --accent #RRGGBB.
+        // Für Oberflächentests: --theme light|dark|black und --accent #RRGGBB.
         var args = Environment.GetCommandLineArgs();
         string? Arg(string name) => args.Zip(args.Skip(1)).FirstOrDefault(p => p.First == name).Second;
         if (Source.Demo && (Arg("--theme") is not null || Arg("--accent") is not null))
@@ -53,7 +53,7 @@ public partial class App : Application
         if (Source.Demo && Arg("--languages") is { } codes) Store.SaveSettings(Store.Settings with { Languages = [.. codes.Split(',')] });
 #endif
         if (Store.Settings.Theme == "light") RequestedTheme = ApplicationTheme.Light;
-        if (Store.Settings.Theme == "dark") RequestedTheme = ApplicationTheme.Dark;
+        if (Store.Settings.Theme is "dark" or Appearance.Black) RequestedTheme = ApplicationTheme.Dark;
         InitializeComponent();
     }
 
@@ -61,6 +61,7 @@ public partial class App : Application
     {
         // Erst hier sind die Ressourcen der App verfügbar, und noch vor dem ersten Fenster.
         Appearance.ApplyAccent(Resources, Store.Settings.Accent);
+        if (Store.Settings.Theme == Appearance.Black) Appearance.ApplyBlack(Resources);
         window = new MainWindow();
         window.Closed += (_, _) => SingleInstance.Release();
         SingleInstance.Listen(link => window?.DispatcherQueue.TryEnqueue(() => { BringToFront(); Open(link); }));

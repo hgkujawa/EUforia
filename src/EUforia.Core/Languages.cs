@@ -122,7 +122,7 @@ public sealed record AppSettings
     /// <summary>Wer neue Beiträge kommentieren und zitieren darf, voreingestellt.</summary>
     public InteractionSettings Interactions { get; init; } = new();
 
-    /// <summary>"light" oder "dark", null wie in Windows.</summary>
+    /// <summary>"light", "dark" oder "black" (dunkel mit schwarzem Hintergrund), null wie in Windows.</summary>
     public string? Theme { get; init; }
 
     /// <summary>Sprache der Oberfläche: pl, de oder en.</summary>
