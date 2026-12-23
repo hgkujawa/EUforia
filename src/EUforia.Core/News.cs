@@ -3,35 +3,58 @@ namespace EUforia.Core;
 /// <summary>Eine Schlagzeile aus dem Bluesky-Konto eines Mediums; der Beitrag gehört dazu.</summary>
 public sealed record Headline(string Title, Post Post);
 
-/// <summary>Allgemeine Nachrichten aus Konten, deren Name die eigene Domain des Mediums ist.</summary>
+/// <summary>Ein Medium mit seinem Bluesky-Konto.</summary>
+public sealed record NewsOutlet(string Handle, string Name, bool Default = true, bool InColumn = false, bool Satire = false);
+
+/// <summary>Nachrichten aus Konten, deren Name die eigene Domain des Mediums ist.</summary>
 public static class News
 {
     public static readonly TimeSpan Window = TimeSpan.FromHours(24);
 
-    private static readonly Dictionary<string, string[]> Outlets = new()
+    // InColumn: auch in der rechten Spalte, die nur Platz für allgemeine Nachrichten hat. Ohne Default muss man die Quelle selbst anhaken.
+    private static readonly Dictionary<string, NewsOutlet[]> Outlets = new()
     {
-        ["pl"] = ["wyborcza.pl", "onet.pl"],
-        ["de"] = ["spiegel.de", "zeit.de", "ndr.de"],
-        ["en"] = ["theguardian.com", "reuters.com", "euronews.com"],
-    };
-
-    // Weitere Medien für die Seite "Aktuelles", die mehr Platz hat als die rechte Spalte.
-    private static readonly Dictionary<string, string[]> MoreOutlets = new()
-    {
-        ["pl"] = ["wyborcza.biz"],
-        ["de"] = ["taz.de", "heise.de", "netzpolitik.org", "correctiv.org"],
+        ["pl"] = [new("wyborcza.pl", "Gazeta Wyborcza", InColumn: true), new("onet.pl", "Onet", InColumn: true), new("wyborcza.biz", "Wyborcza.biz")],
+        ["de"] =
+        [
+            new("spiegel.de", "DER SPIEGEL", InColumn: true), new("zeit.de", "DIE ZEIT", InColumn: true), new("ndr.de", "NDR", InColumn: true),
+            new("taz.de", "taz"), new("heise.de", "heise online"), new("netzpolitik.org", "netzpolitik.org"), new("correctiv.org", "CORRECTIV"),
+            new("rbb24.de", "rbb24", Default: false), new("nd-aktuell.de", "nd", Default: false), new("freitag.de", "der Freitag", Default: false),
+            new("capital.de", "Capital", Default: false), new("spektrum.de", "Spektrum der Wissenschaft", Default: false), new("kicker.de", "kicker", Default: false),
+            new("uebermedien.de", "Übermedien", Default: false), new("volksverpetzer.de", "Volksverpetzer", Default: false),
+            new("der-postillon.com", "Der Postillon", Default: false, Satire: true), new("titanic-magazin.de", "TITANIC", Default: false, Satire: true),
+        ],
+        ["en"] = [new("theguardian.com", "The Guardian", InColumn: true), new("reuters.com", "Reuters", InColumn: true), new("euronews.com", "Euronews", InColumn: true)],
     };
 
     /// <summary>Die gewählten Sprachen, für die es Medien gibt.</summary>
     public static IReadOnlyList<string> LanguagesOf(IEnumerable<string> languages) => [.. languages.Distinct().Where(Outlets.ContainsKey)];
 
-    /// <summary>Alle Medien für die Seite "Aktuelles".</summary>
-    public static IReadOnlyList<string> OutletsFor(IEnumerable<string> languages) =>
-        [.. LanguagesOf(languages).SelectMany(l => Outlets[l].Concat(MoreOutlets.GetValueOrDefault(l) ?? []))];
+    /// <summary>Alle Medien einer Sprache, auch abgewählte.</summary>
+    public static IReadOnlyList<NewsOutlet> AllFor(string language) => Outlets.GetValueOrDefault(language) ?? [];
 
-    /// <summary>Die Medien zu den gewählten Sprachen, je Sprache eine Gruppe.</summary>
-    public static IReadOnlyList<IReadOnlyList<string>> For(IEnumerable<string> languages) =>
-        [.. languages.Distinct().Where(Outlets.ContainsKey).Select(l => (IReadOnlyList<string>)Outlets[l])];
+    public static bool IsChosen(NewsOutlet outlet, AppSettings settings) => settings.NewsOutlets.TryGetValue(outlet.Handle, out var chosen) ? chosen : outlet.Default;
+
+    /// <summary>Die Einstellungen mit einer an- oder abgewählten Quelle. Gespeichert wird nur, was von der Voreinstellung abweicht.</summary>
+    public static AppSettings Choose(AppSettings settings, NewsOutlet outlet, bool chosen)
+    {
+        var choices = settings.NewsOutlets.Where(c => c.Key != outlet.Handle).ToDictionary(c => c.Key, c => c.Value);
+        if (chosen != outlet.Default) choices[outlet.Handle] = chosen;
+        return settings with { NewsOutlets = choices };
+    }
+
+    /// <summary>Die gewählten Medien für die Seite "Aktuelles".</summary>
+    public static IReadOnlyList<string> OutletsFor(IEnumerable<string> languages, AppSettings settings) =>
+        [.. LanguagesOf(languages).SelectMany(AllFor).Where(o => IsChosen(o, settings)).Select(o => o.Handle)];
+
+    /// <summary>Die gewählten Medien für die rechte Spalte, je Sprache eine Gruppe. Sind dort alle allgemeinen abgewählt, rücken die übrigen nach.</summary>
+    public static IReadOnlyList<IReadOnlyList<string>> ForColumn(AppSettings settings) =>
+        [.. LanguagesOf(settings.Languages).Select(language =>
+        {
+            var chosen = AllFor(language).Where(o => IsChosen(o, settings)).ToList();
+            var general = chosen.Where(o => o.InColumn).ToList();
+            return (IReadOnlyList<string>)[.. (general.Count > 0 ? general : chosen).Select(o => o.Handle)];
+        }).Where(group => group.Count > 0)];
 
     /// <summary>
     /// Wählt reihum aus jeder Sprache, darin zuerst die neueste Schlagzeile jedes Mediums, damit niemand die Liste

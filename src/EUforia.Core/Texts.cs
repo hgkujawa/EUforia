@@ -559,6 +559,9 @@ public static class Texts
         "Your sign-in is missing a permission for this feature. Please sign out and sign in again.");
     public static string PopularTags => L("Popularne hashtagi", "Beliebte Hashtags", "Popular hashtags");
     public static string ActiveAccounts => L("Najaktywniejsze konta", "Aktivste Konten", "Most active accounts");
+    public static string NewsOutlets => L("Źródła", "Quellen", "Sources");
+    public static string NoNewsOutlets => L("Nie wybrano żadnego źródła. Wybierz je przyciskiem u góry po prawej.", "Es ist keine Quelle gewählt. Oben rechts kannst du welche auswählen.", "No source is selected. You can choose some at the top right.");
+    public static string Satire(string name) => L($"{name} (satyra)", $"{name} (Satire)", $"{name} (satire)");
     public static string AllNews => L("Wszystkie", "Alle", "All");
     public static string NoNewsForLanguages => L("Dla wybranych języków nie ma jeszcze żadnych mediów. Aktualności są po polsku, niemiecku i angielsku.",
         "Für die gewählten Sprachen gibt es noch keine Medien. Aktuelles gibt es auf Polnisch, Deutsch und Englisch.", "There are no news outlets for the selected languages yet. News is available in Polish, German and English.");

@@ -18,7 +18,7 @@ public partial class App : Application
     })
     {
         Timeout = TimeSpan.FromSeconds(30),
-        DefaultRequestHeaders = { { "User-Agent", "EUforia/1.2.3" } },
+        DefaultRequestHeaders = { { "User-Agent", "EUforia/1.2.4" } },
     }, Store);
 
     public static PostActions Actions { get; } = new(Source.Writer, Source.ResolveHandleAsync);

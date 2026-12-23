@@ -907,7 +907,7 @@ public class ActionTests
             CreatedAt = now.AddMinutes(-minutesAgo), Languages = [], Text = [new("Text")], Card = title == "" ? null : new(new("https://example.org/" + title), title, ""),
         };
         var settings = new AppSettings { Languages = ["pl", "fr", "de"], HiddenPosts = ["at://zeit.de/app.bsky.feed.post/weg"] };
-        var groups = News.For(settings.Languages);
+        var groups = News.ForColumn(settings);
         Assert.AreEqual(2, groups.Count); // für Französisch gibt es noch keine Medien
         var picked = News.Pick(groups,
         [
@@ -915,7 +915,7 @@ public class ActionTests
             P("wyborcza.pl", "", 1), P("wyborcza.pl", "w1", 20), P("wyborcza.pl", "alt", 60 * 25), P("onet.pl", "o1", 10), P("fremd.de", "f1", 1),
         ], settings, now);
         Assert.AreEqual("o1, s1, w1, z1, s2", string.Join(", ", picked.Select(h => h.Title)));
-        Assert.AreEqual(0, News.For([]).Count);
+        Assert.AreEqual(0, News.ForColumn(new AppSettings { Languages = [] }).Count);
     }
 
     [TestMethod]
@@ -943,7 +943,30 @@ public class ActionTests
         Assert.AreEqual("b6 a7 b8", string.Join(" ", second.Posts.Select(p => p.AtUri)));
         await Assert.ThrowsExactlyAsync<EUforiaException>(() => new NewsReader(["c"], Load, () => new()).NextAsync());
         CollectionAssert.AreEqual(new[] { "pl", "de" }, News.LanguagesOf(["pl", "fr", "de"]).ToArray());
-        Assert.IsEmpty(News.OutletsFor(["fr"]));
+        Assert.IsEmpty(News.OutletsFor(["fr"], new()));
+    }
+
+    [TestMethod]
+    public void NewsOutletsCanBeChosen()
+    {
+        var settings = new AppSettings { Languages = ["pl"] };
+        var outlets = News.AllFor("pl");
+        Assert.AreEqual("wyborcza.pl onet.pl wyborcza.biz", string.Join(" ", News.OutletsFor(["pl"], settings)));
+        settings = News.Choose(settings, outlets[0], false);
+        Assert.AreEqual("onet.pl wyborcza.biz", string.Join(" ", News.OutletsFor(["pl"], settings)));
+        Assert.AreEqual("onet.pl", string.Join(" ", News.ForColumn(settings).Single()));
+        // Ohne allgemeine Quelle rückt die übrige in die rechte Spalte nach, ohne jede bleibt sie leer.
+        settings = News.Choose(settings, outlets[1], false);
+        Assert.AreEqual("wyborcza.biz", string.Join(" ", News.ForColumn(settings).Single()));
+        Assert.IsEmpty(News.ForColumn(News.Choose(settings, outlets[2], false)));
+        // Wieder angehakt gilt die Voreinstellung.
+        settings = News.Choose(News.Choose(settings, outlets[0], true), outlets[1], true);
+        Assert.IsEmpty(settings.NewsOutlets);
+        // Satire kommt nur auf Wunsch.
+        Assert.DoesNotContain("der-postillon.com", News.OutletsFor(["de"], settings));
+        Assert.Contains("der-postillon.com", News.OutletsFor(["de"], News.Choose(settings, News.AllFor("de").Single(o => o.Handle == "der-postillon.com"), true)));
+        var json = System.Text.Json.JsonSerializer.Serialize(News.Choose(settings, outlets[0], false));
+        Assert.IsFalse(System.Text.Json.JsonSerializer.Deserialize<AppSettings>(json)!.NewsOutlets["wyborcza.pl"]);
     }
 
     [TestMethod]

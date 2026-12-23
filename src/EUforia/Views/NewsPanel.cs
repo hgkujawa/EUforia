@@ -12,7 +12,7 @@ public sealed partial class NewsPanel : UserControl
     private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer timer;
     private CancellationTokenSource loading = new();
     private IReadOnlyList<Post> posts = [];
-    private string languages = "";
+    private string outlets = "";
 
     public NewsPanel()
     {
@@ -28,17 +28,19 @@ public sealed partial class NewsPanel : UserControl
         App.Account.Changed += () => DispatcherQueue.TryEnqueue(async () => await LoadAsync());
         App.Store.SettingsChanged += () => DispatcherQueue.TryEnqueue(async () =>
         {
-            if (languages == string.Join(",", App.Store.Settings.Languages)) Show();
+            if (outlets == Wanted) Show();
             else await LoadAsync();
         });
     }
+
+    private static string Wanted => string.Join(";", News.ForColumn(App.Store.Settings).Select(g => string.Join(",", g)));
 
     private async Task LoadAsync()
     {
         loading.Cancel();
         loading = new();
         var ct = loading.Token;
-        languages = string.Join(",", App.Store.Settings.Languages);
+        outlets = Wanted;
         if (App.Account.Session is null && !Source.Demo)
         {
             posts = [];
@@ -49,7 +51,7 @@ public sealed partial class NewsPanel : UserControl
         {
             // Die Startseite hat Vorrang.
             if (posts.Count == 0) await Task.Delay(1000, ct);
-            var pages = await Task.WhenAll(News.For(App.Store.Settings.Languages).SelectMany(o => o).Select(o => LoadAsync(o, ct)));
+            var pages = await Task.WhenAll(News.ForColumn(App.Store.Settings).SelectMany(o => o).Select(o => LoadAsync(o, ct)));
             if (ct.IsCancellationRequested) return;
             var loaded = pages.SelectMany(p => p).ToList();
             // Ohne Netz bleiben die bisherigen Schlagzeilen stehen.
@@ -69,7 +71,7 @@ public sealed partial class NewsPanel : UserControl
     private void Show()
     {
         var settings = App.Store.Settings;
-        var headlines = News.Pick(News.For(settings.Languages), posts, settings, DateTimeOffset.Now);
+        var headlines = News.Pick(News.ForColumn(settings), posts, settings, DateTimeOffset.Now);
         Visibility = headlines.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         var (card, list) = TrendsPanel.Section(Texts.News);
         foreach (var headline in headlines)

@@ -122,6 +122,9 @@ public sealed record AppSettings
     /// <summary>Wer neue Beiträge kommentieren und zitieren darf, voreingestellt.</summary>
     public InteractionSettings Interactions { get; init; } = new();
 
+    /// <summary>Quellen für "Aktuelles", die von der Voreinstellung abweichen: Konto und ob gewählt.</summary>
+    public Dictionary<string, bool> NewsOutlets { get; init; } = [];
+
     /// <summary>"light", "dark" oder "black" (dunkel mit schwarzem Hintergrund), null wie in Windows.</summary>
     public string? Theme { get; init; }
 
