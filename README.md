@@ -5,7 +5,9 @@ Ein schlanker Client für Eurosky/Bluesky (AT Protocol) unter Windows 11.
 ## Funktionen
 
 - Zweistufige Einstellungen: Konto, Sprachen, Info. Anmeldung im Browser direkt beim eigenen Anbieter (OAuth, nur die nötigen Rechte)
-- Timeline lesen und Beiträge durchsuchen, mit Bildern, Links und zitierten Beiträgen
+- Suche nach Beiträgen, Hashtags und Personen; Listen der Follower und Gefolgten im Profil
+- Hochgeladene Videos starten ohne Ton von selbst, wenn sie in der Fenstermitte stehen, und laufen in einer Schleife (abschaltbar ist der automatische Start)
+- Timeline lesen, mit Bildern, Links und zitierten Beiträgen
 - Startseite mit "Folge ich" und angehefteten Feeds, Auswahl der Feeds in den Einstellungen (nur auf diesem PC gespeichert)
 - Eigenes Profil und Profile anderer mit Banner, Beschreibung, Pronomen, Links und Beiträgen
 - Neue Beiträge schreiben, mit Links, Hashtags und bis zu vier Bildern oder einem Video, jeweils mit Alternativtext; zu lange oder zu große Videos lassen sich zuschneiden (Anfang, Ende, 720p/1080p), das Original bleibt unverändert

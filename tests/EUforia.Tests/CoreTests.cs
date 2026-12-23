@@ -743,6 +743,64 @@ public class ActionTests
     }
 
     [TestMethod]
+    public void AppLinksAcceptOnlyWhatTheyShould()
+    {
+        Assert.AreEqual((AppLinks.Kind.Profile, "rentenbaer.de"), AppLinks.Parse("euforia://profile/rentenbaer.de"));
+        Assert.AreEqual((AppLinks.Kind.Post, "at://jagani.eurosky.social/app.bsky.feed.post/3n4abc"), AppLinks.Parse("euforia://profile/jagani.eurosky.social/post/3n4abc"));
+        Assert.AreEqual((AppLinks.Kind.Hashtag, "Święta"), AppLinks.Parse("euforia://hashtag/%C5%9Awi%C4%99ta"));
+        foreach (var bad in new[] { null, "", "https://profile/rentenbaer.de", "euforia://profile/", "euforia://profile/a b.de", "euforia://profile/x.de/../y",
+            "euforia://settings", "euforia://hashtag/", "euforia://hashtag/a%20b", "euforia://hashtag/a%2Fb", "euforia://profile/did:web:x/other" })
+            Assert.IsNull(AppLinks.Parse(bad), bad);
+    }
+
+    [TestMethod]
+    public void SearchTabsGetTheRightQuery()
+    {
+        Assert.AreEqual(SearchTab.Hashtags, SearchQuery.TabFor("#Europa"));
+        Assert.AreEqual(SearchTab.People, SearchQuery.TabFor("@jagani"));
+        Assert.IsNull(SearchQuery.TabFor("jagani"));
+        Assert.AreEqual("jagani", SearchQuery.For(SearchTab.People, "@jagani"));
+        Assert.AreEqual("#jagani", SearchQuery.For(SearchTab.Hashtags, "jagani"));
+        Assert.AreEqual("#GrünerTee", SearchQuery.For(SearchTab.Hashtags, "Grüner Tee"));
+        Assert.AreEqual("from:a.de #tee", SearchQuery.For(SearchTab.Hashtags, "from:a.de tee"));
+        Assert.AreEqual("a.de", SearchQuery.For(SearchTab.People, "from:a.de tee"));
+        Assert.AreEqual("", SearchQuery.For(SearchTab.Hashtags, "from:a.de "));
+        Assert.AreEqual("Grüner Tee", SearchQuery.For(SearchTab.Posts, " Grüner Tee "));
+    }
+
+    [TestMethod]
+    public void PeopleAreMergedAndKnowTheRelation()
+    {
+        using var json = System.Text.Json.JsonDocument.Parse("""
+            {"cursor":"c","followers":[{"did":"did:plc:a","handle":"a.de","viewer":{"following":"at://x"}},{"did":"did:plc:b","handle":"b.de"}]}
+            """);
+        var page = PeoplePage.Parse(json.RootElement, "followers");
+        Assert.AreEqual("c", page.Cursor);
+        Assert.IsTrue(page.People[0].KnowsRelation && page.People[0].YouFollow);
+        Assert.IsFalse(page.People[1].KnowsRelation);
+        var merged = PeoplePage.Merge([new("J", "j.de", null) { Did = "did:plc:j" }, new("A", "a.de", null) { Did = "did:plc:a" }], page.People);
+        CollectionAssert.AreEqual(new[] { "did:plc:j", "did:plc:a", "did:plc:b" }, merged.Select(p => p.Did).ToArray());
+        Assert.IsTrue(merged[1].YouFollow);
+    }
+
+    [TestMethod]
+    public void OlderSignInStillSuffices()
+    {
+        static Session With(string? scope) => new()
+        {
+            Did = "did:plc:a", Handle = "a.test", Scope = scope, Pds = new("https://pds.test"), TokenEndpoint = new("https://pds.test"),
+            DpopKey = "", AccessToken = "", RefreshToken = "", ExpiresAt = DateTimeOffset.MaxValue,
+        };
+        var old = OAuthClient.Scope.Replace("lxm=app.bsky.graph.getFollowers&lxm=app.bsky.graph.getFollows&lxm=app.bsky.actor.searchActors&", "");
+        Assert.AreNotEqual(OAuthClient.Scope, old);
+        Assert.IsTrue(OAuthClient.Suffices(With(old)));
+        Assert.IsFalse(OAuthClient.Allows(With(old), "app.bsky.graph.getFollowers"));
+        Assert.IsTrue(OAuthClient.Allows(With(OAuthClient.Scope), "app.bsky.graph.getFollowers"));
+        Assert.IsFalse(OAuthClient.Suffices(With(old.Replace("&lxm=app.bsky.feed.searchPosts", ""))));
+        Assert.IsFalse(OAuthClient.Suffices(With(null)));
+    }
+
+    [TestMethod]
     public void ScopeIsWellFormed()
     {
         // Jeder Bestandteil hat die Form name=wert, ohne verirrte Gleichheitszeichen.

@@ -24,6 +24,27 @@ public static class Source
         savedNow[post.AtUri] = save;
     }
 
+    /// <summary>Falsch, wenn die Anmeldung noch aus einer Version ohne diese Listen stammt; dann fehlen manche Konten.</summary>
+    public static bool CanListPeople => Demo || App.Account.CanListPeople;
+
+    public static async Task<PeoplePage> PeopleAsync(string did, bool follows, string? cursor, CancellationToken ct) =>
+        !Demo && App.Account.CanListPeople ? await App.Account.GetPeopleAsync(did, follows, cursor, ct) : await Handles.PeopleAsync(did, follows, cursor, ct);
+
+    /// <summary>
+    /// Gefundene Personen. Die Vorschläge kommen dazu, weil die Suche sonst Konten auslässt, die sich Abgemeldeten nicht zeigen,
+    /// und Handles findet, die so beginnen.
+    /// </summary>
+    public static async Task<PeoplePage> FindPeopleAsync(string query, string? cursor, CancellationToken ct)
+    {
+        var search = !Demo && App.Account.CanListPeople ? App.Account.SearchPeopleAsync(query, cursor, ct) : Handles.SearchAsync(query, cursor, ct);
+        if (cursor is not null) return await search;
+        IReadOnlyList<Profile> suggested = [];
+        try { suggested = await Handles.SuggestAsync(query, ct); }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException) { }
+        var page = await search;
+        return page with { People = PeoplePage.Merge(suggested, page.People) };
+    }
+
     public static async Task<Post> EditPostAsync(Post post, string text)
     {
 #if DEBUG
@@ -302,7 +323,7 @@ public static class Source
             var text = file is null ? "{}" : await File.ReadAllTextAsync(file, ct);
             return System.Text.Json.JsonDocument.Parse(text.Replace("{base}", ShowcaseBase()));
         }
-        using var http = new HttpClient { DefaultRequestHeaders = { { "Accept-Language", "de,pl" }, { "User-Agent", "EUforia/1.1.0" } } };
+        using var http = new HttpClient { DefaultRequestHeaders = { { "Accept-Language", "de,pl" }, { "User-Agent", "EUforia/1.2.0" } } };
         return System.Text.Json.JsonDocument.Parse(await http.GetStringAsync($"https://api.bsky.app/xrpc/{call}", ct));
     }
 #else

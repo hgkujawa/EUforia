@@ -81,8 +81,17 @@
             <Border Grid.Column="2" x:Name="CenterBorder" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
                     BorderThickness="1,0">
                 <Grid>
-                    <Frame x:Name="ContentFrame" Navigated="OnNavigated" />
-                    <InfoBar x:Name="NoticeBar" Background="{ThemeResource SolidBackgroundFillColorTertiaryBrush}" VerticalAlignment="Bottom" Margin="16" />
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <InfoBar x:Name="UpdateBar" Severity="Informational" Margin="16,8" Message="{x:Bind core:Texts.UpdateAvailable}">
+                        <InfoBar.ActionButton>
+                            <Button Content="{x:Bind core:Texts.OpenStore}" Click="OnOpenStore" />
+                        </InfoBar.ActionButton>
+                    </InfoBar>
+                    <Frame x:Name="ContentFrame" Grid.Row="1" Navigated="OnNavigated" />
+                    <InfoBar x:Name="NoticeBar" Grid.Row="1" Background="{ThemeResource SolidBackgroundFillColorTertiaryBrush}" VerticalAlignment="Bottom" Margin="16" />
                 </Grid>
             </Border>
 

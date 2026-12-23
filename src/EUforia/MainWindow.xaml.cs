@@ -36,6 +36,7 @@ public sealed partial class MainWindow : Window
     private readonly List<InfoBadge> badges = [];
     private readonly List<InfoBadge> chatBadges = [];
     private Microsoft.UI.Dispatching.DispatcherQueueTimer? unreadTimer;
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? updateTimer;
     private string? pendingSearch;
     private bool syncing;
     // Welcher Menüpunkt zu den Seiten im Verlauf gehört, damit die Markierung beim Zurückgehen mitwandert.
@@ -73,6 +74,12 @@ public sealed partial class MainWindow : Window
         unreadTimer.Tick += async (_, _) => await CheckUnreadAsync();
         unreadTimer.Start();
         _ = CheckUnreadAsync();
+        // Beim Start und danach alle zwölf Stunden im Store nachsehen.
+        updateTimer = DispatcherQueue.CreateTimer();
+        updateTimer.Interval = TimeSpan.FromHours(12);
+        updateTimer.Tick += async (_, _) => await CheckUpdateAsync();
+        updateTimer.Start();
+        _ = CheckUpdateAsync();
         App.Account.Changed += () => DispatcherQueue.TryEnqueue(async () => await CheckUnreadAsync());
     }
 
@@ -145,6 +152,25 @@ public sealed partial class MainWindow : Window
     {
         if (ContentFrame.Content is ProfileView shown && shown.Did == did) return;
         ContentFrame.Navigate(typeof(ProfileView), did);
+    }
+
+    public void ShowPeople(PeopleRequest request) => ContentFrame.Navigate(typeof(PeopleView), request);
+
+    /// <summary>Ob der Editor oder ein großes Bild über dem Inhalt liegt.</summary>
+    public bool HasLayer => ComposeLayer.Visibility == Visibility.Visible || Viewer.IsOpen;
+
+    private async Task CheckUpdateAsync()
+    {
+        if (!StoreUpdates.Available) return;
+        try { if (await StoreUpdates.CheckAsync()) UpdateBar.IsOpen = true; }
+        // Beim nächsten Mal wieder.
+        catch (Exception) { }
+    }
+
+    private async void OnOpenStore(object sender, RoutedEventArgs e)
+    {
+        UpdateBar.IsOpen = false;
+        await StoreUpdates.OpenStoreAsync();
     }
 
     public void ShowThread(string uri, bool reply)

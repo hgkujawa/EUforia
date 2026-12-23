@@ -75,7 +75,7 @@ public sealed partial class ProfileView : Page
         RichText.UnderlineOnHover(Description);
         Description.Visibility = profile.Description.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         ShowLinks(profile.Links);
-        Counts.Text = Texts.ProfileCounts(profile.Followers, profile.Follows, profile.Posts);
+        ShowCounts(profile);
         shownProfile = profile;
         // Knöpfe nur bei fremden Profilen und wenn man angemeldet ist.
         var other = profile.Did.Length > 0 && profile.Did != Source.CurrentDid && Source.CurrentDid is not null;
@@ -85,6 +85,23 @@ public sealed partial class ProfileView : Page
         FollowsYou.Visibility = other && profile.FollowsYou ? Visibility.Visible : Visibility.Collapsed;
         ShowRelation();
         Details.Visibility = Visibility.Visible;
+    }
+
+    // Follower und Gefolgte führen zur jeweiligen Liste.
+    private void ShowCounts(Profile profile)
+    {
+        Counts.Inlines.Clear();
+        Add(Texts.FollowersCount(profile.Followers), false);
+        Counts.Inlines.Add(new Run { Text = " · " });
+        Add(Texts.FollowingCount(profile.Follows), true);
+        Counts.Inlines.Add(new Run { Text = " · " + Texts.PostsCount(profile.Posts) });
+
+        void Add(string text, bool follows)
+        {
+            var link = new Hyperlink { UnderlineStyle = UnderlineStyle.None, Inlines = { new Run { Text = text } } };
+            link.Click += (_, _) => App.ShowPeople(profile, follows);
+            Counts.Inlines.Add(link);
+        }
     }
 
     private async void OnEdit(object sender, RoutedEventArgs e) => await EditAsync();
@@ -133,7 +150,7 @@ public sealed partial class ProfileView : Page
             shownProfile = profile.YouFollow
                 ? await Do(App.Actions.UnrelateAsync(profile.FollowUri!), profile with { FollowUri = null, Followers = profile.Followers - 1 })
                 : profile with { FollowUri = await App.Actions.RelateAsync("app.bsky.graph.follow", profile.Did), Followers = profile.Followers + 1 };
-            Counts.Text = Texts.ProfileCounts(shownProfile.Followers, shownProfile.Follows, shownProfile.Posts);
+            ShowCounts(shownProfile);
             ShowRelation();
         }
         catch (Exception ex) { App.ShowError(ex); }

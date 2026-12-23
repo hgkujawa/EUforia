@@ -15,8 +15,11 @@ internal static class SingleInstance
     private static EventWaitHandle? signal;
     private static RegisteredWaitHandle? waiting;
 
-    /// <summary>Falsch, wenn EUforia schon läuft; das andere Fenster ist dann benachrichtigt.</summary>
-    public static bool Claim()
+    // Hier hinterlässt ein weiterer Start die Adresse, die das offene Fenster zeigen soll.
+    private static string LinkFile => Path.Combine(Path.GetTempPath(), Name[(Name.IndexOf('\\') + 1)..] + ".link");
+
+    /// <summary>Falsch, wenn EUforia schon läuft; das andere Fenster ist dann benachrichtigt, auf Wunsch mit einer Adresse.</summary>
+    public static bool Claim(string? link = null)
     {
         var name = Name;
 #if DEBUG
@@ -31,14 +34,31 @@ internal static class SingleInstance
         if (first) return true;
         // Nur der gerade gestartete Prozess darf den Vordergrund weitergeben.
         AllowSetForegroundWindow(-1);
+        if (link is not null)
+            try { File.WriteAllText(LinkFile, link); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         signal.Set();
         return false;
     }
 
-    /// <summary>Ruft show auf, sobald jemand EUforia ein weiteres Mal startet.</summary>
-    public static void Listen(Action show)
+    /// <summary>Ruft show auf, sobald jemand EUforia ein weiteres Mal startet, gegebenenfalls mit einer Adresse.</summary>
+    public static void Listen(Action<string?> show)
     {
-        if (signal is not null) waiting = ThreadPool.RegisterWaitForSingleObject(signal, (_, _) => show(), null, Timeout.Infinite, false);
+        if (signal is not null) waiting = ThreadPool.RegisterWaitForSingleObject(signal, (_, _) => show(TakeLink()), null, Timeout.Infinite, false);
+    }
+
+    private static string? TakeLink()
+    {
+        try
+        {
+            if (!File.Exists(LinkFile)) return null;
+            // Eine liegen gebliebene Adresse von früher zählt nicht.
+            var fresh = DateTime.UtcNow - File.GetLastWriteTimeUtc(LinkFile) < TimeSpan.FromSeconds(30);
+            var link = fresh ? File.ReadAllText(LinkFile) : null;
+            File.Delete(LinkFile);
+            return link;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
     }
 
     /// <summary>Gibt den Platz frei, vor einem Neustart und beim Schließen.</summary>

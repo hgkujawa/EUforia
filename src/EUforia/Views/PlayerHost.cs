@@ -61,19 +61,35 @@ public sealed partial class PlayerHost : ContentControl
         }
     }
 
-    /// <summary>Spielt ein direkt hochgeladenes Video ab. failed meldet, wenn das nicht geht.</summary>
-    public void PlayVideo(Uri stream, double ratio, Action failed)
+    public static bool InFullScreen => playing?.fullScreen is not null;
+
+    public static bool IsWebPlaying => playing?.web is not null;
+
+    public bool IsPlayingVideo => video is not null;
+
+    /// <summary>Ob das laufende Video von selbst gestartet ist.</summary>
+    public bool StartedItself { get; private set; }
+
+    /// <summary>
+    /// Spielt ein direkt hochgeladenes Video in einer Schleife ab. failed meldet, wenn das nicht geht.
+    /// Von selbst gestartet läuft es immer ohne Ton und ohne die Medientasten zu übernehmen.
+    /// </summary>
+    public void PlayVideo(Uri stream, double ratio, Uri? still, bool byItself, Action failed)
     {
         playing?.Stop();
         playing = this;
+        StartedItself = byItself;
         var view = video = new MediaPlayerElement
         {
+            // Bis das Video geladen ist, bleibt das Standbild stehen.
+            PosterSource = still is null ? null : new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(still),
             AreTransportControlsEnabled = true, AutoPlay = true, Stretch = Microsoft.UI.Xaml.Media.Stretch.Uniform,
             HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch,
             TransportControls = new() { IsZoomButtonVisible = false, IsPlaybackRateButtonVisible = false },
         };
-        var player = new Windows.Media.Playback.MediaPlayer { AutoPlay = true };
-        player.IsMuted = App.Store.Settings.VideosMuted;
+        var player = new Windows.Media.Playback.MediaPlayer { AutoPlay = true, IsLoopingEnabled = true };
+        player.IsMuted = byItself || App.Store.Settings.VideosMuted;
+        if (byItself) player.CommandManager.IsEnabled = false;
 #if DEBUG
         // Tests laufen ohne Ton.
         if (Source.Demo && Environment.GetCommandLineArgs().Contains("--background")) player.IsMuted = true;

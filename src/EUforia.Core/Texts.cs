@@ -473,6 +473,29 @@ public static class Texts
         "en" => string.Create(Culture, $"Followers: {followers:N0} · Following: {follows:N0} · Posts: {posts:N0}"),
         _ => string.Create(Culture, $"Obserwujący: {followers:N0} · Obserwowani: {follows:N0} · Wpisy: {posts:N0}"),
     };
+    public static string FollowersCount(long n) => string.Create(Culture, $"{L("Obserwujący", "Follower", "Followers")}: {n:N0}");
+    public static string FollowingCount(long n) => string.Create(Culture, $"{L("Obserwowani", "Folgt", "Following")}: {n:N0}");
+    public static string PostsCount(long n) => string.Create(Culture, $"{L("Wpisy", "Beiträge", "Posts")}: {n:N0}");
+    public static string Followers => L("Obserwujący", "Follower", "Followers");
+    public static string TheyFollow => L("Obserwowani", "Folgt", "Following");
+    public static string On => L("Włączone", "Ein", "On");
+    public static string Off => L("Wyłączone", "Aus", "Off");
+    public static string NoPeople => L("Nie znaleziono żadnych kont.", "Keine Konten gefunden.", "No accounts found.");
+    public static string PeopleIncomplete => L("Ta lista może być niepełna. Zaloguj się ponownie, a zobaczysz także konta widoczne tylko dla zalogowanych.",
+        "Diese Liste ist vielleicht nicht vollständig. Melde dich neu an, dann siehst du auch Konten, die nur für Angemeldete sichtbar sind.",
+        "This list may be incomplete. Sign in again to also see accounts that are only visible to signed-in users.");
+    public static string TabPosts => L("Wpisy", "Beiträge", "Posts");
+    public static string TabHashtags => L("Hasztagi", "Hashtags", "Hashtags");
+    public static string TabPeople => L("Osoby", "Personen", "People");
+    public static string AutoplayVideos => L("Odtwarzaj filmy automatycznie", "Videos automatisch abspielen", "Play videos automatically");
+    public static string AutoplayHint => L("Film dodany bezpośrednio do wpisu zaczyna się bez dźwięku, gdy jest mniej więcej na środku okna. Nie dotyczy połączeń z limitem danych.",
+        "Direkt hochgeladene Videos starten ohne Ton, sobald sie ungefähr in der Mitte des Fensters stehen. Bei Verbindungen mit begrenztem Datenvolumen passiert das nicht.",
+        "Videos uploaded directly to a post start without sound once they are roughly in the middle of the window. This does not happen on metered connections.");
+    public static string UpdateAvailable => L("W Microsoft Store jest nowa wersja EUforii.", "Im Microsoft Store gibt es eine neue Version von EUforia.", "A new version of EUforia is available in the Microsoft Store.");
+    public static string OpenStore => L("Otwórz Store", "Store öffnen", "Open Store");
+    public static string CheckForUpdates => L("Sprawdź aktualizacje", "Nach Updates suchen", "Check for updates");
+    public static string UpToDate => L("Masz najnowszą wersję.", "Du hast die neueste Version.", "You have the latest version.");
+    public static string UpdateCheckFailed => L("Nie udało się sprawdzić aktualizacji.", "Die Suche nach Updates hat nicht geklappt.", "Could not check for updates.");
     public static string ProfileNeedsSignIn => L("Aby zobaczyć swój profil, zaloguj się.", "Melde dich an, um dein Profil zu sehen.", "Sign in to see your profile.");
 
     // Suche

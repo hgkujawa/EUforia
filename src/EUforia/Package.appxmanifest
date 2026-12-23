@@ -7,10 +7,11 @@
 <Package
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
-  IgnorableNamespaces="uap rescap">
+  IgnorableNamespaces="uap uap3 rescap">
 
-  <Identity Name="Hans-GeorgKujawa.EUforiaSocial" Publisher="CN=C2FC2AD2-D21A-4E1B-A3EA-5C3EEBA91535" Version="1.1.0.0" />
+  <Identity Name="Hans-GeorgKujawa.EUforiaSocial" Publisher="CN=C2FC2AD2-D21A-4E1B-A3EA-5C3EEBA91535" Version="1.2.0.0" />
 
   <Properties>
     <DisplayName>EUforia Social</DisplayName>
@@ -39,6 +40,21 @@
         <uap:DefaultTile Wide310x150Logo="Package\Images\Wide310x150Logo.png" />
         <uap:SplashScreen Image="Package\Images\SplashScreen.png" />
       </uap:VisualElements>
+      <Extensions>
+        <!-- Links mit euforia://, etwa aus den Blogs, siehe AppLinks.cs. -->
+        <uap:Extension Category="windows.protocol">
+          <uap:Protocol Name="euforia">
+            <uap:DisplayName>EUforia Social</uap:DisplayName>
+          </uap:Protocol>
+        </uap:Extension>
+        <!-- Damit die beiden Blogs erkennen dürfen, ob EUforia installiert ist (getInstalledRelatedApps). -->
+        <uap3:Extension Category="windows.appUriHandler">
+          <uap3:AppUriHandler>
+            <uap3:Host Name="rentenbaer.de" />
+            <uap3:Host Name="scorpionqueen.de" />
+          </uap3:AppUriHandler>
+        </uap3:Extension>
+      </Extensions>
     </Application>
   </Applications>
 

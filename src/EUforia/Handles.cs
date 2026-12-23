@@ -3,7 +3,7 @@ namespace EUforia;
 /// <summary>Findet die DID zu einem Handle.</summary>
 public static class Handles
 {
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(10), DefaultRequestHeaders = { { "User-Agent", "EUforia/1.1.0" } } };
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(10), DefaultRequestHeaders = { { "User-Agent", "EUforia/1.2.0" } } };
 
     /// <summary>Null, wenn es das Handle nicht gibt. Das geht ohne Anmeldung über den öffentlichen Dienst von Bluesky.</summary>
     public static async Task<string?> ResolveAsync(string handle)
@@ -15,7 +15,22 @@ public static class Handles
     }
 
     /// <summary>Konten, deren Name oder Handle zur Suche passt; ebenfalls ohne Anmeldung über den öffentlichen Dienst.</summary>
-    public static Task<IReadOnlyList<EUforia.Core.Profile>> SearchAsync(string query, CancellationToken ct) => ActorsAsync("searchActors", query, ct);
+    public static async Task<EUforia.Core.PeoplePage> SearchAsync(string query, string? cursor, CancellationToken ct)
+    {
+        using var json = await JsonAsync($"app.bsky.actor.searchActors?limit=50&q={Uri.EscapeDataString(query)}", cursor, ct);
+        return EUforia.Core.PeoplePage.ParseSearch(json.RootElement);
+    }
+
+    /// <summary>Follower oder Gefolgte ohne Anmeldung; Konten, die sich nur Angemeldeten zeigen, fehlen darin.</summary>
+    public static async Task<EUforia.Core.PeoplePage> PeopleAsync(string did, bool follows, string? cursor, CancellationToken ct)
+    {
+        using var json = await JsonAsync($"app.bsky.graph.{(follows ? "getFollows" : "getFollowers")}?limit=100&actor={Uri.EscapeDataString(did)}", cursor, ct);
+        return EUforia.Core.PeoplePage.Parse(json.RootElement, follows ? "follows" : "followers");
+    }
+
+    private static async Task<System.Text.Json.JsonDocument> JsonAsync(string call, string? cursor, CancellationToken ct) =>
+        System.Text.Json.JsonDocument.Parse(await Http.GetStringAsync("https://public.api.bsky.app/xrpc/" + call
+            + (cursor is null ? "" : $"&cursor={Uri.EscapeDataString(cursor)}"), ct));
 
     /// <summary>Schnelle Vorschläge, während jemand noch tippt.</summary>
     public static Task<IReadOnlyList<EUforia.Core.Profile>> SuggestAsync(string query, CancellationToken ct) => ActorsAsync("searchActorsTypeahead", query, ct);

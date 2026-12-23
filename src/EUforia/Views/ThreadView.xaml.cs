@@ -84,7 +84,7 @@ public sealed partial class ThreadView : Page
             var chain = LongPosts.ChainOf(thread);
             string? Part(int position) => chain is null ? null : Texts.Part(position, chain.Count);
             for (var i = 0; i < thread.Parents.Count; i++) Parents.Children.Add(View(thread.Parents[i], part: Part(i + 1)));
-            Main.Child = View(thread.Post, part: Part(chain?.Position ?? 0));
+            Main.Child = View(thread.Post, part: Part(chain?.Position ?? 0), main: true);
             Continuation.Children.Clear();
             if (chain is not null)
             {
@@ -178,10 +178,10 @@ public sealed partial class ThreadView : Page
 
     private static Microsoft.UI.Xaml.Media.Brush Divider => (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["DividerStrokeColorDefaultBrush"];
 
-    private static PostView View(Post post, bool lineBelow = false, bool divider = true, string? part = null)
+    private static PostView View(Post post, bool lineBelow = false, bool divider = true, string? part = null, bool main = false)
     {
         App.Actions.Refresh(post);
-        return new() { LineBelow = lineBelow, NoDivider = !divider, Whole = true, Part = part, Post = post };
+        return new() { LineBelow = lineBelow, NoDivider = !divider, Whole = true, IsMainPost = main, Part = part, Post = post };
     }
 
     private void ShowMore()

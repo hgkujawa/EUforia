@@ -20,9 +20,14 @@ public sealed partial class PostView : UserControl
         InitializeComponent();
         // Auch wenn der Text das Ereignis schon für die Auswahl verwendet hat.
         Surface.AddHandler(TappedEvent, new Microsoft.UI.Xaml.Input.TappedEventHandler(OnTapped), handledEventsToo: true);
-        Loaded += (_, _) => Watch(Post is Post post ? App.Actions.StateOf(post) : null);
+        Loaded += (_, _) =>
+        {
+            Watch(Post is Post post ? App.Actions.StateOf(post) : null);
+            VideoAutoplay.Add(this);
+        };
         Unloaded += (_, _) =>
         {
+            VideoAutoplay.Remove(this);
             Watch(null);
             Player.Stop();
             Video.Stop();
@@ -181,6 +186,7 @@ public sealed partial class PostView : UserControl
         Images.Children.Clear();
         Images.RowDefinitions.Clear();
         Images.ColumnDefinitions.Clear();
+        videoRatio = null;
         var covered = Covered(post);
         var images = covered ? [] : post.Images;
         // Ein Video ohne Vorschaubild bekommt trotzdem eine Fläche zum Abspielen.
@@ -250,12 +256,54 @@ public sealed partial class PostView : UserControl
         if (alt is not null) ToolTipService.SetToolTip(button, new ToolTip { Content = new TextBlock { Text = alt, TextWrapping = TextWrapping.Wrap } });
         button.Click += async (_, _) =>
         {
-            if (post.VideoStream is not { } stream) { await App.OpenAsync(post.WebUri); return; }
-            Images.Visibility = Visibility.Collapsed;
-            Video.Visibility = Visibility.Visible;
-            Video.PlayVideo(stream, ratio, () => App.ShowNotice(Texts.VideoPlayFailed, Texts.OpenInBrowserMenu, async () => await App.OpenAsync(post.WebUri)));
+            if (post.VideoStream is null) await App.OpenAsync(post.WebUri);
+            else PlayVideo(byItself: false);
         };
+        videoRatio = post.VideoStream is null ? null : ratio;
         return new AspectPanel { Ratio = ratio, HorizontalAlignment = HorizontalAlignment.Left, Children = { button } };
+    }
+
+    // Seitenverhältnis des Standbilds, solange ein abspielbares Video zu sehen ist.
+    private double? videoRatio;
+    private string? failedVideo;
+
+    /// <summary>Der eigentliche Beitrag in der Unterhaltung: sein Video startet, sobald es zu sehen ist. Vor Post setzen.</summary>
+    internal bool IsMainPost { get; init; }
+
+    internal bool HasVideoArea => videoRatio is not null || Video.IsPlayingVideo;
+
+    internal bool IsPlayingVideo => Video.IsPlayingVideo;
+
+    internal bool StartedItself => Video.StartedItself;
+
+    internal bool CanAutoplay => videoRatio is not null && Post is Post post && failedVideo != post.AtUri;
+
+    internal void StopVideo() => Video.Stop();
+
+    /// <summary>Welcher Anteil des Videos im Fenster zu sehen ist, und wo seine Mitte liegt (0 oben, 1 unten).</summary>
+    internal (double Share, double Center) VideoPosition()
+    {
+        FrameworkElement area = Video.IsPlayingVideo ? Video : Images;
+        if (XamlRoot is not { Size.Height: > 0 } root || area.ActualHeight <= 0) return (0, 0);
+        // Auch die Liste eines anderen Feeds ist geladen, nur nicht sichtbar.
+        for (DependencyObject? element = area; element is not null; element = VisualTreeHelper.GetParent(element))
+            if (element is UIElement { Visibility: Visibility.Collapsed }) return (0, 0);
+        var top = area.TransformToVisual(null).TransformPoint(new()).Y;
+        var visible = Math.Min(top + area.ActualHeight, root.Size.Height) - Math.Max(top, 0);
+        return (Math.Max(0, visible / area.ActualHeight), (top + area.ActualHeight / 2) / root.Size.Height);
+    }
+
+    internal void PlayVideo(bool byItself)
+    {
+        if (Post is not Post { VideoStream: { } stream } post || videoRatio is not { } ratio) return;
+        Images.Visibility = Visibility.Collapsed;
+        Video.Visibility = Visibility.Visible;
+        Video.PlayVideo(stream, ratio, post.Images.Count > 0 ? post.Images[0].Thumb : null, byItself, () =>
+        {
+            // Von selbst nicht noch einmal versuchen, und auch nichts melden: niemand hat es verlangt.
+            failedVideo = post.AtUri;
+            if (!byItself) App.ShowNotice(Texts.VideoPlayFailed, Texts.OpenInBrowserMenu, async () => await App.OpenAsync(post.WebUri));
+        });
     }
 
     private static void SetText(TextBlock block, string text)

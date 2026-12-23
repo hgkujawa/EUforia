@@ -16,6 +16,7 @@
             <TextBlock Text="EUforia Social" Style="{ThemeResource SubtitleTextBlockStyle}" HorizontalTextAlignment="Center" />
             <TextBlock Text="{x:Bind core:Texts.AboutText}" TextWrapping="Wrap" HorizontalTextAlignment="Center" />
             <TextBlock x:Name="VersionText" HorizontalTextAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            <Button x:Name="UpdateButton" Content="{x:Bind core:Texts.CheckForUpdates}" HorizontalAlignment="Center" Visibility="Collapsed" Click="OnUpdates" />
             <StackPanel Spacing="8" Margin="0,16,0,8" HorizontalAlignment="Center">
                 <TextBlock Text="{x:Bind core:Texts.Feedback}" Style="{ThemeResource BodyStrongTextBlockStyle}" HorizontalTextAlignment="Center" />
                 <TextBlock Text="{x:Bind core:Texts.FeedbackInfo}" TextWrapping="Wrap" HorizontalTextAlignment="Center" />

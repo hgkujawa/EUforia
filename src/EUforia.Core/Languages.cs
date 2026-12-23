@@ -101,6 +101,9 @@ public sealed record AppSettings
     /// <summary>Direkt hochgeladene Videos ohne Ton abspielen.</summary>
     public bool VideosMuted { get; init; }
 
+    /// <summary>Hochgeladene Videos ohne Ton starten, sobald sie in der Mitte des Fensters stehen.</summary>
+    public bool AutoplayVideos { get; init; } = true;
+
     /// <summary>Der auf der Startseite zuletzt geöffnete Feed, leer für "Folge ich".</summary>
     public string LastFeed { get; init; } = "";
 

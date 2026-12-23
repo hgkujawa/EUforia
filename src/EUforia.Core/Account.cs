@@ -48,7 +48,7 @@ public sealed class Account : IRecordWriter
     {
         (this.http, this.store, oauth) = (http, store, new(http));
         var saved = store.Load();
-        if (saved?.Scope == OAuthClient.Scope) Session = saved;
+        if (saved is not null && OAuthClient.Suffices(saved)) Session = saved;
         else PreviousHandle = saved?.Handle;
     }
 
@@ -81,7 +81,7 @@ public sealed class Account : IRecordWriter
         knownProfile = null;
         nonce = null;
         // Eine Anmeldung aus einer älteren Version reicht nicht für alle Funktionen: dann neu anmelden.
-        if (target.Scope == OAuthClient.Scope) (Session, PreviousHandle) = (target, null);
+        if (OAuthClient.Suffices(target)) (Session, PreviousHandle) = (target, null);
         else (Session, PreviousHandle) = (null, target.Handle);
         Changed?.Invoke();
     }
@@ -115,6 +115,24 @@ public sealed class Account : IRecordWriter
 
     public Task<TimelinePage> SearchAsync(string query, string? cursor, CancellationToken ct = default) =>
         GetPostsAsync($"app.bsky.feed.searchPosts?limit=50&q={Uri.EscapeDataString(query)}", cursor, ct);
+
+    /// <summary>Ob die Anmeldung die Listen mit Followern erlaubt; Anmeldungen vor 1.2.0 tun das nicht.</summary>
+    public bool CanListPeople => Session is { } session && OAuthClient.Allows(session, "app.bsky.graph.getFollowers");
+
+    /// <summary>Wer dem Konto folgt oder wem es folgt, je Seite bis zu 100.</summary>
+    public async Task<PeoplePage> GetPeopleAsync(string did, bool follows, string? cursor, CancellationToken ct = default)
+    {
+        using var json = await GetAsync($"/xrpc/app.bsky.graph.{(follows ? "getFollows" : "getFollowers")}?limit=100&actor={Uri.EscapeDataString(did)}"
+            + (cursor is null ? "" : $"&cursor={Uri.EscapeDataString(cursor)}"), ct);
+        return PeoplePage.Parse(json.RootElement, follows ? "follows" : "followers");
+    }
+
+    public async Task<PeoplePage> SearchPeopleAsync(string query, string? cursor, CancellationToken ct = default)
+    {
+        using var json = await GetAsync($"/xrpc/app.bsky.actor.searchActors?limit=50&q={Uri.EscapeDataString(query)}"
+            + (cursor is null ? "" : $"&cursor={Uri.EscapeDataString(cursor)}"), ct);
+        return PeoplePage.ParseSearch(json.RootElement);
+    }
 
     /// <summary>Eigene Beiträge eines Kontos samt Antworten auf sich selbst und Weitergegebenem.</summary>
     public Task<TimelinePage> GetAuthorPostsAsync(string did, string? cursor, CancellationToken ct = default) =>

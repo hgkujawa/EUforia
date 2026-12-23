@@ -35,7 +35,7 @@ public sealed class OAuthClient(HttpClient http)
         // Bilder und Videos für eigene Beiträge.
         + "blob?accept=image/*&accept=video/* "
         // uploadBlob und getUploadLimits für Zugangsmarken des Videodienstes; chat.bsky.* für Direktnachrichten.
-        + "rpc?lxm=com.atproto.repo.uploadBlob&lxm=app.bsky.video.getUploadLimits&lxm=app.bsky.feed.getTimeline&lxm=app.bsky.feed.getPostThread&lxm=app.bsky.graph.muteActor&lxm=app.bsky.graph.unmuteActor&lxm=app.bsky.feed.getFeed&lxm=app.bsky.feed.getFeedSkeleton&lxm=app.bsky.unspecced.getPopularFeedGenerators&lxm=app.bsky.feed.searchPosts&lxm=app.bsky.feed.getAuthorFeed&lxm=app.bsky.actor.getProfile&lxm=app.bsky.graph.getLists&lxm=app.bsky.feed.getPosts&lxm=app.bsky.notification.listNotifications&lxm=app.bsky.notification.getUnreadCount&lxm=app.bsky.notification.updateSeen&lxm=app.bsky.notification.putActivitySubscription&lxm=app.bsky.actor.getPreferences&lxm=app.bsky.actor.putPreferences&lxm=app.bsky.graph.getMutes&lxm=app.bsky.graph.getBlocks&lxm=app.bsky.graph.getListMutes&lxm=app.bsky.graph.getListBlocks&lxm=app.bsky.graph.muteActorList&lxm=app.bsky.graph.unmuteActorList&lxm=app.bsky.graph.getList&lxm=app.bsky.graph.getListsWithMembership&lxm=com.atproto.moderation.createReport&lxm=app.bsky.labeler.getServices&lxm=app.bsky.bookmark.createBookmark&lxm=app.bsky.bookmark.deleteBookmark&lxm=app.bsky.bookmark.getBookmarks&lxm=chat.bsky.convo.listConvos&lxm=chat.bsky.convo.getConvo&lxm=chat.bsky.convo.getConvoForMembers&lxm=chat.bsky.convo.getConvoAvailability&lxm=chat.bsky.convo.getMessages&lxm=chat.bsky.convo.sendMessage&lxm=chat.bsky.convo.updateRead&lxm=chat.bsky.convo.updateAllRead&lxm=chat.bsky.convo.acceptConvo&lxm=chat.bsky.convo.leaveConvo&lxm=chat.bsky.convo.muteConvo&lxm=chat.bsky.convo.unmuteConvo&lxm=chat.bsky.convo.deleteMessageForSelf&lxm=chat.bsky.convo.getLog&aud=*";
+        + "rpc?lxm=com.atproto.repo.uploadBlob&lxm=app.bsky.video.getUploadLimits&lxm=app.bsky.feed.getTimeline&lxm=app.bsky.feed.getPostThread&lxm=app.bsky.graph.muteActor&lxm=app.bsky.graph.unmuteActor&lxm=app.bsky.feed.getFeed&lxm=app.bsky.feed.getFeedSkeleton&lxm=app.bsky.unspecced.getPopularFeedGenerators&lxm=app.bsky.feed.searchPosts&lxm=app.bsky.feed.getAuthorFeed&lxm=app.bsky.actor.getProfile&lxm=app.bsky.graph.getFollowers&lxm=app.bsky.graph.getFollows&lxm=app.bsky.actor.searchActors&lxm=app.bsky.graph.getLists&lxm=app.bsky.feed.getPosts&lxm=app.bsky.notification.listNotifications&lxm=app.bsky.notification.getUnreadCount&lxm=app.bsky.notification.updateSeen&lxm=app.bsky.notification.putActivitySubscription&lxm=app.bsky.actor.getPreferences&lxm=app.bsky.actor.putPreferences&lxm=app.bsky.graph.getMutes&lxm=app.bsky.graph.getBlocks&lxm=app.bsky.graph.getListMutes&lxm=app.bsky.graph.getListBlocks&lxm=app.bsky.graph.muteActorList&lxm=app.bsky.graph.unmuteActorList&lxm=app.bsky.graph.getList&lxm=app.bsky.graph.getListsWithMembership&lxm=com.atproto.moderation.createReport&lxm=app.bsky.labeler.getServices&lxm=app.bsky.bookmark.createBookmark&lxm=app.bsky.bookmark.deleteBookmark&lxm=app.bsky.bookmark.getBookmarks&lxm=chat.bsky.convo.listConvos&lxm=chat.bsky.convo.getConvo&lxm=chat.bsky.convo.getConvoForMembers&lxm=chat.bsky.convo.getConvoAvailability&lxm=chat.bsky.convo.getMessages&lxm=chat.bsky.convo.sendMessage&lxm=chat.bsky.convo.updateRead&lxm=chat.bsky.convo.updateAllRead&lxm=chat.bsky.convo.acceptConvo&lxm=chat.bsky.convo.leaveConvo&lxm=chat.bsky.convo.muteConvo&lxm=chat.bsky.convo.unmuteConvo&lxm=chat.bsky.convo.deleteMessageForSelf&lxm=chat.bsky.convo.getLog&aud=*";
 
     /// <summary>
     /// Veröffentlichte Beschreibung der App (web/euforia-client-metadata.json, auf rentenbaer.de). Ihr scope muss
@@ -183,6 +183,18 @@ public sealed class OAuthClient(HttpClient http)
         var given = Atoms(granted).ToHashSet();
         return [.. Atoms(requested).Where(a => !given.Contains(a)).Distinct()];
     }
+
+    // Seit 1.2.0 dabei. Ohne sie zeigt die App öffentliche Listen, eine ältere Anmeldung gilt deshalb weiter.
+    private static readonly HashSet<string> Extras =
+        [.. new[] { "app.bsky.graph.getFollowers", "app.bsky.graph.getFollows", "app.bsky.actor.searchActors" }.Select(m => "rpc aud=* lxm=" + m)];
+
+    /// <summary>Ob die Anmeldung für diese Version reicht.</summary>
+    public static bool Suffices(Session session) =>
+        session.Scope == Scope || session.Scope is { Length: > 0 } scope && MissingScopes(Scope, scope).All(Extras.Contains);
+
+    /// <summary>Ob die Anmeldung einen bestimmten Aufruf erlaubt.</summary>
+    public static bool Allows(Session session, string method) =>
+        session.Scope is { } scope && MissingScopes($"rpc?lxm={method}&aud=*", scope).Count == 0;
 
     private static readonly Dictionary<string, string> PositionalNames = new()
     {

@@ -18,14 +18,16 @@ public partial class App : Application
     })
     {
         Timeout = TimeSpan.FromSeconds(30),
-        DefaultRequestHeaders = { { "User-Agent", "EUforia/1.1.0" } },
+        DefaultRequestHeaders = { { "User-Agent", "EUforia/1.2.0" } },
     }, Store);
 
     public static PostActions Actions { get; } = new(Source.Writer, Source.ResolveHandleAsync);
 
     public App()
     {
-        if (!SingleInstance.Claim()) Environment.Exit(0);
+        var link = LinkFromStart();
+        if (!SingleInstance.Claim(link)) Environment.Exit(0);
+        startLink = link;
 #if DEBUG
         // Für Oberflächentests: --lang de|en.
         if (Source.Demo && Environment.GetCommandLineArgs() is var langArgs && langArgs.Zip(langArgs.Skip(1)).FirstOrDefault(p => p.First == "--lang").Second is { } lang)
@@ -61,7 +63,7 @@ public partial class App : Application
         Appearance.ApplyAccent(Resources, Store.Settings.Accent);
         window = new MainWindow();
         window.Closed += (_, _) => SingleInstance.Release();
-        SingleInstance.Listen(() => window?.DispatcherQueue.TryEnqueue(BringToFront));
+        SingleInstance.Listen(link => window?.DispatcherQueue.TryEnqueue(() => { BringToFront(); Open(link); }));
 #if DEBUG
         // Für automatische Prüfungen: hinter allen Fenstern und ohne den Tastaturfokus zu nehmen.
         if (Source.Demo && Environment.GetCommandLineArgs().Contains("--background"))
@@ -78,6 +80,7 @@ public partial class App : Application
             if (Array.IndexOf(cli, "--size") is var sz and >= 0 && sz + 1 < cli.Length
                 && cli[sz + 1].Split('x') is [var w, var h] && int.TryParse(w, out var width) && int.TryParse(h, out var height))
                 window.AppWindow.Resize(new(width, height));
+            if (startLink is not null) window.DispatcherQueue.TryEnqueue(() => Open(startLink));
             // --thread <at-Adresse> öffnet gleich einen Beitrag mit Kommentaren.
             if (Array.IndexOf(cli, "--thread") is var th and >= 0 && th + 1 < cli.Length) { var uri = cli[th + 1]; window.DispatcherQueue.TryEnqueue(() => ShowThread(uri)); }
             if (Array.IndexOf(cli, "--profile") is var at and >= 0 && at + 1 < cli.Length) { var actor = cli[at + 1]; window.DispatcherQueue.TryEnqueue(() => ShowProfile(actor)); }
@@ -94,6 +97,29 @@ public partial class App : Application
         }
 #endif
         window.Activate();
+        if (startLink is not null) window.DispatcherQueue.TryEnqueue(() => Open(startLink));
+    }
+
+    private readonly string? startLink;
+
+    // Nur im Paket: Windows startet die App auch für Adressen mit euforia://.
+    private static string? LinkFromStart()
+    {
+#if STORE
+        try
+        {
+            if (Microsoft.Windows.AppLifecycle.AppInstance.GetCurrent().GetActivatedEventArgs() is
+                { Kind: Microsoft.Windows.AppLifecycle.ExtendedActivationKind.Protocol, Data: Windows.ApplicationModel.Activation.IProtocolActivatedEventArgs { Uri: { } uri } })
+                return AppLinks.Parse(uri.OriginalString) is null ? null : uri.OriginalString;
+        }
+        catch (Exception) { }
+#endif
+#if DEBUG
+        // --open euforia://… im Demo-Modus.
+        var args = Environment.GetCommandLineArgs();
+        if (Source.Demo && Array.IndexOf(args, "--open") is var at and >= 0 && at + 1 < args.Length) return args[at + 1];
+#endif
+        return null;
     }
 
 #if DEBUG
@@ -129,7 +155,24 @@ public partial class App : Application
 
     public static void ShowHome() => window?.ShowHome();
 
-    public static void ShowSignIn() => window?.ShowSignIn();
+    public static void ShowSignIn(bool adding = false) => window?.ShowSignIn(adding);
+
+    /// <summary>Follower eines Kontos oder wem es folgt.</summary>
+    public static void ShowPeople(Profile profile, bool follows) => window?.ShowPeople(new(profile.Did, profile.Name, follows));
+
+    public static bool IsMinimized => window?.AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter { State: Microsoft.UI.Windowing.OverlappedPresenterState.Minimized };
+
+    /// <summary>Minimiert, oder Editor und Bildansicht liegen über dem Inhalt.</summary>
+    public static bool IsCovered => window is null || IsMinimized || window.HasLayer;
+
+    /// <summary>Öffnet, was eine Webseite über euforia:// zeigen möchte.</summary>
+    public static void Open(string? link)
+    {
+        if (AppLinks.Parse(link) is not { } target) return;
+        if (target.Kind == AppLinks.Kind.Hashtag) ShowSearch("#" + target.Value);
+        else if (target.Kind == AppLinks.Kind.Post) ShowThread(target.Value);
+        else ShowProfile(target.Value);
+    }
 
     public static void ShowProfile(string did) => window?.ShowProfile(did);
 

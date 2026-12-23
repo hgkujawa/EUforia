@@ -109,6 +109,8 @@ public sealed record Profile(string Name, string Handle, Uri? Avatar)
     /// <summary>Der eigene follow-Datensatz, wenn man dem Konto folgt.</summary>
     public string? FollowUri { get; init; }
     public bool YouFollow => FollowUri is not null;
+    /// <summary>Ob der Dienst mitgeteilt hat, wie man zu dem Konto steht; ohne Anmeldung fehlt das.</summary>
+    public bool KnowsRelation { get; init; }
     public string? BlockUri { get; init; }
     public bool IsMuted { get; init; }
     public bool FollowsYou { get; init; }
@@ -239,6 +241,7 @@ public static class FeedParser
             Follows = Number(profile, "followsCount"),
             Posts = Number(profile, "postsCount"),
             Did = Str(profile, "did") ?? "",
+            KnowsRelation = Prop(profile, "viewer") is not null,
             FollowUri = Prop(profile, "viewer") is { } viewer ? Str(viewer, "following") : null,
             BlockUri = Prop(profile, "viewer") is { } blocker ? Str(blocker, "blocking") : null,
             IsMuted = Prop(profile, "viewer") is { } muter && IsTrue(muter, "muted"),

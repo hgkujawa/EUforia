@@ -11,7 +11,7 @@
 </head>
 <body>
 <h1>Ochrona danych w aplikacji EUforia</h1>
-<p>Stan na: 22 grudnia 2026 r.</p>
+<p>Stan na: 23 grudnia 2026 r.</p>
 
 <h2>1. Czego dotyczy ten dokument</h2>
 <p>EUforia to program dla systemu Windows 11 do czytania i komentowania wpisów w sieci AT Protocol, na przykład z kontem Eurosky lub Bluesky.</p>
@@ -46,11 +46,12 @@
   <li>za pośrednictwem tego serwera z usługą czatu Bluesky (api.bsky.chat), gdy otwierasz czaty lub piszesz wiadomości,</li>
   <li>za pośrednictwem tego serwera z operatorami kanałów, które otwierasz (np. foryou.club dla kanału For You); operator otrzymuje przy tym identyfikator Twojego konta (DID), aby dobrać wpisy,</li>
   <li>podczas logowania z domeną Twojej nazwy użytkownika, z katalogiem plc.directory oraz w razie potrzeby z usługą Bluesky (public.api.bsky.app), aby odnaleźć Twoje konto,</li>
-  <li>z publiczną usługą Bluesky (public.api.bsky.app), gdy szukasz kont lub wpisujesz „@” i początek nazwy: usługa otrzymuje wpisany fragment, aby podpowiedzieć pasujące konta, ale bez informacji o Twoim koncie,</li>
+  <li>z publiczną usługą Bluesky (public.api.bsky.app), gdy szukasz kont lub wpisujesz „@” i początek nazwy: usługa otrzymuje wpisany fragment, aby podpowiedzieć pasujące konta, ale bez informacji o Twoim koncie. Jeśli Twoje logowanie pochodzi ze starszej wersji EUforii, także listy obserwujących i obserwowanych pochodzą z tej usługi,</li>
   <li>z serwerami, na których znajdują się obrazy i zdjęcia profilowe, zwykle cdn.bsky.app, a dla GIF-ów t.gifs.bsky.app i k.gifs.bsky.app,</li>
   <li>ze stroną, do której prowadzi link w Twoim nowym wpisie: EUforia pobiera ją bezpośrednio, bez innych pośredników, aby pokazać podgląd z tytułem, opisem i obrazem,</li>
   <li>z serwisem KLIPY (api.klipy.com i static.klipy.com), gdy wyszukujesz GIF-y. KLIPY otrzymuje wpisane hasło, język aplikacji oraz losowy identyfikator, który zmienia się przy każdym uruchomieniu EUforii i nie jest powiązany z Twoim kontem. Wybrany GIF jest zapisywany we wpisie jako link, tak jak w aplikacji Bluesky,</li>
-  <li>z serwisem wideo Bluesky (video.bsky.app oraz używane przez niego serwery dostarczające treści), ale dopiero wtedy, gdy odtwarzasz film dodany bezpośrednio do wpisu,</li>
+  <li>z serwisem wideo Bluesky (video.bsky.app oraz używane przez niego serwery dostarczające treści), gdy odtwarzasz film dodany bezpośrednio do wpisu lub gdy taki film zaczyna się automatycznie bez dźwięku, bo jest mniej więcej na środku okna. Automatyczne odtwarzanie możesz wyłączyć: Ustawienia → Multimedia i treści,</li>
+  <li>ze Sklepem Microsoft, jeśli EUforia pochodzi ze Sklepu: aplikacja sprawdza przy uruchomieniu i co dwanaście godzin, czy jest nowa wersja,</li>
   <li>z serwisami multimedialnymi (YouTube, Vimeo, Twitch, GIPHY, Spotify, Apple Music, SoundCloud, Flickr, Bandcamp, plyr.fm i FreeMix), ale dopiero wtedy, gdy naciśniesz przycisk odtwarzania we wpisie. Serwis może wtedy zbierać informacje o Tobie i Twoim urządzeniu oraz używać plików cookie. EUforia otwiera odtwarzacz w trybie prywatnym, dlatego pliki cookie nie są zachowywane na później. Każdy serwis możesz wyłączyć: Ustawienia → Multimedia i treści → Multimedia zewnętrzne.</li>
 </ul>
 <p>Usługi te otrzymują przy tym, jak przy każdym połączeniu internetowym, Twój adres IP. Mogą działać także poza Unią Europejską. Obowiązują ich własne zasady ochrony danych. Linki otwierają się w przeglądarce.</p>
