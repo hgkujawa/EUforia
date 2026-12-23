@@ -652,6 +652,14 @@ public class ActionTests
     }
 
     [TestMethod]
+    public void LongPostCountsOnceForActiveAccounts()
+    {
+        Post[] posts = [Piece("a", null, part: new(1, 3, null)), Piece("b", "a", 1, part: new(2, 3, " ")), Piece("c", "b", 2, part: new(3, 3, " ")), Piece("d", null, 9)];
+        var trends = Trends.From(posts.Select(p => p with { Languages = ["pl"] }), new(), null, posts[0].CreatedAt.AddHours(1));
+        Assert.AreEqual(2, trends.Accounts.Single().Posts);
+    }
+
+    [TestMethod]
     public async Task LongPostIsMarkedAndDeletedWhole()
     {
         var writer = new FakeWriter();

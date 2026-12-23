@@ -35,6 +35,8 @@ public sealed record Trends(IReadOnlyList<TrendingTag> Tags, IReadOnlyList<Activ
             .ToList();
 
         var accountList = recent
+            // Ein langer Beitrag zählt einmal, nicht je Teil.
+            .Where(p => p.LongPart is not { Index: > 1 })
             .GroupBy(p => p.AuthorDid)
             .Select(g => (First: g.OrderByDescending(p => p.CreatedAt).First(), Posts: g.Count()))
             .Where(a => a.Posts >= 2)
