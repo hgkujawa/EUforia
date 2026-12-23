@@ -2,6 +2,8 @@
 
 Ein schlanker Client für Eurosky/Bluesky (AT Protocol) unter Windows 11.
 
+EUforia gibt es kostenlos im Microsoft Store: [EUforia Social](https://apps.microsoft.com/detail/9NZRF0BLRSKH)
+
 ## Funktionen
 
 - Zweistufige Einstellungen: Konto, Sprachen, Info. Anmeldung im Browser direkt beim eigenen Anbieter (OAuth, nur die nötigen Rechte)
