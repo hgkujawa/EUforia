@@ -102,8 +102,21 @@ public sealed class Account : IRecordWriter
         GetPostsAsync("app.bsky.feed.getTimeline?limit=50", cursor, ct);
 
     /// <summary>Beiträge eines Feeds. Manche Feeds richten sich nach den übergebenen Sprachen.</summary>
-    public Task<TimelinePage> GetFeedAsync(string uri, IReadOnlyList<string> languages, string? cursor, CancellationToken ct = default) =>
-        GetPostsAsync($"app.bsky.feed.getFeed?limit=50&feed={Uri.EscapeDataString(uri)}", cursor, ct, languages);
+    public async Task<TimelinePage> GetFeedAsync(string uri, IReadOnlyList<string> languages, string? cursor, CancellationToken ct = default)
+    {
+        // Feeds laufen auf fremden Servern. Ist einer kurz weg, kommt oft schon beim nächsten Versuch eine Antwort.
+        for (var attempt = 1; ; attempt++)
+        {
+            try { return await GetPostsAsync($"app.bsky.feed.getFeed?limit=50&feed={Uri.EscapeDataString(uri)}", cursor, ct, languages); }
+            catch (ServerException e) when (e.Code is not ("RateLimitExceeded" or "429"))
+            {
+                if (attempt == 3) throw new EUforiaException(Texts.FeedUnavailable(e.Code));
+                await Task.Delay(FeedRetryDelay * attempt, ct);
+            }
+        }
+    }
+
+    public TimeSpan FeedRetryDelay { get; init; } = TimeSpan.FromSeconds(1);
 
     /// <summary>Beliebte Feeds, mit Suchtext die passenden.</summary>
     public async Task<IReadOnlyList<FeedInfo>> FindFeedsAsync(string query, CancellationToken ct = default)
@@ -622,7 +635,7 @@ public sealed class Account : IRecordWriter
                     if (ReferenceEquals(Session, session)) Forget();
                     throw new SessionExpiredException();
                 }
-                throw new EUforiaException(Texts.ServerError(error ?? ((int)response.StatusCode).ToString()));
+                throw new ServerException(error ?? ((int)response.StatusCode).ToString());
             }
         }
         finally { if (write) writing.Release(); }

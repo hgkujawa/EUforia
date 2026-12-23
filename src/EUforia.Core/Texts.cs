@@ -624,6 +624,8 @@ public static class Texts
     public static string HandleNotLinked(string handle) => L($"Nazwa {handle} nie jest prawidłowo powiązana z kontem.", $"Das Handle {handle} ist nicht richtig mit einem Konto verknüpft.", $"The handle {handle} isn't properly linked to an account.");
     public static string NoServer(string handle) => L($"Dla {handle} nie podano serwera.", $"Für {handle} ist kein Server angegeben.", $"No server is given for {handle}.");
     public static string ServerError(string code) => L($"Serwer zgłosił błąd ({code}).", $"Der Server meldet einen Fehler ({code}).", $"The server reported an error ({code}).");
+    public static string FeedUnavailable(string code) => L($"Ten kanał jest chwilowo niedostępny ({code}). Spróbuj ponownie za chwilę.",
+        $"Dieser Feed ist gerade nicht erreichbar ({code}). Versuch es gleich noch einmal.", $"This feed is currently unavailable ({code}). Try again in a moment.");
     public static string SignInServerError(string code) => L($"Serwer logowania zgłosił błąd ({code}).", $"Der Anmeldeserver meldet einen Fehler ({code}).", $"The sign-in server reported an error ({code}).");
     public static string SignInMismatch => L("Odpowiedź serwera nie pasuje do tego logowania. Spróbuj jeszcze raz.", "Die Antwort des Servers passt nicht zu dieser Anmeldung. Bitte versuche es noch einmal.", "The server's answer doesn't match this sign-in. Please try again.");
     public static string SignInCancelled => L("Logowanie zostało anulowane.", "Die Anmeldung wurde abgebrochen.", "Sign-in was cancelled.");

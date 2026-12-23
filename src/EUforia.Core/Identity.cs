@@ -8,6 +8,12 @@ public sealed record Identity(string Did, string Handle, Uri Pds);
 /// <summary>Fehler mit einer Meldung, die direkt angezeigt werden kann.</summary>
 public class EUforiaException(string message) : Exception(message);
 
+/// <summary>Der Server hat die Anfrage mit einem Fehler beantwortet.</summary>
+public sealed class ServerException(string code) : EUforiaException(Texts.ServerError(code))
+{
+    public string Code { get; } = code;
+}
+
 /// <summary>Die Anmeldung gilt nicht mehr, man muss sich neu anmelden.</summary>
 public sealed class SessionExpiredException()
     : EUforiaException(Texts.SessionExpired);

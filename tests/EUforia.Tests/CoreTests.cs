@@ -1249,6 +1249,23 @@ public class SignInTests
     }
 
     [TestMethod]
+    public async Task FeedIsAskedAgainAfterAShortFailure()
+    {
+        var server = new FakeServer();
+        var listener = new FakeListener();
+        var account = new Account(new HttpClient(server), new MemoryStore()) { FeedRetryDelay = TimeSpan.FromMilliseconds(1) };
+        await account.SignInAsync("ola.eurosky.social", listener, uri => listener.Approve(server, uri));
+
+        server.FeedFailures = 2;
+        Assert.HasCount(1, (await account.GetFeedAsync("at://f", [], null)).Posts);
+
+        server.FeedFailures = 3;
+        var error = await Assert.ThrowsExactlyAsync<EUforiaException>(() => account.GetFeedAsync("at://f", [], null));
+        Assert.AreEqual(Texts.FeedUnavailable("InvalidRequest"), error.Message);
+        Assert.AreEqual(0, server.FeedFailures);
+    }
+
+    [TestMethod]
     public async Task ReadsRunTogetherAndRefreshOnlyOnce()
     {
         var server = new FakeServer();
@@ -1345,6 +1362,8 @@ public class SignInTests
         public string AcceptedToken { get; set; } = "access-1";
         public string TokenSubject { get; init; } = Did;
         public bool RejectRefresh { get; set; }
+        /// <summary>So oft antwortet der Feed noch mit einem Fehler.</summary>
+        public int FeedFailures { get; set; }
         public int Refreshes { get; private set; }
         /// <summary>Gesetzt: Die erste Abfrage der Timeline wird erst beantwortet, wenn auch die zweite da ist.</summary>
         public TaskCompletionSource? BothArrived { get; set; }
@@ -1401,7 +1420,10 @@ public class SignInTests
                 case "/xrpc/com.atproto.repo.putRecord" or "/xrpc/com.atproto.repo.deleteRecord":
                     Written = await request.Content!.ReadAsStringAsync(ct);
                     return Reply(HttpStatusCode.OK, "{}");
-                case "/xrpc/app.bsky.feed.getTimeline":
+                case "/xrpc/app.bsky.feed.getFeed" when FeedFailures > 0:
+                    FeedFailures--;
+                    return Reply(HttpStatusCode.BadRequest, """{"error":"InvalidRequest","message":"could not resolve"}""");
+                case "/xrpc/app.bsky.feed.getFeed" or "/xrpc/app.bsky.feed.getTimeline":
                     if (BothArrived is { } both)
                     {
                         if (Interlocked.Increment(ref arrived) == 2) both.SetResult();
