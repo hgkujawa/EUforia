@@ -128,6 +128,9 @@ public static class Texts
     public static string AltTextTitle => L("Tekst alternatywny", "Alternativtext", "Alt text");
     public static string AltTextHint => L("Opisz obraz dla osób, które go nie widzą.", "Beschreibe das Bild für Menschen, die es nicht sehen können.", "Describe the image for people who can't see it.");
     public static string ImageUnreadable => L("Nie można przygotować tego obrazu.", "Dieses Bild lässt sich nicht vorbereiten.", "This image can't be prepared.");
+    public static string AddImagePaste => L("Dodaj zdjęcia (albo wklej: Ctrl+V)", "Bilder hinzufügen (oder einfügen: Strg+V)", "Add images (or paste: Ctrl+V)");
+    public static string PasteImage => L("Wklej zdjęcie", "Bild einfügen", "Paste image");
+    public static string NoImageToPaste => L("W schowku nie ma zdjęcia.", "In der Zwischenablage ist kein Bild.", "There is no image on the clipboard.");
     public static string ImagesMax => L("Można dodać najwyżej 4 zdjęcia.", "Es sind höchstens 4 Bilder möglich.", "You can add at most 4 images.");
     public static string Preparing => L("Przygotowuję zdjęcia…", "Bilder werden vorbereitet…", "Preparing images…");
     public static string VideoSoon => L("Dodaj wideo (wkrótce)", "Video hinzufügen (bald)", "Add video (soon)");

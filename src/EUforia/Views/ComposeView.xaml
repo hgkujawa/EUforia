@@ -137,7 +137,7 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <Button x:Name="ImageButton" Style="{StaticResource ToolButton}" Click="OnAddImages"
-                        AutomationProperties.Name="{x:Bind core:Texts.AddImage}" ToolTipService.ToolTip="{x:Bind core:Texts.AddImage}">
+                        AutomationProperties.Name="{x:Bind core:Texts.AddImage}" ToolTipService.ToolTip="{x:Bind core:Texts.AddImagePaste}">
                     <FontIcon Glyph="&#xEB9F;" FontSize="20" />
                 </Button>
                 <Button x:Name="VideoButton" Grid.Column="1" Style="{StaticResource ToolButton}" Click="OnAddVideo"

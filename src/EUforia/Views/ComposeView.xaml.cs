@@ -3,6 +3,7 @@ using EUforia.Core;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Imaging;
+using Windows.ApplicationModel.DataTransfer;
 
 namespace EUforia.Views;
 
@@ -10,6 +11,8 @@ namespace EUforia.Views;
 public sealed partial class ComposeView : UserControl
 {
     private bool sending;
+    // Solange Bilder umgerechnet werden, darf der Beitrag nicht ohne sie hinausgehen.
+    private bool preparing;
     private readonly List<ImageUpload> images = [];
     private VideoUpload? video;
 
@@ -17,6 +20,14 @@ public sealed partial class ComposeView : UserControl
     {
         InitializeComponent();
         MentionPopup.Attach(PostBox);
+        PostBox.PreviewKeyDown += OnPasteKey;
+        // Das Menü kommt aus der Vorlage des Textfelds und ist erst danach da.
+        PostBox.Loaded += (_, _) =>
+        {
+            if (PostBox.ContextFlyout is not TextCommandBarFlyout menu) return;
+            menu.Opening -= OnTextMenuOpening;
+            menu.Opening += OnTextMenuOpening;
+        };
         LanguageBox.ItemsSource = PostLanguages.ForWriting;
         var gifName = GifPicker.Available ? Texts.AddGif : Texts.GifSoon;
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(GifButton, gifName);
@@ -81,6 +92,18 @@ public sealed partial class ComposeView : UserControl
         await Task.Delay(1000);
         PostBox.Text = text;
         PostBox.SelectionStart = text.Length;
+        // --paste <Bild>: einmal als Bild und einmal als Datei einfügen, ohne die Zwischenablage des Nutzers anzufassen.
+        var args = Environment.GetCommandLineArgs();
+        if (Array.IndexOf(args, "--paste") is var at and >= 0 && at + 1 < args.Length)
+        {
+            var file = await Windows.Storage.StorageFile.GetFileFromPathAsync(args[at + 1]);
+            var bitmap = new DataPackage();
+            bitmap.SetBitmap(Windows.Storage.Streams.RandomAccessStreamReference.CreateFromFile(file));
+            await PasteImagesAsync(bitmap.GetView());
+            var files = new DataPackage();
+            files.SetStorageItems([file]);
+            await PasteImagesAsync(files.GetView());
+        }
     }
 #endif
 
@@ -153,10 +176,10 @@ public sealed partial class ComposeView : UserControl
         UpdateLinkCard();
         ShowWarnings();
         // Bluesky erlaubt in einem Beitrag entweder Bilder oder ein Video.
-        SendButton.IsEnabled = !sending && (length > 0 || images.Count > 0 || video is not null || gif is not null || quoting is not null) && !tooMany;
-        ImageButton.IsEnabled = !sending && video is null && gif is null && images.Count < PostActions.MaxImages;
-        VideoButton.IsEnabled = !sending && video is null && gif is null && images.Count == 0;
-        GifButton.IsEnabled = !sending && GifPicker.Available && video is null && gif is null && images.Count == 0;
+        SendButton.IsEnabled = !sending && !preparing && (length > 0 || images.Count > 0 || video is not null || gif is not null || quoting is not null) && !tooMany;
+        ImageButton.IsEnabled = !sending && !preparing && video is null && gif is null && images.Count < PostActions.MaxImages;
+        VideoButton.IsEnabled = !sending && !preparing && video is null && gif is null && images.Count == 0;
+        GifButton.IsEnabled = !sending && !preparing && GifPicker.Available && video is null && gif is null && images.Count == 0;
     }
 
     private void ShowLength(int length)
@@ -358,26 +381,98 @@ public sealed partial class ComposeView : UserControl
     private async void OnAddImages(object sender, RoutedEventArgs e)
     {
         var files = await PickAsync("EUforia.Images", Windows.Storage.Pickers.PickerLocationId.PicturesLibrary, ImagePrep.Extensions, "--image", multiple: true);
-        if (files is not { Count: > 0 }) return;
+        if (files is { Count: > 0 }) await AttachImagesAsync([.. files.Select(f => (Func<Task<ImageUpload>>)(() => ImagePrep.PrepareAsync(f)))]);
+    }
 
-        var room = PostActions.MaxImages - images.Count;
-        ShowNote(files.Count > room ? Texts.ImagesMax : Texts.Preparing);
-        ImageButton.IsEnabled = VideoButton.IsEnabled = SendButton.IsEnabled = false;
+    // Strg+V oder Umschalt+Einfg: Liegt Text in der Zwischenablage, fügt ihn das Textfeld wie gewohnt selbst ein.
+    private async void OnPasteKey(object sender, Microsoft.UI.Xaml.Input.KeyRoutedEventArgs e)
+    {
+        var paste = e.Key == Windows.System.VirtualKey.V && IsDown(Windows.System.VirtualKey.Control) && !IsDown(Windows.System.VirtualKey.Menu)
+            || e.Key == Windows.System.VirtualKey.Insert && IsDown(Windows.System.VirtualKey.Shift);
+        if (!paste || ClipboardImages() is not { } content) return;
+        e.Handled = true;
+        await PasteImagesAsync(content);
+
+        static bool IsDown(Windows.System.VirtualKey key) =>
+            Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(key).HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down);
+    }
+
+    // Das Menü des Textfelds kennt nur Text, darum kommt "Bild einfügen" bei Bedarf dazu.
+    private void OnTextMenuOpening(object? sender, object e)
+    {
+        // Windows teilt das Menü unter allen Textfeldern.
+        if (sender is not TextCommandBarFlyout menu || menu.Target != PostBox || ClipboardImages() is not { } content) return;
+        var item = new AppBarButton { Label = Texts.PasteImage, Icon = new FontIcon { Glyph = "\uE77F" } };
+        item.Click += async (_, _) =>
+        {
+            menu.Hide();
+            await PasteImagesAsync(content);
+        };
+        menu.SecondaryCommands.Add(item);
+    }
+
+    private static DataPackageView? ClipboardImages()
+    {
+        // Ein anderes Programm kann die Zwischenablage gerade festhalten.
         try
         {
-            foreach (var file in files.Take(room))
+            var content = Clipboard.GetContent();
+            return !content.Contains(StandardDataFormats.Text) && (content.Contains(StandardDataFormats.Bitmap) || content.Contains(StandardDataFormats.StorageItems)) ? content : null;
+        }
+        catch (Exception) { return null; }
+    }
+
+    /// <summary>Hängt kopierte Bilder an: ein Bild aus einem Programm oder Bilddateien aus dem Explorer.</summary>
+    internal async Task PasteImagesAsync(DataPackageView content)
+    {
+        if (!ImageButton.IsEnabled)
+        {
+            if (images.Count >= PostActions.MaxImages) ShowNote(Texts.ImagesMax);
+            return;
+        }
+        try
+        {
+            List<Func<Task<ImageUpload>>> found = [];
+            if (content.Contains(StandardDataFormats.StorageItems))
+                found.AddRange((await content.GetStorageItemsAsync()).OfType<Windows.Storage.StorageFile>()
+                    .Where(f => ImagePrep.Extensions.Contains(f.FileType, StringComparer.OrdinalIgnoreCase))
+                    .Select(f => (Func<Task<ImageUpload>>)(() => ImagePrep.PrepareAsync(f))));
+            else
             {
-                var image = await ImagePrep.PrepareAsync(file);
+                var bitmap = await content.GetBitmapAsync();
+                found.Add(() => ImagePrep.PrepareAsync(bitmap));
+            }
+            if (found.Count > 0) await AttachImagesAsync(found);
+            else ShowNote(Texts.NoImageToPaste);
+        }
+        catch (Exception) { ShowNote(Texts.ImageUnreadable); }
+    }
+
+    private async Task AttachImagesAsync(IReadOnlyList<Func<Task<ImageUpload>>> sources)
+    {
+        var room = PostActions.MaxImages - images.Count;
+        ShowNote(sources.Count > room ? Texts.ImagesMax : Texts.Preparing);
+        preparing = true;
+        OnTextChanged(this, null);
+        try
+        {
+            foreach (var prepare in sources.Take(room))
+            {
+                var image = await prepare();
                 images.Add(image);
                 var picture = new BitmapImage { DecodePixelWidth = 200 };
                 using (var stream = new MemoryStream(image.Data)) await picture.SetSourceAsync(stream.AsRandomAccessStream());
                 Attachments.Children.Add(Thumbnail(picture, Texts.RemoveImage, () => images.Remove(image),
                     alt => { if (images.IndexOf(image) is var i and >= 0) images[i] = image = image with { Alt = alt }; }));
             }
-            if (files.Count <= room) AttachNote.Visibility = Visibility.Collapsed;
+            if (sources.Count <= room) AttachNote.Visibility = Visibility.Collapsed;
         }
         catch (Exception ex) { ShowNote(ex is EUforiaException ? ex.Message : Texts.ImageUnreadable); }
-        finally { OnTextChanged(this, null); }
+        finally
+        {
+            preparing = false;
+            OnTextChanged(this, null);
+        }
     }
 
     private static readonly Dictionary<string, string> VideoTypes = new(StringComparer.OrdinalIgnoreCase)

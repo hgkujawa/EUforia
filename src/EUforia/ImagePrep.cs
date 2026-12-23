@@ -29,6 +29,13 @@ public static class ImagePrep
         return await PrepareAsync(source, maxSize);
     }
 
+    /// <summary>Für ein Bild aus der Zwischenablage.</summary>
+    public static async Task<ImageUpload> PrepareAsync(RandomAccessStreamReference bitmap)
+    {
+        using var source = await bitmap.OpenReadAsync();
+        return await PrepareAsync(source, 2000);
+    }
+
     private static async Task<ImageUpload> PrepareAsync(IRandomAccessStream source, uint maxSize)
     {
         var decoder = await BitmapDecoder.CreateAsync(source);
@@ -39,9 +46,10 @@ public static class ImagePrep
         {
             var scale = (double)size / longest;
             uint width = Math.Max(1, (uint)Math.Round(decoder.PixelWidth * scale)), height = Math.Max(1, (uint)Math.Round(decoder.PixelHeight * scale));
-            var pixels = (await decoder.GetPixelDataAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied,
-                new BitmapTransform { ScaledWidth = width, ScaledHeight = height, InterpolationMode = BitmapInterpolationMode.Fant },
-                ExifOrientationMode.RespectExifOrientation, ColorManagementMode.ColorManageToSRgb)).DetachPixelData();
+            var transform = new BitmapTransform { ScaledWidth = width, ScaledHeight = height, InterpolationMode = BitmapInterpolationMode.Fant };
+            var pixels = await ReadAsync(BitmapAlphaMode.Premultiplied);
+            // Manche Programme kopieren Bilder mit leerem Alphakanal; ganz durchsichtig ist nie gemeint.
+            if (IsClear(pixels)) pixels = await ReadAsync(BitmapAlphaMode.Ignore);
             if (turned) (width, height) = (height, width);
             OnWhite(pixels);
 
@@ -51,7 +59,17 @@ public static class ImagePrep
                 if (data.Length <= PostActions.MaxImageBytes) return new(data, "image/jpeg", (int)width, (int)height, "");
             }
             if (size < 300) throw new EUforiaException(Texts.ImageUnreadable);
+
+            async Task<byte[]> ReadAsync(BitmapAlphaMode alpha) => (await decoder.GetPixelDataAsync(BitmapPixelFormat.Bgra8, alpha, transform,
+                ExifOrientationMode.RespectExifOrientation, ColorManagementMode.ColorManageToSRgb)).DetachPixelData();
         }
+    }
+
+    private static bool IsClear(byte[] pixels)
+    {
+        for (var i = 3; i < pixels.Length; i += 4)
+            if (pixels[i] != 0) return false;
+        return true;
     }
 
     // JPEG kennt keine Transparenz, durchsichtige Stellen werden weiß statt schwarz.
