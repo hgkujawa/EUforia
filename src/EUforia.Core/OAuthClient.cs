@@ -39,7 +39,8 @@ public sealed class OAuthClient(HttpClient http)
 
     /// <summary>
     /// Veröffentlichte Beschreibung der App (web/euforia-client-metadata.json, auf rentenbaer.de). Ihr scope muss
-    /// genau Scope entsprechen; ein Test prüft das. Nach einer Änderung von Scope die Datei neu hochladen.
+    /// jeden Teil von Scope wörtlich enthalten, und dazu die Teile aller Versionen, die noch benutzt werden; sonst können die sich
+    /// nicht mehr anmelden (invalid_scope). Ein Test prüft das. Neue Teile also anhängen, alte stehen lassen, und die Datei neu hochladen.
     /// </summary>
     public const string PublicClientId = "https://rentenbaer.de/euforia-client-metadata.json";
 

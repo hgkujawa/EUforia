@@ -491,6 +491,12 @@ public class ActionTests
         Assert.AreEqual(1, System.Text.RegularExpressions.Regex.Count(put, "mutedWordsPref"));
     }
 
+    // Rechte der Versionen aus dem Store, die von Scope abweichen: 1.0.1.
+    private static readonly string[] ReleasedScopes =
+    [
+        "atproto repo?collection=app.bsky.feed.like&collection=app.bsky.feed.repost&collection=app.bsky.feed.post&collection=app.bsky.feed.threadgate&collection=app.bsky.feed.postgate&collection=app.bsky.graph.follow&collection=app.bsky.graph.block&collection=app.bsky.graph.listitem&collection=app.bsky.graph.listblock&action=create&action=delete repo:app.bsky.actor.profile?action=create&action=update blob?accept=image/*&accept=video/* rpc?lxm=com.atproto.repo.uploadBlob&lxm=app.bsky.video.getUploadLimits&lxm=app.bsky.feed.getTimeline&lxm=app.bsky.feed.getPostThread&lxm=app.bsky.graph.muteActor&lxm=app.bsky.graph.unmuteActor&lxm=app.bsky.feed.getFeed&lxm=app.bsky.feed.getFeedSkeleton&lxm=app.bsky.unspecced.getPopularFeedGenerators&lxm=app.bsky.feed.searchPosts&lxm=app.bsky.feed.getAuthorFeed&lxm=app.bsky.actor.getProfile&lxm=app.bsky.graph.getLists&lxm=app.bsky.feed.getPosts&lxm=app.bsky.notification.listNotifications&lxm=app.bsky.notification.getUnreadCount&lxm=app.bsky.notification.updateSeen&lxm=app.bsky.notification.putActivitySubscription&lxm=app.bsky.actor.getPreferences&lxm=app.bsky.actor.putPreferences&lxm=app.bsky.graph.getMutes&lxm=app.bsky.graph.getBlocks&lxm=app.bsky.graph.getListMutes&lxm=app.bsky.graph.getListBlocks&lxm=app.bsky.graph.muteActorList&lxm=app.bsky.graph.unmuteActorList&lxm=app.bsky.graph.getList&lxm=app.bsky.graph.getListsWithMembership&lxm=com.atproto.moderation.createReport&lxm=app.bsky.labeler.getServices&aud=*",
+    ];
+
     [TestMethod]
     public void PublishedClientMetadataMatchesTheApp()
     {
@@ -499,7 +505,10 @@ public class ActionTests
         using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(dir, "web", "euforia-client-metadata.json")));
         var root = doc.RootElement;
         Assert.AreEqual(OAuthClient.PublicClientId, root.GetProperty("client_id").GetString());
-        Assert.AreEqual(OAuthClient.Scope, root.GetProperty("scope").GetString());
+        // Der Anmeldeserver vergleicht jeden Teil wörtlich. Deshalb müssen auch die Teile bereits veröffentlichter Versionen stehen bleiben.
+        var allowed = root.GetProperty("scope").GetString()!.Split(' ');
+        foreach (var released in ReleasedScopes.Append(OAuthClient.Scope)) Assert.IsEmpty(released.Split(' ').Except(allowed));
+        Assert.AreEqual(allowed.Length, allowed.Distinct().Count());
         Assert.AreEqual("native", root.GetProperty("application_type").GetString());
         Assert.AreEqual("http://127.0.0.1/callback", root.GetProperty("redirect_uris")[0].GetString());
     }
