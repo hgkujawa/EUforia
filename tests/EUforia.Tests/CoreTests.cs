@@ -665,6 +665,27 @@ public class ActionTests
     }
 
     [TestMethod]
+    public void NewsMixesLanguagesAndOutlets()
+    {
+        var now = DateTimeOffset.Parse("2026-12-23T12:00:00Z");
+        Post P(string outlet, string title, int minutesAgo) => new()
+        {
+            AtUri = $"at://{outlet}/app.bsky.feed.post/{title}", Cid = "c", WebUri = new("https://bsky.app"), AuthorDid = outlet, AuthorName = outlet, AuthorHandle = outlet,
+            CreatedAt = now.AddMinutes(-minutesAgo), Languages = [], Text = [new("Text")], Card = title == "" ? null : new(new("https://example.org/" + title), title, ""),
+        };
+        var settings = new AppSettings { Languages = ["pl", "fr", "de"], HiddenPosts = ["at://zeit.de/app.bsky.feed.post/weg"] };
+        var groups = News.For(settings.Languages);
+        Assert.AreEqual(2, groups.Count); // für Französisch gibt es noch keine Medien
+        var picked = News.Pick(groups,
+        [
+            P("spiegel.de", "s1", 1), P("spiegel.de", "s2", 2), P("spiegel.de", "s3", 3), P("zeit.de", "z1", 50), P("zeit.de", "weg", 1),
+            P("wyborcza.pl", "", 1), P("wyborcza.pl", "w1", 20), P("wyborcza.pl", "alt", 60 * 25), P("onet.pl", "o1", 10), P("fremd.de", "f1", 1),
+        ], settings, now);
+        Assert.AreEqual("o1, s1, w1, z1, s2", string.Join(", ", picked.Select(h => h.Title)));
+        Assert.AreEqual(0, News.For([]).Count);
+    }
+
+    [TestMethod]
     public void TrendsCountTagsAndActiveAccounts()
     {
         var now = DateTimeOffset.Parse("2026-12-22T12:00:00Z");

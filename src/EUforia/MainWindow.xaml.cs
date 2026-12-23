@@ -200,6 +200,9 @@ public sealed partial class MainWindow : Window
     }
 
     // Das Mausrad neben der mittleren Spalte rollt deren Inhalt.
+    // Erledigt gemeldet, damit die rechte Spalte nicht zugleich mit der Timeline rollt; OnWheel bekommt es trotzdem.
+    private void OnRightWheel(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e) => e.Handled = true;
+
     private void OnWheel(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
     {
         var x = e.GetCurrentPoint(CenterBorder).Position.X;

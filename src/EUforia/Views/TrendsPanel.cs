@@ -80,13 +80,13 @@ public sealed partial class TrendsPanel : UserControl
 
         if (trends.Tags.Count > 0)
         {
-            var tags = Section(Texts.PopularTags);
+            var tags = AddSection(Texts.PopularTags);
             foreach (var tag in trends.Tags)
                 tags.Children.Add(Row(null, "#" + tag.Tag, Texts.PostsCount(tag.Posts), () => App.ShowSearch("#" + tag.Tag)));
         }
         if (trends.Accounts.Count > 0)
         {
-            var accounts = Section(Texts.ActiveAccounts);
+            var accounts = AddSection(Texts.ActiveAccounts);
             foreach (var account in trends.Accounts)
             {
                 var picture = new PersonPicture
@@ -104,7 +104,14 @@ public sealed partial class TrendsPanel : UserControl
         });
     }
 
-    private StackPanel Section(string title)
+    private StackPanel AddSection(string title)
+    {
+        var (card, list) = Section(title);
+        panel.Children.Add(card);
+        return list;
+    }
+
+    internal static (Border Card, StackPanel List) Section(string title)
     {
         var list = new StackPanel();
         var card = new Border
@@ -123,19 +130,18 @@ public sealed partial class TrendsPanel : UserControl
             },
         };
         AutomationProperties.SetName(list, title);
-        panel.Children.Add(card);
-        return list;
+        return (card, list);
     }
 
-    private static Button Row(FrameworkElement? picture, string title, string detail, Action open)
+    internal static Button Row(FrameworkElement? picture, string title, string detail, Action open, int lines = 1)
     {
-        var line = new Grid { ColumnSpacing = 12 };
+        var line = new Grid { ColumnSpacing = picture is null ? 0 : 12 };
         line.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
         line.ColumnDefinitions.Add(new());
         if (picture is not null) line.Children.Add(picture);
         var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         Grid.SetColumn(text, 1);
-        text.Children.Add(new TextBlock { Text = title, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = TextWrapping.NoWrap });
+        text.Children.Add(new TextBlock { Text = title, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = lines > 1 ? TextWrapping.Wrap : TextWrapping.NoWrap, MaxLines = lines });
         text.Children.Add(new TextBlock
         {
             Text = detail, Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"],

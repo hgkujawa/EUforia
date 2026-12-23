@@ -86,17 +86,21 @@
                 </Grid>
             </Border>
 
-            <Button x:Name="TopButton" Grid.Column="3" Canvas.ZIndex="1" Visibility="Collapsed" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="16,0,0,24"
+            <Button x:Name="TopButton" Grid.Column="3" Canvas.ZIndex="1" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,16,24"
                     Style="{ThemeResource AccentButtonStyle}" Width="44" Height="44" CornerRadius="22" Padding="0" Click="OnTop"
                     AutomationProperties.Name="{x:Bind core:Texts.ToTop}" ToolTipService.ToolTip="{x:Bind core:Texts.ToTop}">
                 <FontIcon Glyph="&#xE74A;" FontSize="16" />
             </Button>
-            <StackPanel x:Name="RightColumn" Grid.Column="3" Width="316" Padding="16,16,0,16" Spacing="16">
+            <!-- Das Mausrad bewegt auch hier die Timeline; passt die Spalte nicht ins Fenster, hat sie eine eigene Bildlaufleiste. -->
+            <ScrollViewer x:Name="RightColumn" Grid.Column="3" VerticalScrollBarVisibility="Auto">
+            <StackPanel Width="316" Padding="16,16,0,16" Spacing="16" HorizontalAlignment="Left" Background="Transparent" PointerWheelChanged="OnRightWheel">
                 <AutoSuggestBox x:Name="SearchBox" PlaceholderText="{x:Bind core:Texts.Search}" QueryIcon="Find" QuerySubmitted="OnSearch"
                                 AutomationProperties.Name="{x:Bind core:Texts.SearchPosts}" />
+                <views:NewsPanel />
                 <views:TrendsPanel />
                 <views:LegalLinks />
             </StackPanel>
+            </ScrollViewer>
         </Grid>
 
         <!-- Editor für neue Beiträge über allem, der Rest ist abgedunkelt. -->
