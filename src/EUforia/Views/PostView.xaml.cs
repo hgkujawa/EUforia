@@ -99,8 +99,6 @@ public sealed partial class PostView : UserControl
     private void ShowQuoteMedia(QuotedPost? quote)
     {
         QuoteMedia.Children.Clear();
-        QuoteMedia.RowDefinitions.Clear();
-        QuoteMedia.ColumnDefinitions.Clear();
         QuoteAvatar.DisplayName = quote?.AuthorName ?? "";
         QuoteAvatar.ProfilePicture = quote?.Avatar is { } avatar ? new BitmapImage(avatar) { DecodePixelWidth = 40 } : null;
         var covered = quote is { Labels.Count: > 0 } && App.Store.Settings.Content.ModeFor(quote.Labels) != LabelMode.Show;
@@ -111,11 +109,10 @@ public sealed partial class PostView : UserControl
         var blank = !covered && quote is { HasVideo: true } && images.Count == 0;
         QuoteMedia.Visibility = images.Count == 0 && !blank ? Visibility.Collapsed : Visibility.Visible;
 
-        var columns = images.Count > 1 ? 2 : 1;
-        for (var i = 0; i < columns; i++) QuoteMedia.ColumnDefinitions.Add(new());
+        var gallery = images.Count > 1 ? new GalleryPanel { Target = 0.4 } : null;
+        if (gallery is not null) QuoteMedia.Children.Add(gallery);
         for (var i = 0; i < Math.Max(images.Count, blank ? 1 : 0); i++)
         {
-            if (i % columns == 0) QuoteMedia.RowDefinitions.Add(new() { Height = GridLength.Auto });
             var image = blank ? null : images[i];
             var content = new Grid { CornerRadius = new(8), Background = (Brush)Application.Current.Resources["ControlFillColorSecondaryBrush"] };
             var source = image is null ? null : new BitmapImage(image.Thumb);
@@ -126,17 +123,18 @@ public sealed partial class PostView : UserControl
                 content.Children.Add(picture);
             }
             if (quote!.HasVideo) content.Children.Add(PlayBadge());
-            FrameworkElement tile = content;
-            if (columns == 1)
+            if (gallery is null)
             {
                 var panel = new AspectPanel { Ratio = image?.Ratio ?? (quote.HasVideo ? 16.0 / 9 : 1), HorizontalAlignment = HorizontalAlignment.Left, Children = { content } };
                 if (source is not null && image!.Ratio is null) source.ImageOpened += (_, _) => panel.Ratio = (double)source.PixelWidth / source.PixelHeight;
-                tile = panel;
+                QuoteMedia.Children.Add(panel);
             }
-            else content.Height = 140;
-            Grid.SetColumn(tile, i % columns);
-            Grid.SetRow(tile, i / columns);
-            QuoteMedia.Children.Add(tile);
+            else
+            {
+                var index = i;
+                gallery.Add(content, image!.Ratio ?? 1);
+                if (image.Ratio is null) source!.ImageOpened += (_, _) => gallery.SetRatio(index, (double)source.PixelWidth / source.PixelHeight);
+            }
         }
     }
 
@@ -184,8 +182,6 @@ public sealed partial class PostView : UserControl
     private void ShowImages(Post post)
     {
         Images.Children.Clear();
-        Images.RowDefinitions.Clear();
-        Images.ColumnDefinitions.Clear();
         videoRatio = null;
         var covered = Covered(post);
         var images = covered ? [] : post.Images;
@@ -203,11 +199,10 @@ public sealed partial class PostView : UserControl
             return;
         }
 
-        var columns = images.Count == 1 ? 1 : 2;
-        for (var i = 0; i < columns; i++) Images.ColumnDefinitions.Add(new());
+        var gallery = images.Count > 1 ? new GalleryPanel() : null;
+        if (gallery is not null) Images.Children.Add(gallery);
         for (var i = 0; i < images.Count; i++)
         {
-            if (i % columns == 0) Images.RowDefinitions.Add(new() { Height = GridLength.Auto });
             var image = images[i];
             var source = new BitmapImage(image.Thumb);
             var button = new Button
@@ -216,7 +211,8 @@ public sealed partial class PostView : UserControl
                 CornerRadius = new(8),
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 VerticalAlignment = VerticalAlignment.Stretch,
-                Content = new Image { Source = source, Stretch = Stretch.UniformToFill },
+                // Wird doch etwas abgeschnitten, dann an beiden Rändern gleich viel.
+                Content = new Image { Source = source, Stretch = Stretch.UniformToFill, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
             };
             AutomationProperties.SetName(button, image.Alt.Length > 0 ? image.Alt : Texts.ImageWithoutDescription);
             if (image.Alt.Length > 0)
@@ -224,17 +220,17 @@ public sealed partial class PostView : UserControl
             var index = i;
             button.Click += (_, _) => App.ShowImages(images, index);
             // Die Größe steht vor dem Laden fest, damit die Liste nicht springt.
-            FrameworkElement tile = button;
-            if (columns == 1)
+            if (gallery is null)
             {
                 var panel = new AspectPanel { Ratio = image.Ratio ?? 1, HorizontalAlignment = HorizontalAlignment.Left, Children = { button } };
                 if (image.Ratio is null) source.ImageOpened += (_, _) => panel.Ratio = (double)source.PixelWidth / source.PixelHeight;
-                tile = panel;
+                Images.Children.Add(panel);
             }
-            else button.Height = 160;
-            Grid.SetColumn(tile, i % columns);
-            Grid.SetRow(tile, i / columns);
-            Images.Children.Add(tile);
+            else
+            {
+                gallery.Add(button, image.Ratio ?? 1);
+                if (image.Ratio is null) source.ImageOpened += (_, _) => gallery.SetRatio(index, (double)source.PixelWidth / source.PixelHeight);
+            }
         }
     }
 

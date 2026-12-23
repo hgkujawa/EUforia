@@ -743,6 +743,47 @@ public class ActionTests
     }
 
     [TestMethod]
+    public void PostsWithMoreThanFourImagesShowThem()
+    {
+        var items = string.Join(",", Enumerable.Range(1, 5).Select(i =>
+            """{"$type":"app.bsky.embed.gallery#viewImage","thumbnail":"https://cdn.test/t%i","fullsize":"https://cdn.test/f%i","alt":"Bild %i","aspectRatio":{"width":3,"height":4}}""".Replace("%i", i.ToString())));
+        using var json = System.Text.Json.JsonDocument.Parse("""
+            {"posts":[],"feed":[{"post":{"uri":"at://did:plc:a/app.bsky.feed.post/1","cid":"c","author":{"did":"did:plc:a","handle":"a.test"},
+             "record":{"text":"x","createdAt":"2026-12-23T00:00:00Z"},"indexedAt":"2026-12-23T00:00:00Z","embed":{"$type":"app.bsky.embed.gallery#view","items":[%items]}}}]}
+            """.Replace("%items", items));
+        var images = FeedParser.Parse(json.RootElement).Posts.Single().Images;
+        Assert.HasCount(5, images);
+        Assert.AreEqual("Bild 5", images[4].Alt);
+        Assert.AreEqual("https://cdn.test/t1", images[0].Thumb.AbsoluteUri);
+        Assert.AreEqual(0.75, images[0].Ratio);
+    }
+
+    [TestMethod]
+    public void SeveralImagesAreShownWhole()
+    {
+        static string Shape(params double[] ratios)
+        {
+            var areas = ImageLayout.Arrange(ratios, 560);
+            for (var i = 0; i < areas.Count; i++)
+            {
+                Assert.AreEqual(ratios[i], areas[i].Width / areas[i].Height, 0.01);
+                Assert.IsLessThanOrEqualTo(560.5, areas[i].X + areas[i].Width);
+            }
+            return string.Join(" ", areas.Select(a => (a.X > 0 ? "r" : "l") + (a.Y > 0 ? "u" : "o")));
+        }
+        Assert.IsEmpty(ImageLayout.Arrange([], 560));
+        Assert.AreEqual("lo ro", Shape(1.5, 1.5));
+        Assert.AreEqual("lo ro", Shape(0.75, 0.75));
+        Assert.AreEqual("lo ro ro", Shape(0.75, 0.75, 0.75));
+        // Zwei breite übereinander, das hohe daneben.
+        Assert.AreEqual("lo lu ro", Shape(1.33, 1.33, 0.75));
+        Assert.AreEqual("lo ro lu ru", Shape(1.5, 1.5, 1.5, 1.5));
+        Assert.HasCount(10, ImageLayout.Arrange([1, 1, 1, 1, 1, 1, 1, 1, 1, 1], 560));
+        Assert.AreEqual(1, ImageLayout.Limit(0));
+        Assert.AreEqual(2.5, ImageLayout.Limit(10));
+    }
+
+    [TestMethod]
     public void AppLinksAcceptOnlyWhatTheyShould()
     {
         Assert.AreEqual((AppLinks.Kind.Profile, "rentenbaer.de"), AppLinks.Parse("euforia://profile/rentenbaer.de"));

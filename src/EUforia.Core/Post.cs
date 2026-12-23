@@ -379,11 +379,13 @@ public static class FeedParser
     {
         switch (Str(embed, "$type"))
         {
+            // Mehr als vier Bilder kommen in einem eigenen Format.
             case "app.bsky.embed.images#view":
+            case "app.bsky.embed.gallery#view":
                 return post with
                 {
-                    Images = [.. Items(embed, "images")
-                        .Select(i => (Thumb: Web(Str(i, "thumb")), Full: Web(Str(i, "fullsize")), Alt: Str(i, "alt") ?? "", Ratio: ParseRatio(i)))
+                    Images = [.. Items(embed, "images").Concat(Items(embed, "items"))
+                        .Select(i => (Thumb: Web(Str(i, "thumb") ?? Str(i, "thumbnail")), Full: Web(Str(i, "fullsize")), Alt: Str(i, "alt") ?? "", Ratio: ParseRatio(i)))
                         .Where(i => i.Thumb is not null)
                         .Select(i => new PostImage(i.Thumb!, i.Full ?? i.Thumb!, i.Alt) { Ratio = i.Ratio })],
                 };

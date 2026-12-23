@@ -40,7 +40,7 @@
                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                     <HyperlinkButton x:Name="RevealButton" Padding="4,0" Visibility="Collapsed" Click="OnReveal" />
                 </StackPanel>
-                <Grid x:Name="Images" ColumnSpacing="4" RowSpacing="4" />
+                <Grid x:Name="Images" />
                 <views:PlayerHost x:Name="Video" HorizontalAlignment="Stretch" Visibility="Collapsed" />
                 <StackPanel x:Name="Card" CornerRadius="8" BorderThickness="1" BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
                             Background="{ThemeResource ControlFillColorDefaultBrush}">
@@ -79,7 +79,7 @@
                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
                         </Grid>
                         <TextBlock x:Name="QuoteText" TextWrapping="Wrap" MaxLines="8" TextTrimming="CharacterEllipsis" />
-                        <Grid x:Name="QuoteMedia" ColumnSpacing="4" RowSpacing="4" />
+                        <Grid x:Name="QuoteMedia" />
                         <TextBlock x:Name="QuoteNote" Style="{ThemeResource CaptionTextBlockStyle}" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis"
                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                     </StackPanel>
