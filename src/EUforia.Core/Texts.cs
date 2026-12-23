@@ -486,6 +486,10 @@ public static class Texts
         "This list may be incomplete. Sign in again to also see accounts that are only visible to signed-in users.");
     public static string TabPosts => L("Wpisy", "Beiträge", "Posts");
     public static string TabHashtags => L("Hasztagi", "Hashtags", "Hashtags");
+    public static string TabReplies => L("Odpowiedzi", "Antworten", "Replies");
+    public static string TabMedia => L("Multimedia", "Medien", "Media");
+    public static string TabVideos => L("Wideo", "Videos", "Videos");
+    public static string TabLikes => L("Polubione", "Gefällt mir", "Likes");
     public static string TabPeople => L("Osoby", "Personen", "People");
     public static string AutoplayVideos => L("Odtwarzaj filmy automatycznie", "Videos automatisch abspielen", "Play videos automatically");
     public static string AutoplayHint => L("Film dodany bezpośrednio do wpisu zaczyna się bez dźwięku, gdy jest mniej więcej na środku okna. Nie dotyczy połączeń z limitem danych.",

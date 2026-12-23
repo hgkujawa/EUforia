@@ -130,6 +130,25 @@ public static class Source
         return await (Demo ? DemoAsync($"app.bsky.feed.getAuthorFeed?filter=posts_and_author_threads&includePins=true&actor={did}", cursor, ct) : App.Account.GetAuthorPostsAsync(did, cursor, ct));
     }
 
+    public static async Task<TimelinePage> ProfilePostsAsync(string did, ProfileTab tab, string? cursor, CancellationToken ct)
+    {
+        if (tab == ProfileTab.Posts) return await AuthorPostsAsync(did, cursor, ct);
+        if (!Demo) return await App.Account.GetProfilePostsAsync(did, tab, cursor, ct);
+        if (tab != ProfileTab.Likes)
+        {
+            var page = await DemoAsync($"app.bsky.feed.getAuthorFeed?filter={tab.Filter()}&actor={did}", cursor, ct);
+            return tab == ProfileTab.Replies ? page.OnlyReplies() : page;
+        }
+        // Die öffentliche Schnittstelle kennt keine "Gefällt mir"-Listen, im Demo-Modus stehen dort Beispiele.
+        using var likes = System.Text.Json.JsonDocument.Parse("""
+            {"records":[{"value":{"subject":{"uri":"at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.post/3mnslrkd6ok2g"}}},
+            {"value":{"subject":{"uri":"at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.post/3lv2nr32whs2m"}}}]}
+            """);
+        var (uris, next) = FeedParser.ParseLikes(likes.RootElement);
+        using var json = await DemoJsonAsync("app.bsky.feed.getPosts?" + string.Join("&", uris.Select(u => $"uris={Uri.EscapeDataString(u)}")), ct);
+        return FeedParser.InOrder(FeedParser.Parse(json.RootElement).Posts, uris, next);
+    }
+
     public static async Task<Profile> ProfileAsync(string did, CancellationToken ct)
     {
         if (!Demo) return await App.Account.GetProfileAsync(did, ct);
@@ -324,7 +343,7 @@ public static class Source
             var text = file is null ? "{}" : await File.ReadAllTextAsync(file, ct);
             return System.Text.Json.JsonDocument.Parse(text.Replace("{base}", ShowcaseBase()));
         }
-        using var http = new HttpClient { DefaultRequestHeaders = { { "Accept-Language", "de,pl" }, { "User-Agent", "EUforia/1.2.1" } } };
+        using var http = new HttpClient { DefaultRequestHeaders = { { "Accept-Language", "de,pl" }, { "User-Agent", "EUforia/1.2.2" } } };
         return System.Text.Json.JsonDocument.Parse(await http.GetStringAsync($"https://api.bsky.app/xrpc/{call}", ct));
     }
 #else
@@ -346,6 +365,8 @@ public static class Source
     public static Task<TimelinePage> SearchAsync(string query, string? cursor, CancellationToken ct) => App.Account.SearchAsync(query, cursor, ct);
 
     public static Task<TimelinePage> AuthorPostsAsync(string did, string? cursor, CancellationToken ct) => App.Account.GetAuthorPostsAsync(did, cursor, ct);
+
+    public static Task<TimelinePage> ProfilePostsAsync(string did, ProfileTab tab, string? cursor, CancellationToken ct) => App.Account.GetProfilePostsAsync(did, tab, cursor, ct);
 
     public static Task<Profile> ProfileAsync(string did, CancellationToken ct) => App.Account.GetProfileAsync(did, ct);
 

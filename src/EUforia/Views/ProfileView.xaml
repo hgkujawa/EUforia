@@ -18,12 +18,13 @@
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
                         <Border Height="160" Background="{ThemeResource SubtleFillColorSecondaryBrush}">
                             <Image x:Name="Banner" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <!-- Das Bild ragt zur Hälfte in das Banner. -->
-                        <StackPanel Grid.Row="1" Padding="16,0,16,16" Margin="0,-44,0,0" Spacing="8">
+                        <StackPanel Grid.Row="1" Padding="16,0,16,4" Margin="0,-44,0,0" Spacing="8">
                             <Grid>
                                 <Border Width="96" Height="96" CornerRadius="48" HorizontalAlignment="Left" Background="{ThemeResource SolidBackgroundFillColorBaseBrush}">
                                     <PersonPicture x:Name="Avatar" Width="88" Height="88" />
@@ -71,6 +72,16 @@
                             <RichTextBlock x:Name="Links" TextWrapping="Wrap" LineHeight="24" IsTextSelectionEnabled="False" />
                             <TextBlock x:Name="Counts" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         </StackPanel>
+                        <!-- In schmalen Fenstern lassen sich die Tabs seitlich schieben. -->
+                        <ScrollViewer Grid.Row="2" HorizontalScrollMode="Auto" HorizontalScrollBarVisibility="Hidden" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
+                            <SelectorBar x:Name="Tabs" HorizontalAlignment="Center" SelectionChanged="OnTab">
+                                <SelectorBarItem Text="{x:Bind core:Texts.TabPosts}" />
+                                <SelectorBarItem Text="{x:Bind core:Texts.TabReplies}" />
+                                <SelectorBarItem Text="{x:Bind core:Texts.TabMedia}" />
+                                <SelectorBarItem Text="{x:Bind core:Texts.TabVideos}" />
+                                <SelectorBarItem x:Name="LikesTab" Text="{x:Bind core:Texts.TabLikes}" />
+                            </SelectorBar>
+                        </ScrollViewer>
                     </Grid>
                 </Border>
             </views:PostListView.Header>

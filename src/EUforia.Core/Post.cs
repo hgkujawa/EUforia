@@ -73,6 +73,8 @@ public sealed record Post
     public Post? ThreadParent { get; init; }
     /// <summary>Die letzten Kommentare, die die Timeline unter einem Beitrag zeigt.</summary>
     public IReadOnlyList<Post> Comments { get; init; } = [];
+    /// <summary>Gesetzt, wenn der Eintrag in der Liste für eine Antwort steht und dieser Beitrag nur darüber gezeigt wird. Danach richten sich Filter und Doppelte.</summary>
+    public Post? Subject { get; init; }
     public IReadOnlyList<PostImage> Images { get; init; } = [];
     public LinkCard? Card { get; init; }
     /// <summary>Unter "Gespeichert" abgelegt (Lesezeichen, nur für einen selbst sichtbar).</summary>
@@ -157,6 +159,21 @@ public sealed record PostThread(IReadOnlyList<Post> Parents, Post Post, IReadOnl
     }
 }
 
+/// <summary>Die Tabs im Profil, in dieser Reihenfolge. "Gefällt mir" gibt es nur im eigenen.</summary>
+public enum ProfileTab { Posts, Replies, Media, Videos, Likes }
+
+public static class ProfileTabs
+{
+    /// <summary>Der Filter für app.bsky.feed.getAuthorFeed.</summary>
+    public static string Filter(this ProfileTab tab) => tab switch
+    {
+        ProfileTab.Replies => "posts_with_replies",
+        ProfileTab.Media => "posts_with_media",
+        ProfileTab.Videos => "posts_with_video",
+        _ => "posts_and_author_threads",
+    };
+}
+
 public sealed record TimelinePage(IReadOnlyList<Post> Posts, string? Cursor)
 {
     /// <summary>
@@ -190,6 +207,16 @@ public sealed record TimelinePage(IReadOnlyList<Post> Posts, string? Cursor)
         return this with { Posts = result };
     }
 
+    /// <summary>
+    /// Nur die Antworten, jede unter dem Beitrag, auf den sie antwortet. Spätere Teile langer Antworten fallen weg, der erste steht ja da.
+    /// </summary>
+    public TimelinePage OnlyReplies() => this with
+    {
+        Posts = [.. Posts.Where(p => p.Parent is not null && p.RepostedBy is null && !(p.ThreadParent is { } parent && LongPosts.Continues(parent, p)))
+            .Select(p => p.ThreadParent is { } parent
+                ? parent with { Comments = [p with { ThreadRoot = null, ThreadParent = null }], Subject = p } : p)],
+    };
+
     private static IReadOnlyList<Post> Latest(IEnumerable<Post> comments) =>
         [.. comments.DistinctBy(c => c.AtUri).OrderBy(c => c.CreatedAt).TakeLast(2)];
 }
@@ -211,6 +238,18 @@ public static class FeedParser
             catch (Exception e) when (e is InvalidOperationException or KeyNotFoundException or FormatException) { }
         }
         return new(posts, Str(response, "cursor"));
+    }
+
+    /// <summary>Die Adressen der Beiträge aus einer Seite von "Gefällt mir"-Einträgen.</summary>
+    public static (IReadOnlyList<string> Uris, string? Cursor) ParseLikes(JsonElement response) =>
+        ([.. Items(response, "records").Select(r => Prop(r, "value") is { } value && Prop(value, "subject") is { } subject ? Str(subject, "uri") : null)
+            .OfType<string>().Where(u => u.Contains("/app.bsky.feed.post/", StringComparison.Ordinal)).Distinct()], Str(response, "cursor"));
+
+    /// <summary>Beiträge in der Reihenfolge der Adressen; gelöschte fehlen.</summary>
+    public static TimelinePage InOrder(IEnumerable<Post> posts, IReadOnlyList<string> uris, string? cursor)
+    {
+        var byUri = posts.DistinctBy(p => p.AtUri).ToDictionary(p => p.AtUri);
+        return new([.. uris.Select(u => byUri.GetValueOrDefault(u)).OfType<Post>()], cursor);
     }
 
     /// <summary>Gespeicherte Beiträge (app.bsky.bookmark.getBookmarks); gelöschte oder gesperrte fallen weg.</summary>

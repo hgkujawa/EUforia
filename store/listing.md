@@ -123,11 +123,11 @@ EUforia braucht ein Konto im AT Protocol. Für die Prüfer ein eigenes Testkonto
 - de: Alle 24 Amtssprachen der EU für den Sprachfilter und eigene Beiträge. Zitat des Tages in der Sprache der App. Version für PCs mit ARM-Prozessor. GIF-Suche mit höherem Kontingent. Mehrere Konten mit schnellem Wechsel. Chats (Direktnachrichten). Open Source unter der EUPL-1.2. In der rechten Spalte beliebte Hashtags und aktivste Konten aus deiner Timeline. Feeds direkt im Hauptmenü, Platzhalter beim Laden. Feedback und Fehlermeldungen direkt aus der App. Eigenes Profil bearbeiten. Beiträge speichern und unter „Gespeichert“ wiederfinden. Lange Beiträge in mehreren Teilen (1/n). Beiträge und Kommentare 5 Minuten lang bearbeiten. Beiträge zitieren. Vorschläge beim Tippen von „@“, Suche findet auch Konten.
 - en: All 24 official EU languages for the language filter and your own posts. Quote of the day in the app's language. Version for PCs with ARM processors. GIF search with a higher quota. Several accounts with quick switching. Chats (direct messages). Open source under the EUPL-1.2. Popular hashtags and most active accounts from your timeline in the right column. Feeds right in the main menu, placeholders while loading. Feedback and bug reports right from the app. Edit your own profile. Save posts and find them under “Saved”. Long posts in several parts (1/n). Edit posts and comments for 5 minutes. Quote posts. Suggestions while typing “@”, search also finds accounts.
 
-## Neuerungen 1.2.1
+## Neuerungen 1.2.2 (enthält 1.2.1)
 
-- pl: Kilka zdjęć we wpisie widać teraz w całości, bez obcinania. Wpisy z więcej niż czterema zdjęciami pokazują wszystkie zdjęcia.
-- de: Mehrere Bilder in einem Beitrag sind jetzt ganz zu sehen, statt beschnitten zu werden. Beiträge mit mehr als vier Bildern zeigen alle Bilder.
-- en: Several images in a post are now shown whole instead of cropped. Posts with more than four images show all of them.
+- pl: Profil ma teraz karty: wpisy, odpowiedzi, multimedia i wideo, a we własnym profilu także polubione. Kilka zdjęć we wpisie widać teraz w całości, bez obcinania. Wpisy z więcej niż czterema zdjęciami pokazują wszystkie zdjęcia. Gdy kanał na chwilę nie odpowiada, EUforia sama pyta ponownie.
+- de: Profile haben jetzt Tabs: Beiträge, Antworten, Medien und Videos, im eigenen Profil auch „Gefällt mir“. Mehrere Bilder in einem Beitrag sind jetzt ganz zu sehen, statt beschnitten zu werden. Beiträge mit mehr als vier Bildern zeigen alle Bilder. Antwortet ein Feed kurz nicht, fragt EUforia von selbst noch einmal nach.
+- en: Profiles now have tabs: posts, replies, media and videos, plus likes in your own profile. Several images in a post are now shown whole instead of cropped. Posts with more than four images show all of them. If a feed briefly fails to respond, EUforia asks again by itself.
 
 ## Neuerungen 1.2.0 (enthält 1.0.2 bis 1.1.0)
 

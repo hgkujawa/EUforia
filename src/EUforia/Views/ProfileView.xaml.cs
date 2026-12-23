@@ -10,6 +10,12 @@ namespace EUforia.Views;
 /// <summary>Profil mit Beiträgen: aus dem Menü das eigene, mit einer DID als Parameter das eines anderen Kontos.</summary>
 public sealed partial class ProfileView : Page
 {
+    // Der zuletzt gewählte Tab, damit man nach dem Lesen einer Unterhaltung wieder dort landet.
+    private static (string? Did, ProfileTab Tab) last;
+
+    private ProfileTab shownTab;
+    private bool profileLoaded;
+
     public ProfileView() => InitializeComponent();
 
     /// <summary>Das eigene Profil als Menüseite, nicht über einen Beitrag geöffnet.</summary>
@@ -21,6 +27,9 @@ public sealed partial class ProfileView : Page
     {
         FromMenu = e.Parameter is not string;
         Did = e.Parameter as string ?? Source.CurrentDid;
+        // Links nennen oft den Namen statt der DID; das eigene Profil soll man auch dann erkennen.
+        if ((Source.Demo ? Source.DemoSession : App.Account.Session) is { } session && string.Equals(Did, session.Handle, StringComparison.OrdinalIgnoreCase)) Did = session.Did;
+        if (e.NavigationMode == NavigationMode.Back && last.Did == Did) shownTab = last.Tab;
         App.Account.Changed += OnAccountChanged;
         Load();
     }
@@ -35,6 +44,7 @@ public sealed partial class ProfileView : Page
     {
         if (!FromMenu || Did == Source.CurrentDid) return;
         Did = Source.CurrentDid;
+        shownTab = ProfileTab.Posts;
         Load();
     });
 
@@ -44,19 +54,34 @@ public sealed partial class ProfileView : Page
         Posts.Visibility = Did is null ? Visibility.Collapsed : Visibility.Visible;
         Details.Visibility = Visibility.Collapsed;
         if (Did is not { } did) { Posts.Start(null); return; }
+        Tabs.SelectedItem = Tabs.Items[(int)shownTab];
+        profileLoaded = false;
+        LoadPosts(did);
+    }
 
+    private void OnTab(SelectorBar sender, SelectorBarSelectionChangedEventArgs e)
+    {
+        var tab = (ProfileTab)Math.Max(0, Tabs.Items.IndexOf(Tabs.SelectedItem));
+        if (tab == shownTab || Did is not { } did) return;
+        shownTab = tab;
+        LoadPosts(did);
+    }
+
+    private void LoadPosts(string did)
+    {
+        var tab = shownTab;
+        last = (did, tab);
         // Das Profil gehört zum ersten Laden, so gibt es bei Fehlern nur eine Meldung und "Mehr laden" versucht beides erneut.
-        var loaded = false;
         Posts.Start(async (cursor, ct) =>
         {
-            if (!loaded)
+            if (!profileLoaded)
             {
                 var profile = await Source.ProfileAsync(did, ct);
                 ct.ThrowIfCancellationRequested();
                 Show(profile);
-                loaded = true;
+                profileLoaded = true;
             }
-            return await Source.AuthorPostsAsync(did, cursor, ct);
+            return await Source.ProfilePostsAsync(did, tab, cursor, ct);
             // Die eigenen Beiträge sieht man immer alle, bei anderen gilt der Sprachfilter.
         }, filter: did != Source.CurrentDid);
     }
@@ -81,6 +106,7 @@ public sealed partial class ProfileView : Page
         var other = profile.Did.Length > 0 && profile.Did != Source.CurrentDid && Source.CurrentDid is not null;
         own = profile.Did.Length > 0 && profile.Did == Source.CurrentDid;
         Actions.Visibility = other || own ? Visibility.Visible : Visibility.Collapsed;
+        LikesTab.Visibility = own ? Visibility.Visible : Visibility.Collapsed;
         EditButton.Visibility = own ? Visibility.Visible : Visibility.Collapsed;
         FollowsYou.Visibility = other && profile.FollowsYou ? Visibility.Visible : Visibility.Collapsed;
         ShowRelation();

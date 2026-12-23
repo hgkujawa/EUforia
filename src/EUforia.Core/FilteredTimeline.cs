@@ -31,10 +31,11 @@ public sealed class FilteredTimeline(Func<string?, CancellationToken, Task<Timel
             var before = result.Count;
             foreach (var post in page.Posts)
             {
-                if (!seen.Add(post.AtUri) || settings?.HiddenPosts.Contains(post.AtUri) == true) continue;
-                if (settings?.Mutes(post) == true) { Hidden++; continue; }
+                var subject = post.Subject ?? post;
+                if (!seen.Add(subject.AtUri) || settings?.HiddenPosts.Contains(post.AtUri) == true || settings?.HiddenPosts.Contains(subject.AtUri) == true) continue;
+                if (settings?.Mutes(post) == true || settings?.Mutes(subject) == true) { Hidden++; continue; }
                 // Was jemand im Profil anheftet, zeigt die App immer.
-                if (settings is null || post.IsPinned || settings.Accepts(post)) result.Add(post); else Hidden++;
+                if (settings is null || post.IsPinned || settings.Accepts(subject)) result.Add(post); else Hidden++;
             }
             found?.Invoke(result[before..]);
         }

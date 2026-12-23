@@ -743,6 +743,42 @@ public class ActionTests
     }
 
     [TestMethod]
+    public async Task ProfileRepliesStandBelowTheirPosts()
+    {
+        static Post Make(string id, string author, string? parent = null) => new()
+        {
+            AtUri = id, Cid = "c", AuthorDid = author, AuthorName = author, AuthorHandle = author, CreatedAt = DateTimeOffset.UnixEpoch.AddHours(id.Length),
+            Text = [new(id)], WebUri = new("https://x.test"), Languages = [author == "me" ? "de" : "ja"],
+            Parent = parent is null ? null : new(parent, "c"), Root = parent is null ? null : new(parent, "c"),
+        };
+        var other = Make("o", "other");
+        var page = new TimelinePage([Make("p", "me"), Make("r1", "me", "o") with { ThreadParent = other, ThreadRoot = other },
+            Make("r2", "me", "o") with { ThreadParent = other }, Make("r3", "me", "weg"),
+            Make("r4", "x", "o") with { RepostedBy = new("me", "me") }], null).OnlyReplies();
+        CollectionAssert.AreEqual(new[] { "o", "o", "r3" }, page.Posts.Select(p => p.AtUri).ToArray());
+        Assert.AreEqual("r1", page.Posts[0].Comments.Single().AtUri);
+
+        // Zwei Antworten auf denselben Beitrag bleiben beide, und es zählt die Sprache der Antwort.
+        var timeline = new FilteredTimeline((_, _) => Task.FromResult(page), new AppSettings { Languages = ["de"] });
+        Assert.HasCount(3, await timeline.NextAsync());
+    }
+
+    [TestMethod]
+    public void LikedPostsKeepTheirOrder()
+    {
+        using var json = System.Text.Json.JsonDocument.Parse("""
+            {"cursor":"n","records":[{"value":{"subject":{"uri":"at://a/app.bsky.feed.post/2"}}},{"value":{"subject":{"uri":"at://a/app.bsky.feed.generator/x"}}},
+            {"value":{"subject":{"uri":"at://a/app.bsky.feed.post/weg"}}},{"value":{}},{"value":{"subject":{"uri":"at://a/app.bsky.feed.post/1"}}}]}
+            """);
+        var (uris, cursor) = FeedParser.ParseLikes(json.RootElement);
+        Assert.HasCount(3, uris);
+        Assert.AreEqual("n", cursor);
+        static Post Make(string uri) => new() { AtUri = uri, Cid = "c", AuthorDid = "a", AuthorName = "a", AuthorHandle = "a", Text = [], Languages = [], CreatedAt = DateTimeOffset.UnixEpoch, WebUri = new("https://x.test") };
+        var page = FeedParser.InOrder([Make("at://a/app.bsky.feed.post/1"), Make("at://a/app.bsky.feed.post/2")], uris, cursor);
+        CollectionAssert.AreEqual(new[] { uris[0], uris[2] }, page.Posts.Select(p => p.AtUri).ToArray());
+    }
+
+    [TestMethod]
     public void PostsWithMoreThanFourImagesShowThem()
     {
         var items = string.Join(",", Enumerable.Range(1, 5).Select(i =>

@@ -151,6 +151,24 @@ public sealed class Account : IRecordWriter
     public Task<TimelinePage> GetAuthorPostsAsync(string did, string? cursor, CancellationToken ct = default) =>
         GetPostsAsync($"app.bsky.feed.getAuthorFeed?limit=50&filter=posts_and_author_threads&includePins=true&actor={Uri.EscapeDataString(did)}", cursor, ct);
 
+    /// <summary>Beiträge für einen Tab im Profil.</summary>
+    public async Task<TimelinePage> GetProfilePostsAsync(string did, ProfileTab tab, string? cursor, CancellationToken ct = default)
+    {
+        if (tab == ProfileTab.Posts) return await GetAuthorPostsAsync(did, cursor, ct);
+        if (tab == ProfileTab.Likes) return await GetLikedPostsAsync(did, cursor, ct);
+        var page = await GetPostsAsync($"app.bsky.feed.getAuthorFeed?limit=50&filter={tab.Filter()}&actor={Uri.EscapeDataString(did)}", cursor, ct);
+        return tab == ProfileTab.Replies ? page.OnlyReplies() : page;
+    }
+
+    // Aus den eigenen Einträgen gelesen, dafür braucht die Anmeldung kein weiteres Recht.
+    private async Task<TimelinePage> GetLikedPostsAsync(string did, string? cursor, CancellationToken ct)
+    {
+        using var json = await GetAsync($"/xrpc/com.atproto.repo.listRecords?repo={Uri.EscapeDataString(did)}&collection=app.bsky.feed.like&limit=50"
+            + (cursor is null ? "" : $"&cursor={Uri.EscapeDataString(cursor)}"), ct);
+        var (uris, next) = FeedParser.ParseLikes(json.RootElement);
+        return FeedParser.InOrder(await GetPostsAsync(uris, ct), uris, next);
+    }
+
     public async Task<PostThread> GetThreadAsync(string uri, CancellationToken ct = default)
     {
         using var json = await GetAsync($"/xrpc/app.bsky.feed.getPostThread?depth=10&parentHeight=20&uri={Uri.EscapeDataString(uri)}", ct);
