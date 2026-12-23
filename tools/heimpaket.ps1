@@ -2,9 +2,9 @@
   Baut EUforia als MSIX zum direkten Installieren, ohne Store: alles Nötige ist enthalten (.NET und Windows App Runtime).
   Name und Herausgeber unterscheiden sich vom Store-Paket, denn dessen Signatur kommt von Microsoft.
   Signiert wird mit einem Zertifikat aus dem eigenen Windows-Zertifikatspeicher; der Herausgeber muss dessen Betreff sein.
-  Aufruf: powershell -File tools/heimpaket.ps1 -Version 1.2.0.0
+  Aufruf: powershell -File tools/heimpaket.ps1 -Version 1.2.0.1
 #>
-param([string]$Version = '1.2.0.0', [string]$Publisher = 'CN=M-Mail', [string]$Name = 'EUforia.Zuhause')
+param([string]$Version = '1.2.0.1', [string]$Publisher = 'CN=M-Mail', [string]$Name = 'EUforia.Zuhause')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $work = Join-Path $root '.build\heim'
@@ -19,6 +19,11 @@ $signtool = Join-Path $kit.DirectoryName 'signtool.exe'
 
 & $kit.FullName unpack /p $source /d "$work\inhalt" /o | Out-Null
 if ($LASTEXITCODE) { throw 'Auspacken fehlgeschlagen.' }
+# Eine Bibliothek für einen anderen Prozessor ließe die App beim Start abstürzen.
+foreach ($dll in 'EUforia.dll', 'EUforia.Core.dll') {
+    $cpu = [Reflection.AssemblyName]::GetAssemblyName("$work\inhalt\$dll").ProcessorArchitecture
+    if ($cpu -notin 'Amd64', 'MSIL') { throw "$dll ist für $cpu gebaut, nicht für x64." }
+}
 $file = "$work\inhalt\AppxManifest.xml"
 $manifest = New-Object System.Xml.XmlDocument
 $manifest.PreserveWhitespace = $true

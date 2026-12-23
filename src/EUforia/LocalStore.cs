@@ -8,8 +8,10 @@ namespace EUforia;
 public sealed class LocalStore : ISessionStore
 {
     private static readonly string Folder =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EUforia");
-    /// <summary>Arbeitsordner der WebView2 für externe Medien.</summary>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            // Das Testpaket hat einen eigenen Ordner, damit es nie an die Anmeldung der echten App kommt.
+            Environment.ProcessPath?.Contains(@"\EUforia.Test_") == true ? "EUforia.Test" : "EUforia");
+    /// <summary>Arbeitsordner der WebView2 für externe Medien.</summary>
     public static string WebFolder { get; } = Path.Combine(Source.Demo ? Path.GetTempPath() : Folder, "EUforia.WebView2");
     // Bis Version 1.0.1 gab es nur eine Anmeldung; sie wird beim ersten Start in die Liste übernommen.
     private static readonly string OldSessionFile = Path.Combine(Folder, "session.bin");

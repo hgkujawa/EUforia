@@ -75,7 +75,8 @@ public static class Source
 
 #if DEBUG
     // "EUforia.exe --demo" zeigt öffentliche Beiträge, um die Oberfläche ohne Konto zu prüfen.
-    public static readonly bool Demo = Environment.GetCommandLineArgs().Contains("--demo");
+    // Das Testpaket "EUforia.Test" läuft immer so, denn beim Start über das Startmenü gibt es keine Argumente.
+    public static readonly bool Demo = Environment.GetCommandLineArgs().Contains("--demo") || Environment.ProcessPath?.Contains(@"\EUforia.Test_") == true;
 
     // "--showcase <Ordner>" zeigt statt öffentlicher Beiträge erfundene aus diesem Ordner, für Store-Screenshots
     // ohne Inhalte echter Personen. Die Dateien heißen wie der Aufruf, etwa app.bsky.feed.getFeed.json, wahlweise
