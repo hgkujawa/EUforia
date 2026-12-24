@@ -18,7 +18,8 @@ public sealed partial class ImageViewer : Grid
     private readonly TextBlock counter = White(14);
     private readonly TextBlock alt = White(14);
     private readonly Button close;
-    private IReadOnlyList<PostImage> images = [];
+    private IReadOnlyList<string> captions = [];
+    private Control? focusedBefore;
 
     public ImageViewer()
     {
@@ -64,13 +65,30 @@ public sealed partial class ImageViewer : Grid
 
     public bool IsOpen => Visibility == Visibility.Visible;
 
-    public void Show(IReadOnlyList<PostImage> shown, int index)
+    public void Show(IReadOnlyList<PostImage> shown, int index) =>
+        Show([.. shown.Select(i => Page(new BitmapImage(i.Thumb), new BitmapImage(i.Fullsize), i.Alt))], [.. shown.Select(i => i.Alt)], index);
+
+    /// <summary>Bilder, die erst noch verschickt werden, genau so, wie sie ankommen.</summary>
+    public async Task ShowAsync(IReadOnlyList<ImageUpload> shown, int index)
     {
-        images = shown;
+        List<ScrollViewer> pages = [];
+        foreach (var image in shown)
+        {
+            var picture = new BitmapImage();
+            using (var stream = new MemoryStream(image.Data)) await picture.SetSourceAsync(stream.AsRandomAccessStream());
+            pages.Add(Page(picture, null, image.Alt));
+        }
+        Show(pages, [.. shown.Select(i => i.Alt)], index);
+    }
+
+    private void Show(IReadOnlyList<ScrollViewer> pages, IReadOnlyList<string> alts, int index)
+    {
+        captions = alts;
         flip.Items.Clear();
-        foreach (var image in shown) flip.Items.Add(Page(image));
-        flip.SelectedIndex = Math.Clamp(index, 0, shown.Count - 1);
+        foreach (var page in pages) flip.Items.Add(page);
+        flip.SelectedIndex = Math.Clamp(index, 0, pages.Count - 1);
         ShowCaption();
+        focusedBefore = XamlRoot is null ? null : Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(XamlRoot) as Control;
         Visibility = Visibility.Visible;
         DispatcherQueue.TryEnqueue(() => close.Focus(FocusState.Programmatic));
     }
@@ -79,15 +97,16 @@ public sealed partial class ImageViewer : Grid
     {
         Visibility = Visibility.Collapsed;
         flip.Items.Clear();
+        focusedBefore?.Focus(FocusState.Programmatic);
+        focusedBefore = null;
     }
 
     // Erst das schon geladene Vorschaubild, dann das volle Bild, sobald es da ist.
-    private static ScrollViewer Page(PostImage image)
+    private static ScrollViewer Page(BitmapImage first, BitmapImage? full, string alt)
     {
-        var picture = new Image { Source = new BitmapImage(image.Thumb), Stretch = Stretch.Uniform };
-        AutomationProperties.SetName(picture, image.Alt.Length > 0 ? image.Alt : Texts.ImageWithoutDescription);
-        var full = new BitmapImage(image.Fullsize);
-        full.ImageOpened += (_, _) => picture.Source = full;
+        var picture = new Image { Source = first, Stretch = Stretch.Uniform };
+        AutomationProperties.SetName(picture, alt.Length > 0 ? alt : Texts.ImageWithoutDescription);
+        if (full is not null) full.ImageOpened += (_, _) => picture.Source = full;
         // Ein unsichtbares Bild, damit das volle Bild auch lädt, bevor es angezeigt wird.
         var loader = new Image { Source = full, Width = 1, Height = 1, Opacity = 0 };
         var page = new ScrollViewer
@@ -109,8 +128,8 @@ public sealed partial class ImageViewer : Grid
     private void ShowCaption()
     {
         var index = Math.Max(flip.SelectedIndex, 0);
-        counter.Text = images.Count > 1 ? $"{index + 1} / {images.Count}" : "";
-        alt.Text = index < images.Count ? images[index].Alt : "";
+        counter.Text = captions.Count > 1 ? $"{index + 1} / {captions.Count}" : "";
+        alt.Text = index < captions.Count ? captions[index] : "";
         alt.Visibility = alt.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
     }
 

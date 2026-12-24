@@ -134,6 +134,10 @@ public static class Texts
     /// <summary>Alternativtext, bis man einen besseren schreibt.</summary>
     public static string PdfPage(int page, int count) => L($"Strona {page} z {count} dokumentu PDF", $"Seite {page} von {count} eines PDF-Dokuments", $"Page {page} of {count} of a PDF document");
     public static string PasteImage => L("Wklej zdjęcie", "Bild einfügen", "Paste image");
+    public static string EnlargeImage => L("Powiększ zdjęcie", "Bild groß ansehen", "View image larger");
+    public static string DropHere => L("Dodaj do wpisu", "Zum Beitrag hinzufügen", "Add to post");
+    public static string DropUnsupported => L("Tego pliku nie można dodać. Możliwe są zdjęcia, PDF albo wideo.", "Diese Datei lässt sich nicht hinzufügen. Möglich sind Bilder, PDF oder ein Video.", "This file can't be added. Images, PDF or a video are possible.");
+    public static string ImagesOrVideo => L("Wpis może zawierać zdjęcia albo jedno wideo.", "Ein Beitrag kann entweder Bilder oder ein Video enthalten.", "A post can contain either images or one video.");
     public static string NoImageToPaste => L("W schowku nie ma zdjęcia.", "In der Zwischenablage ist kein Bild.", "There is no image on the clipboard.");
     public static string ImagesMax => L("Można dodać najwyżej 10 zdjęć.", "Es sind höchstens 10 Bilder möglich.", "You can add at most 10 images.");
     public static string Preparing => L("Przygotowuję zdjęcia…", "Bilder werden vorbereitet…", "Preparing images…");

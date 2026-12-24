@@ -72,6 +72,7 @@ public sealed partial class MainWindow : Window
         App.Account.Changed += App.Actions.Clear;
         Composer.Closed += OnComposerClosed;
         ComposeLayer.KeyDown += OnComposeKey;
+        Composer.AcceptDrops(ComposeLayer);
         ShowAccount();
         SideMenu.SelectedIndex = 0;
         // Neue Benachrichtigungen jede Minute nachsehen.
@@ -277,6 +278,13 @@ public sealed partial class MainWindow : Window
     }
 
     private void OnComposerClosed() => ComposeLayer.Visibility = Visibility.Collapsed;
+
+    /// <summary>Bilder oder ein Video, die man hier ablegt, öffnen den Editor gleich damit.</summary>
+    public void ComposeFromDrops(UIElement area) => Composer.AcceptDrops(area, () => { ShowCompose(); return HasEditor; });
+
+    private bool HasEditor => ComposeLayer.Visibility == Visibility.Visible;
+
+    public Task ShowUploadsAsync(IReadOnlyList<ImageUpload> images, int index) => images.Count > 0 ? Viewer.ShowAsync(images, index) : Task.CompletedTask;
 
     public void ShowImages(IReadOnlyList<PostImage> images, int index) { if (images.Count > 0) Viewer.Show(images, index); }
 

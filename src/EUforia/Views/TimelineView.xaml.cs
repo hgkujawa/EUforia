@@ -21,6 +21,8 @@ public sealed partial class TimelineView : Page
         InitializeComponent();
         App.Account.Changed += () => DispatcherQueue.TryEnqueue(Update);
         App.Store.SettingsChanged += Update;
+        // Erst jetzt gibt es das Fenster sicher. Die Ansicht kann mehrmals geladen werden.
+        Loaded += (_, _) => { if (!ComposePrompt.AllowDrop) App.ComposeFromDrops(ComposePrompt); };
     }
 
     private string SelectedFeed => Feeds.SelectedItem?.Tag as string ?? Following;

@@ -33,7 +33,7 @@ internal static class VideoAutoplay
 
     private static void Check()
     {
-        if (PlayerHost.InFullScreen) return;
+        if (App.IsClosed || PlayerHost.InFullScreen) return;
         var allowed = App.Store.Settings.AutoplayVideos && !App.IsCovered;
         PostView? best = null;
         var bestDistance = double.MaxValue;

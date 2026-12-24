@@ -422,10 +422,8 @@ public sealed partial class ComposeView : UserControl
 
     private async void OnAddImages(object sender, RoutedEventArgs e)
     {
-        var files = await PickAsync("EUforia.Images", Windows.Storage.Pickers.PickerLocationId.PicturesLibrary, [.. ImagePrep.Extensions, PdfPages.Extension], "--image", multiple: true);
-        if (files is not { Count: > 0 }) return;
-        try { await AttachImagesAsync(await PdfPages.ExpandAsync(files)); }
-        catch (Exception ex) { ShowNote(ex is EUforiaException ? ex.Message : Texts.ImageUnreadable); }
+        var files = await PickAsync("EUforia.Images", Windows.Storage.Pickers.PickerLocationId.PicturesLibrary, ImageTypes, "--image", multiple: true);
+        if (files is { Count: > 0 }) await AddImageFilesAsync(files);
     }
 
     // Strg+V oder Umschalt+Einfg: Liegt Text in der Zwischenablage, fügt ihn das Textfeld wie gewohnt selbst ein.
@@ -466,6 +464,79 @@ public sealed partial class ComposeView : UserControl
         catch (Exception) { return null; }
     }
 
+    /// <summary>Nimmt Bilder, PDF-Dateien oder ein Video an, die man auf die Fläche zieht. open macht den Editor vorher auf und sagt, ob das ging.</summary>
+    public void AcceptDrops(UIElement area, Func<bool>? open = null)
+    {
+        area.AllowDrop = true;
+        // Das Textfeld nimmt nur Text und weist Dateien ab. Darum entscheidet die Fläche auch dann noch, wenn es schon geantwortet hat.
+        area.AddHandler(UIElement.DragEnterEvent, new DragEventHandler(Over), true);
+        area.AddHandler(UIElement.DragOverEvent, new DragEventHandler(Over), true);
+        area.AddHandler(UIElement.DropEvent, new DragEventHandler(Drop), true);
+
+        void Over(object sender, DragEventArgs e)
+        {
+            if (!HasFiles(e.DataView)) return;
+            e.Handled = true;
+            var room = open is not null || ImageButton.IsEnabled || VideoButton.IsEnabled;
+            e.AcceptedOperation = room ? DataPackageOperation.Copy : DataPackageOperation.None;
+            if (room) e.DragUIOverride.Caption = open is null ? Texts.DropHere : Texts.NewPost;
+        }
+
+        async void Drop(object sender, DragEventArgs e)
+        {
+            if (!HasFiles(e.DataView)) return;
+            e.Handled = true;
+            e.AcceptedOperation = DataPackageOperation.Copy;
+            if (open?.Invoke() == false) return;
+            var deferral = e.GetDeferral();
+            try { await DropAsync(e.DataView, deferral.Complete); }
+            catch (Exception) { ShowNote(Texts.ImageUnreadable); }
+        }
+
+        static bool HasFiles(DataPackageView content) => content.Contains(StandardDataFormats.StorageItems) || content.Contains(StandardDataFormats.Bitmap);
+    }
+
+    // received gibt das andere Programm frei, sobald seine Daten gelesen sind.
+    private async Task DropAsync(DataPackageView content, Action received)
+    {
+        try
+        {
+            if (content.Contains(StandardDataFormats.StorageItems))
+            {
+                var files = (await content.GetStorageItemsAsync()).OfType<Windows.Storage.StorageFile>().ToList();
+                received();
+                received = () => { };
+                if (files.Any(f => ImageTypes.Contains(f.FileType, StringComparer.OrdinalIgnoreCase))) await AddImageFilesAsync(files);
+                else if (files.FirstOrDefault(f => VideoTypes.ContainsKey(f.FileType)) is { } film)
+                {
+                    if (VideoButton.IsEnabled) await AttachVideoAsync(film, trim: false, replace: null);
+                    else ShowNote(Texts.ImagesOrVideo);
+                }
+                else ShowNote(Texts.DropUnsupported);
+            }
+            else await PasteImagesAsync(content);
+        }
+        finally { received(); }
+    }
+
+    private static readonly string[] ImageTypes = [.. ImagePrep.Extensions, PdfPages.Extension];
+
+    private async Task AddImageFilesAsync(IEnumerable<Windows.Storage.StorageFile> files)
+    {
+        if (!ImageButton.IsEnabled)
+        {
+            ShowNote(images.Count >= PostActions.MaxImages ? Texts.ImagesMax : Texts.ImagesOrVideo);
+            return;
+        }
+        try
+        {
+            var found = await PdfPages.ExpandAsync(files.Where(f => ImageTypes.Contains(f.FileType, StringComparer.OrdinalIgnoreCase)));
+            if (found.Count > 0) await AttachImagesAsync(found);
+            else ShowNote(Texts.NoImageToPaste);
+        }
+        catch (Exception ex) { ShowNote(ex is EUforiaException ? ex.Message : Texts.ImageUnreadable); }
+    }
+
     /// <summary>Hängt kopierte Bilder an: ein Bild aus einem Programm oder Bilddateien aus dem Explorer.</summary>
     internal async Task PasteImagesAsync(DataPackageView content)
     {
@@ -476,17 +547,13 @@ public sealed partial class ComposeView : UserControl
         }
         try
         {
-            List<Func<Task<ImageUpload>>> found = [];
             if (content.Contains(StandardDataFormats.StorageItems))
-                found.AddRange(await PdfPages.ExpandAsync((await content.GetStorageItemsAsync()).OfType<Windows.Storage.StorageFile>()
-                    .Where(f => ImagePrep.Extensions.Append(PdfPages.Extension).Contains(f.FileType, StringComparer.OrdinalIgnoreCase))));
+                await AddImageFilesAsync((await content.GetStorageItemsAsync()).OfType<Windows.Storage.StorageFile>());
             else
             {
                 var bitmap = await content.GetBitmapAsync();
-                found.Add(() => ImagePrep.PrepareAsync(bitmap));
+                await AttachImagesAsync([() => ImagePrep.PrepareAsync(bitmap)]);
             }
-            if (found.Count > 0) await AttachImagesAsync(found);
-            else ShowNote(Texts.NoImageToPaste);
         }
         catch (Exception ex) { ShowNote(ex is EUforiaException ? ex.Message : Texts.ImageUnreadable); }
     }
@@ -506,7 +573,8 @@ public sealed partial class ComposeView : UserControl
                 var picture = new BitmapImage { DecodePixelWidth = 200 };
                 using (var stream = new MemoryStream(image.Data)) await picture.SetSourceAsync(stream.AsRandomAccessStream());
                 Attachments.Children.Add(Thumbnail(picture, Texts.RemoveImage, () => images.Remove(image),
-                    alt => { if (images.IndexOf(image) is var i and >= 0) images[i] = image = image with { Alt = alt }; }, image.Alt));
+                    alt => { if (images.IndexOf(image) is var i and >= 0) images[i] = image = image with { Alt = alt }; }, image.Alt,
+                    async () => await App.ShowUploadsAsync(images, images.IndexOf(image))));
             }
             if (sources.Count > room) ShowNote(Texts.ImagesMax);
             else AttachNote.Visibility = Visibility.Collapsed;
@@ -620,10 +688,24 @@ public sealed partial class ComposeView : UserControl
     }
 
     // Vorschau mit Knopf für den Alternativtext und zum Entfernen.
-    private Grid Thumbnail(Microsoft.UI.Xaml.Media.ImageSource picture, string removeName, Action removed, Action<string> setAlt, string startAlt = "")
+    private Grid Thumbnail(Microsoft.UI.Xaml.Media.ImageSource picture, string removeName, Action removed, Action<string> setAlt, string startAlt = "", Action? open = null)
     {
         var cell = new Grid { Width = 100, Height = 100, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, CornerRadius = new CornerRadius(8) };
-        cell.Children.Add(new Image { Source = picture, Stretch = Microsoft.UI.Xaml.Media.Stretch.UniformToFill });
+        var image = new Image { Source = picture, Stretch = Microsoft.UI.Xaml.Media.Stretch.UniformToFill };
+        if (open is null) cell.Children.Add(image);
+        else
+        {
+            var enlarge = new Button
+            {
+                Content = image, Padding = new Thickness(0), BorderThickness = new Thickness(0), CornerRadius = new CornerRadius(8),
+                HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch,
+                HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch,
+            };
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(enlarge, Texts.EnlargeImage);
+            ToolTipService.SetToolTip(enlarge, Texts.EnlargeImage);
+            enlarge.Click += (_, _) => open();
+            cell.Children.Add(enlarge);
+        }
 
         var remove = Overlay(new FontIcon { Glyph = "\uE711", FontSize = 12 }, removeName);
         remove.HorizontalAlignment = HorizontalAlignment.Right;

@@ -18,7 +18,7 @@ public partial class App : Application
     })
     {
         Timeout = TimeSpan.FromSeconds(30),
-        DefaultRequestHeaders = { { "User-Agent", "EUforia/1.2.8" } },
+        DefaultRequestHeaders = { { "User-Agent", "EUforia/1.2.9" } },
     }, Store);
 
     public static PostActions Actions { get; } = new(Source.Writer, Source.ResolveHandleAsync);
@@ -63,7 +63,12 @@ public partial class App : Application
         Appearance.ApplyAccent(Resources, Store.Settings.Accent);
         if (Store.Settings.Theme == Appearance.Black) Appearance.ApplyBlack(Resources);
         window = new MainWindow();
-        window.Closed += (_, _) => SingleInstance.Release();
+        window.Closed += (_, _) =>
+        {
+            // Zeitgeber laufen noch kurz weiter, wenn das Fenster schon weg ist. Ein Zugriff darauf würde die App abstürzen lassen.
+            window = null;
+            SingleInstance.Release();
+        };
         SingleInstance.Listen(link => window?.DispatcherQueue.TryEnqueue(() => { BringToFront(); Open(link); }));
 #if DEBUG
         // Für automatische Prüfungen: hinter allen Fenstern und ohne den Tastaturfokus zu nehmen.
@@ -161,10 +166,13 @@ public partial class App : Application
     /// <summary>Follower eines Kontos oder wem es folgt.</summary>
     public static void ShowPeople(Profile profile, bool follows) => window?.ShowPeople(new(profile.Did, profile.Name, follows));
 
-    public static bool IsMinimized => window?.AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter { State: Microsoft.UI.Windowing.OverlappedPresenterState.Minimized };
+    public static bool IsClosed => window is null;
+
+    /// <summary>Minimiert oder schon geschlossen: Dann gibt es nichts zu laden oder abzuspielen.</summary>
+    public static bool IsMinimized => window is null || window.AppWindow?.Presenter is Microsoft.UI.Windowing.OverlappedPresenter { State: Microsoft.UI.Windowing.OverlappedPresenterState.Minimized };
 
     /// <summary>Minimiert, oder Editor und Bildansicht liegen über dem Inhalt.</summary>
-    public static bool IsCovered => window is null || IsMinimized || window.HasLayer;
+    public static bool IsCovered => IsMinimized || window?.HasLayer == true;
 
     /// <summary>Öffnet, was eine Webseite über euforia:// zeigen möchte.</summary>
     public static void Open(string? link)
@@ -255,6 +263,11 @@ public partial class App : Application
         await OpenAsync(new($"mailto:{FeedbackMail}?subject={Uri.EscapeDataString(Texts.FeedbackSubject)}&body={Uri.EscapeDataString(FeedbackHeader + "\n\n")}"));
 
     /// <summary>Zeigt Bilder groß in der App, beginnend mit dem angeklickten.</summary>
+    public static void ComposeFromDrops(UIElement area) => window?.ComposeFromDrops(area);
+
+    /// <summary>Bilder aus dem Editor groß ansehen, bevor sie verschickt werden.</summary>
+    public static Task ShowUploadsAsync(IReadOnlyList<ImageUpload> images, int index) => window?.ShowUploadsAsync(images, index) ?? Task.CompletedTask;
+
     public static void ShowImages(IReadOnlyList<PostImage> images, int index) => window?.ShowImages(images, index);
 
     public static bool CanGoBack => window?.CanGoBack == true;
