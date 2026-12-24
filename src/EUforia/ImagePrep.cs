@@ -36,7 +36,7 @@ public static class ImagePrep
         return await PrepareAsync(source, 2000);
     }
 
-    private static async Task<ImageUpload> PrepareAsync(IRandomAccessStream source, uint maxSize)
+    internal static async Task<ImageUpload> PrepareAsync(IRandomAccessStream source, uint maxSize)
     {
         var decoder = await BitmapDecoder.CreateAsync(source);
         var turned = decoder.OrientedPixelWidth != decoder.PixelWidth;

@@ -122,13 +122,17 @@ public static class Texts
     public static string DraftsCount(int count) => L($"Szkice ({count})", $"Entwürfe ({count})", $"Drafts ({count})");
     public static string DeleteAllDrafts => L("Usuń wszystkie szkice", "Alle Entwürfe löschen", "Delete all drafts");
     public static string DraftSaved => L("Szkic został zapisany.", "Der Entwurf wurde gespeichert.", "The draft was saved.");
-    public static string AddImage => L("Dodaj zdjęcia", "Bilder hinzufügen", "Add images");
+    public static string AddImage => L("Dodaj zdjęcia lub PDF", "Bilder oder PDF hinzufügen", "Add images or a PDF");
     public static string RemoveImage => L("Usuń zdjęcie", "Bild entfernen", "Remove image");
     public static string AltText => "ALT";
     public static string AltTextTitle => L("Tekst alternatywny", "Alternativtext", "Alt text");
     public static string AltTextHint => L("Opisz obraz dla osób, które go nie widzą.", "Beschreibe das Bild für Menschen, die es nicht sehen können.", "Describe the image for people who can't see it.");
     public static string ImageUnreadable => L("Nie można przygotować tego obrazu.", "Dieses Bild lässt sich nicht vorbereiten.", "This image can't be prepared.");
-    public static string AddImagePaste => L("Dodaj zdjęcia (albo wklej: Ctrl+V)", "Bilder hinzufügen (oder einfügen: Strg+V)", "Add images (or paste: Ctrl+V)");
+    public static string AddImagePaste => L("Dodaj zdjęcia lub strony PDF (albo wklej: Ctrl+V)", "Bilder oder PDF-Seiten hinzufügen (oder einfügen: Strg+V)", "Add images or PDF pages (or paste: Ctrl+V)");
+    public static string PdfLocked => L("Ten plik PDF jest chroniony hasłem.", "Diese PDF-Datei ist mit einem Passwort geschützt.", "This PDF is protected with a password.");
+    public static string PdfUnreadable => L("Nie można otworzyć tego pliku PDF.", "Diese PDF-Datei lässt sich nicht öffnen.", "This PDF can't be opened.");
+    /// <summary>Alternativtext, bis man einen besseren schreibt.</summary>
+    public static string PdfPage(int page, int count) => L($"Strona {page} z {count} dokumentu PDF", $"Seite {page} von {count} eines PDF-Dokuments", $"Page {page} of {count} of a PDF document");
     public static string PasteImage => L("Wklej zdjęcie", "Bild einfügen", "Paste image");
     public static string NoImageToPaste => L("W schowku nie ma zdjęcia.", "In der Zwischenablage ist kein Bild.", "There is no image on the clipboard.");
     public static string ImagesMax => L("Można dodać najwyżej 10 zdjęć.", "Es sind höchstens 10 Bilder möglich.", "You can add at most 10 images.");

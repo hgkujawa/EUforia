@@ -12,7 +12,7 @@ EUforia gibt es kostenlos im Microsoft Store: [EUforia Social](https://apps.micr
 - Timeline lesen, mit Bildern, Links und zitierten Beiträgen
 - Startseite mit "Folge ich" und angehefteten Feeds, Auswahl der Feeds in den Einstellungen (nur auf diesem PC gespeichert)
 - Eigenes Profil und Profile anderer mit Banner, Beschreibung, Pronomen, Links und Beiträgen
-- Neue Beiträge schreiben, mit Links, Hashtags und bis zu zehn Bildern oder einem Video, jeweils mit Alternativtext; zu lange oder zu große Videos lassen sich zuschneiden (Anfang, Ende, 720p/1080p), das Original bleibt unverändert
+- Neue Beiträge schreiben, mit Links, Hashtags und bis zu zehn Bildern oder PDF-Seiten, oder einem Video, jeweils mit Alternativtext; zu lange oder zu große Videos lassen sich zuschneiden (Anfang, Ende, 720p/1080p), das Original bleibt unverändert
 - Lange Beiträge bis zu zehn Teilen: Andere Apps zeigen sie als Thread, EUforia setzt sie beim Lesen wieder zu einem Text zusammen
 - Entwürfe: beim Verwerfen als Szkic speichern und später im Editor wieder öffnen
 - Linkvorschau: der erste Link im Beitrag bekommt eine Karte mit Titel, Beschreibung und Bild (direkt von der Seite geladen, abwählbar)

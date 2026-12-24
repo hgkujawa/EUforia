@@ -422,8 +422,10 @@ public sealed partial class ComposeView : UserControl
 
     private async void OnAddImages(object sender, RoutedEventArgs e)
     {
-        var files = await PickAsync("EUforia.Images", Windows.Storage.Pickers.PickerLocationId.PicturesLibrary, ImagePrep.Extensions, "--image", multiple: true);
-        if (files is { Count: > 0 }) await AttachImagesAsync([.. files.Select(f => (Func<Task<ImageUpload>>)(() => ImagePrep.PrepareAsync(f)))]);
+        var files = await PickAsync("EUforia.Images", Windows.Storage.Pickers.PickerLocationId.PicturesLibrary, [.. ImagePrep.Extensions, PdfPages.Extension], "--image", multiple: true);
+        if (files is not { Count: > 0 }) return;
+        try { await AttachImagesAsync(await PdfPages.ExpandAsync(files)); }
+        catch (Exception ex) { ShowNote(ex is EUforiaException ? ex.Message : Texts.ImageUnreadable); }
     }
 
     // Strg+V oder Umschalt+Einfg: Liegt Text in der Zwischenablage, fügt ihn das Textfeld wie gewohnt selbst ein.
@@ -476,9 +478,8 @@ public sealed partial class ComposeView : UserControl
         {
             List<Func<Task<ImageUpload>>> found = [];
             if (content.Contains(StandardDataFormats.StorageItems))
-                found.AddRange((await content.GetStorageItemsAsync()).OfType<Windows.Storage.StorageFile>()
-                    .Where(f => ImagePrep.Extensions.Contains(f.FileType, StringComparer.OrdinalIgnoreCase))
-                    .Select(f => (Func<Task<ImageUpload>>)(() => ImagePrep.PrepareAsync(f))));
+                found.AddRange(await PdfPages.ExpandAsync((await content.GetStorageItemsAsync()).OfType<Windows.Storage.StorageFile>()
+                    .Where(f => ImagePrep.Extensions.Append(PdfPages.Extension).Contains(f.FileType, StringComparer.OrdinalIgnoreCase))));
             else
             {
                 var bitmap = await content.GetBitmapAsync();
@@ -487,7 +488,7 @@ public sealed partial class ComposeView : UserControl
             if (found.Count > 0) await AttachImagesAsync(found);
             else ShowNote(Texts.NoImageToPaste);
         }
-        catch (Exception) { ShowNote(Texts.ImageUnreadable); }
+        catch (Exception ex) { ShowNote(ex is EUforiaException ? ex.Message : Texts.ImageUnreadable); }
     }
 
     private async Task AttachImagesAsync(IReadOnlyList<Func<Task<ImageUpload>>> sources)
@@ -505,7 +506,7 @@ public sealed partial class ComposeView : UserControl
                 var picture = new BitmapImage { DecodePixelWidth = 200 };
                 using (var stream = new MemoryStream(image.Data)) await picture.SetSourceAsync(stream.AsRandomAccessStream());
                 Attachments.Children.Add(Thumbnail(picture, Texts.RemoveImage, () => images.Remove(image),
-                    alt => { if (images.IndexOf(image) is var i and >= 0) images[i] = image = image with { Alt = alt }; }));
+                    alt => { if (images.IndexOf(image) is var i and >= 0) images[i] = image = image with { Alt = alt }; }, image.Alt));
             }
             if (sources.Count > room) ShowNote(Texts.ImagesMax);
             else AttachNote.Visibility = Visibility.Collapsed;
@@ -619,7 +620,7 @@ public sealed partial class ComposeView : UserControl
     }
 
     // Vorschau mit Knopf für den Alternativtext und zum Entfernen.
-    private Grid Thumbnail(Microsoft.UI.Xaml.Media.ImageSource picture, string removeName, Action removed, Action<string> setAlt)
+    private Grid Thumbnail(Microsoft.UI.Xaml.Media.ImageSource picture, string removeName, Action removed, Action<string> setAlt, string startAlt = "")
     {
         var cell = new Grid { Width = 100, Height = 100, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, CornerRadius = new CornerRadius(8) };
         cell.Children.Add(new Image { Source = picture, Stretch = Microsoft.UI.Xaml.Media.Stretch.UniformToFill });
@@ -643,11 +644,16 @@ public sealed partial class ComposeView : UserControl
         alt.HorizontalAlignment = HorizontalAlignment.Left;
         alt.VerticalAlignment = VerticalAlignment.Bottom;
         alt.Flyout = new Flyout { Content = altBox };
+        // Ein ausgefüllter Alternativtext ist am farbigen Schild zu erkennen.
+        void Mark() =>
+            alt.Background = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources[
+                altBox.Text.Trim().Length > 0 ? "AccentFillColorDefaultBrush" : "SmokeFillColorDefaultBrush"];
+        altBox.Text = startAlt;
+        Mark();
         altBox.TextChanged += (_, _) =>
         {
             setAlt(altBox.Text);
-            alt.Background = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources[
-                altBox.Text.Trim().Length > 0 ? "AccentFillColorDefaultBrush" : "SmokeFillColorDefaultBrush"];
+            Mark();
         };
 
         cell.Children.Add(remove);
