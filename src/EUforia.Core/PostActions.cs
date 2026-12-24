@@ -49,7 +49,9 @@ public sealed class PostState
 public sealed class PostActions(IRecordWriter writer, Func<string, Task<string?>>? resolveHandle = null)
 {
     public const int MaxLength = 300;
-    public const int MaxImages = 4;
+    /// <summary>So viele Bilder soll ein Client höchstens anbieten; mehr als ClassicImages gehen nur als Galerie.</summary>
+    public const int MaxImages = 10;
+    private const int ClassicImages = 4;
     /// <summary>Größte Bilddatei, die Bluesky annimmt.</summary>
     public const int MaxImageBytes = 1_000_000;
     /// <summary>Grenzen von Bluesky für Videos.</summary>
@@ -132,17 +134,23 @@ public sealed class PostActions(IRecordWriter writer, Func<string, Task<string?>
         if (PostLanguages.Split(language) is { Count: > 0 } languages) record["langs"] = new JsonArray([.. languages.Select(l => (JsonNode)l)]);
         if (images is { Count: > 0 })
         {
+            // Bis vier Bilder das alte Format, das auch ältere Clients anzeigen.
+            var gallery = images.Count > ClassicImages;
             var list = new JsonArray();
             foreach (var image in images.Take(MaxImages))
             {
-                list.Add(new JsonObject
+                var item = new JsonObject
                 {
                     ["image"] = await writer.UploadBlobAsync(image.Data, image.MimeType),
                     ["alt"] = image.Alt.Trim(),
                     ["aspectRatio"] = new JsonObject { ["width"] = image.Width, ["height"] = image.Height },
-                });
+                };
+                if (gallery) item["$type"] = "app.bsky.embed.gallery#image";
+                list.Add(item);
             }
-            record["embed"] = new JsonObject { ["$type"] = "app.bsky.embed.images", ["images"] = list };
+            record["embed"] = gallery
+                ? new JsonObject { ["$type"] = "app.bsky.embed.gallery", ["items"] = list }
+                : new JsonObject { ["$type"] = "app.bsky.embed.images", ["images"] = list };
         }
         else if (video is not null)
         {

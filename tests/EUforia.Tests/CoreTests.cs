@@ -357,11 +357,24 @@ public class ActionTests
     public async Task ImagesAreUploadedAndEmbedded()
     {
         var writer = new FakeWriter();
-        var images = Enumerable.Range(1, 5).Select(i => new ImageUpload(new byte[i], "image/jpeg", 4, 3, $" Bild {i} ")).ToList();
+        var images = Enumerable.Range(1, 4).Select(i => new ImageUpload(new byte[i], "image/jpeg", 4, 3, $" Bild {i} ")).ToList();
         await new PostActions(writer).PublishAsync("", "pl", null, new("Ja", "ja.test", null), "did:plc:me", images);
         Assert.HasCount(4, writer.Uploads);
         Assert.AreEqual("""{"text":"","langs":["pl"],"embed":{"$type":"app.bsky.embed.images","images":[{"image":{"$type":"blob","size":1},"alt":"Bild 1","aspectRatio":{"width":4,"height":3}},""",
             writer.Record![..165]);
+    }
+
+    [TestMethod]
+    public async Task MoreThanFourImagesBecomeAGallery()
+    {
+        var writer = new FakeWriter();
+        var images = Enumerable.Range(1, 12).Select(i => new ImageUpload(new byte[i], "image/jpeg", 4, 3, $" Bild {i} ")).ToList();
+        await new PostActions(writer).PublishAsync("", "pl", null, new("Ja", "ja.test", null), "did:plc:me", images);
+        Assert.HasCount(10, writer.Uploads);
+        var embed = JsonDocument.Parse(writer.Record!).RootElement.GetProperty("embed");
+        Assert.AreEqual("app.bsky.embed.gallery", embed.GetProperty("$type").GetString());
+        Assert.AreEqual(10, embed.GetProperty("items").GetArrayLength());
+        Assert.AreEqual("""{"image":{"$type":"blob","size":5},"alt":"Bild 5","aspectRatio":{"width":4,"height":3},"$type":"app.bsky.embed.gallery#image"}""", embed.GetProperty("items")[4].GetRawText());
     }
 
     [TestMethod]

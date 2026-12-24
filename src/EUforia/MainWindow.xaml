@@ -113,7 +113,7 @@
         </Grid>
 
         <!-- Editor für neue Beiträge über allem, der Rest ist abgedunkelt. -->
-        <Grid x:Name="ComposeLayer" Grid.Row="1" Grid.RowSpan="2" Background="#99000000" Visibility="Collapsed">
+        <Grid x:Name="ComposeLayer" Canvas.ZIndex="1" Grid.Row="1" Grid.RowSpan="2" Background="#99000000" Visibility="Collapsed">
             <views:ComposeView x:Name="Composer" VerticalAlignment="Top" Margin="16,48,16,16" MaxWidth="600" />
         </Grid>
 

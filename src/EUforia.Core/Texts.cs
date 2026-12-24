@@ -131,7 +131,7 @@ public static class Texts
     public static string AddImagePaste => L("Dodaj zdjęcia (albo wklej: Ctrl+V)", "Bilder hinzufügen (oder einfügen: Strg+V)", "Add images (or paste: Ctrl+V)");
     public static string PasteImage => L("Wklej zdjęcie", "Bild einfügen", "Paste image");
     public static string NoImageToPaste => L("W schowku nie ma zdjęcia.", "In der Zwischenablage ist kein Bild.", "There is no image on the clipboard.");
-    public static string ImagesMax => L("Można dodać najwyżej 4 zdjęcia.", "Es sind höchstens 4 Bilder möglich.", "You can add at most 4 images.");
+    public static string ImagesMax => L("Można dodać najwyżej 10 zdjęć.", "Es sind höchstens 10 Bilder möglich.", "You can add at most 10 images.");
     public static string Preparing => L("Przygotowuję zdjęcia…", "Bilder werden vorbereitet…", "Preparing images…");
     public static string VideoSoon => L("Dodaj wideo (wkrótce)", "Video hinzufügen (bald)", "Add video (soon)");
     public static string Appearance => L("Wygląd i język", "Darstellung und Sprache", "Appearance and language");

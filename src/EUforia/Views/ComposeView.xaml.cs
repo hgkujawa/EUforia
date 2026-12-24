@@ -217,6 +217,8 @@ public sealed partial class ComposeView : UserControl
         ShowWarnings();
         // Bluesky erlaubt in einem Beitrag entweder Bilder oder ein Video.
         SendButton.IsEnabled = !sending && !preparing && (length > 0 || images.Count > 0 || video is not null || gif is not null || quoting is not null) && !tooMany;
+        // Mehr Platz für die Bilder, der Text darf trotzdem wachsen.
+        PostBox.MinHeight = Attachments.Children.Count > 0 ? 80 : 160;
         ImageButton.IsEnabled = !sending && !preparing && video is null && gif is null && images.Count < PostActions.MaxImages;
         VideoButton.IsEnabled = !sending && !preparing && video is null && gif is null && images.Count == 0;
         GifButton.IsEnabled = !sending && !preparing && GifPicker.Available && video is null && gif is null && images.Count == 0;
@@ -505,7 +507,8 @@ public sealed partial class ComposeView : UserControl
                 Attachments.Children.Add(Thumbnail(picture, Texts.RemoveImage, () => images.Remove(image),
                     alt => { if (images.IndexOf(image) is var i and >= 0) images[i] = image = image with { Alt = alt }; }));
             }
-            if (sources.Count <= room) AttachNote.Visibility = Visibility.Collapsed;
+            if (sources.Count > room) ShowNote(Texts.ImagesMax);
+            else AttachNote.Visibility = Visibility.Collapsed;
         }
         catch (Exception ex) { ShowNote(ex is EUforiaException ? ex.Message : Texts.ImageUnreadable); }
         finally
@@ -611,12 +614,14 @@ public sealed partial class ComposeView : UserControl
     {
         AttachNote.Text = text;
         AttachNote.Visibility = Visibility.Visible;
+        AttachNote.UpdateLayout();
+        AttachNote.StartBringIntoView();
     }
 
     // Vorschau mit Knopf für den Alternativtext und zum Entfernen.
     private Grid Thumbnail(Microsoft.UI.Xaml.Media.ImageSource picture, string removeName, Action removed, Action<string> setAlt)
     {
-        var cell = new Grid { Width = 100, Height = 100, CornerRadius = new CornerRadius(8) };
+        var cell = new Grid { Width = 100, Height = 100, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, CornerRadius = new CornerRadius(8) };
         cell.Children.Add(new Image { Source = picture, Stretch = Microsoft.UI.Xaml.Media.Stretch.UniformToFill });
 
         var remove = Overlay(new FontIcon { Glyph = "\uE711", FontSize = 12 }, removeName);
