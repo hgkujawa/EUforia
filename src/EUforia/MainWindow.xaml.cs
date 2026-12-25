@@ -90,12 +90,13 @@ public sealed partial class MainWindow : Window
         App.Account.Changed += () => DispatcherQueue.TryEnqueue(async () => await CheckUnreadAsync());
         Activated += (_, e) =>
         {
+            TaskbarBadge.Apply();
             // Neues, das kam, während die Seite offen, aber nicht zu sehen war.
             if (e.WindowActivationState != WindowActivationState.Deactivated && unread > 0 && ContentFrame.Content is NotificationsView page) page.Refresh();
         };
         AppWindow.Closing += OnClosing;
         Closed += (_, _) => closed = true;
-        App.Store.SettingsChanged += () => DispatcherQueue.TryEnqueue(UpdateTray);
+        App.Store.SettingsChanged += () => DispatcherQueue.TryEnqueue(() => { UpdateTray(); UpdateBadge(); });
         UpdateTray();
     }
 
@@ -121,13 +122,19 @@ public sealed partial class MainWindow : Window
         Notifier.Show(new(Texts.StillRunning, Texts.StillRunningText, "euforia://", "tray"));
     }
 
+    // Gezählt wird, was in den Einstellungen auch gemeldet wird.
+    private void UpdateBadge()
+    {
+        if (!closed) TaskbarBadge.Set((App.Store.Settings.NotifyPosts ? unread : 0) + (App.Store.Settings.NotifyChats ? chatUnread : 0));
+    }
+
     private void Quit()
     {
         if (AppWindow.IsVisible) SaveWindow();
         Close();
     }
 
-    private int unread;
+    private int unread, chatUnread;
     private bool closed;
 
     private string? wordsFor;
@@ -164,6 +171,7 @@ public sealed partial class MainWindow : Window
     public void SetUnread(int count)
     {
         unread = count;
+        UpdateBadge();
         if (count == 0) Notifier.Clear(Alerts.Posts);
         foreach (var badge in badges)
         {
@@ -178,6 +186,8 @@ public sealed partial class MainWindow : Window
 
     public void SetChatUnread(int count)
     {
+        chatUnread = count;
+        UpdateBadge();
         if (count == 0) Notifier.Clear(Alerts.Chats);
         foreach (var badge in chatBadges)
         {

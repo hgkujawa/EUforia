@@ -8,9 +8,11 @@ internal static class TrayIcon
 {
     private const uint Message = 0x8000 + 1; // WM_APP + 1
     private static readonly uint TaskbarCreated = RegisterWindowMessage("TaskbarCreated");
+    private static readonly uint ButtonCreated = RegisterWindowMessage("TaskbarButtonCreated");
     // Als Feld, sonst räumte die Speicherbereinigung die Funktion weg, die Windows noch aufruft.
     private static readonly SubclassProc Hook = OnMessage;
-    private static nint window, icon;
+    private static nint window, icon, numbered;
+    private static int count;
     private static Action? open, quit;
     private static Action? balloonClicked;
 
@@ -20,11 +22,29 @@ internal static class TrayIcon
     {
         if (IsShown) return;
         (window, open, quit) = (handle, onOpen, onQuit);
-        if (icon == 0)
-            icon = LoadImage(0, Path.Combine(AppContext.BaseDirectory, "Assets", "EUforia.ico"), 1, GetSystemMetrics(49), GetSystemMetrics(50), 0x10);
+        if (icon == 0) icon = Load("EUforia.ico");
         SetWindowSubclass(window, Hook, 1, 0);
         // Ohne Symbol darf sich das Fenster nicht verstecken, es käme sonst niemand mehr heran.
         if (!Add()) Remove();
+    }
+
+    /// <summary>Lädt ein Symbol aus Assets in der Größe, die der Infobereich braucht.</summary>
+    public static nint Load(string name) =>
+        LoadImage(0, Path.Combine(AppContext.BaseDirectory, "Assets", name), 1, GetSystemMetrics(49), GetSystemMetrics(50), 0x10);
+
+    /// <summary>Zeigt das Symbol mit der Zahl neuer Benachrichtigungen, bei 0 ohne.</summary>
+    public static void SetCount(int value)
+    {
+        if (value == count) return;
+        count = value;
+        var before = numbered;
+        numbered = count == 0 ? 0 : Load($"Badge\\tray-{Math.Min(count, 10)}.ico");
+        if (IsShown)
+        {
+            var data = Data(0x2 | 0x4 | 0x80);
+            Shell_NotifyIcon(1, ref data);
+        }
+        if (before != 0) DestroyIcon(before);
     }
 
     public static void Remove()
@@ -57,8 +77,6 @@ internal static class TrayIcon
     {
         var data = Data(0x1 | 0x2 | 0x4 | 0x80); // Nachricht, Symbol, Name, Name anzeigen
         data.CallbackMessage = Message;
-        data.Icon = icon;
-        data.Tip = "EUforia";
         if (!Shell_NotifyIcon(0, ref data)) return false;
         data.Version = 4;
         Shell_NotifyIcon(4, ref data);
@@ -67,13 +85,16 @@ internal static class TrayIcon
 
     private static NotifyIconData Data(uint flags) => new()
     {
-        Size = (uint)Marshal.SizeOf<NotifyIconData>(), Window = window, Id = 1, Flags = flags, Tip = "", Info = "", InfoTitle = "",
+        Size = (uint)Marshal.SizeOf<NotifyIconData>(), Window = window, Id = 1, Flags = flags,
+        Icon = numbered != 0 ? numbered : icon, Tip = count == 0 ? "EUforia" : $"EUforia ({count})", Info = "", InfoTitle = "",
     };
 
     private static nint OnMessage(nint handle, uint message, nint wParam, nint lParam, nuint id, nuint data)
     {
         // Nach einem Neustart des Explorers ist das Symbol weg.
         if (message == TaskbarCreated) Add();
+        // Der Knopf in der Taskleiste ist neu da, auch nach dem Zurückholen: Die Zahl muss wieder daran.
+        else if (message == ButtonCreated) TaskbarBadge.Apply();
         else if (message == Message)
         {
             switch ((uint)(lParam & 0xFFFF))
@@ -136,6 +157,8 @@ internal static class TrayIcon
     private static extern uint RegisterWindowMessage(string name);
     [DllImport("user32.dll", EntryPoint = "LoadImageW", CharSet = CharSet.Unicode)]
     private static extern nint LoadImage(nint instance, string name, uint type, int width, int height, uint flags);
+    [DllImport("user32.dll")]
+    private static extern int DestroyIcon(nint icon);
     [DllImport("user32.dll")]
     private static extern int GetSystemMetrics(int index);
     [DllImport("user32.dll")]

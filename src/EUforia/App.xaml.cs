@@ -66,6 +66,7 @@ public partial class App : Application
         window.Closed += (_, _) =>
         {
             // Zeitgeber laufen noch kurz weiter, wenn das Fenster schon weg ist. Ein Zugriff darauf würde die App abstürzen lassen.
+            TaskbarBadge.Set(0);
             window = null;
             TrayIcon.Remove();
             SingleInstance.Release();
@@ -79,7 +80,8 @@ public partial class App : Application
             window.AppWindow.MoveInZOrderAtBottom();
             // Tests dürfen nie den Fokus bekommen, sonst landen Eingaben des Benutzers im Testfenster.
             var handle = (nint)window.AppWindow.Id.Value;
-            SetWindowLongPtr(handle, -20, GetWindowLongPtr(handle, -20) | 0x08000000); // WS_EX_NOACTIVATE
+            // --taskbar lässt das Symbol in der Taskleiste, das sonst fehlt.
+            if (!Environment.GetCommandLineArgs().Contains("--taskbar")) SetWindowLongPtr(handle, -20, GetWindowLongPtr(handle, -20) | 0x08000000); // WS_EX_NOACTIVATE
             Views.MentionPopup.IgnoreFocus = true;
             // --profile <Handle> öffnet gleich ein Profil.
             var cli = Environment.GetCommandLineArgs();

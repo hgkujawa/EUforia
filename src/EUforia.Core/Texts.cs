@@ -501,9 +501,9 @@ public static class Texts
     public static string TabLikes => L("Polubione", "Gefällt mir", "Likes");
     public static string TabPeople => L("Osoby", "Personen", "People");
     public static string AlertPosts => L("Powiadomienia systemu Windows", "Mitteilungen über Windows anzeigen", "Show notifications in Windows");
-    public static string AlertPostsHint => L("Nowe odpowiedzi, wzmianki, polubienia, udostępnienia i obserwujący. Tylko dla aktywnego konta i gdy nie korzystasz właśnie z EUforii.",
-        "Neue Antworten, Erwähnungen, „Gefällt mir“, geteilte Beiträge und Follower. Nur für das aktive Konto und nur, wenn du nicht gerade in EUforia bist.",
-        "New replies, mentions, likes, reposts and followers. Only for the active account, and only when you are not using EUforia at that moment.");
+    public static string AlertPostsHint => L("Nowe odpowiedzi, wzmianki, polubienia, udostępnienia i obserwujący. Tylko dla aktywnego konta i gdy nie korzystasz właśnie z EUforii. Liczbę nieprzeczytanych pokazuje ikona.",
+        "Neue Antworten, Erwähnungen, „Gefällt mir“, geteilte Beiträge und Follower. Nur für das aktive Konto und nur, wenn du nicht gerade in EUforia bist. Wie viele noch ungelesen sind, steht als Zahl am Symbol.",
+        "New replies, mentions, likes, reposts and followers. Only for the active account, and only when you are not using EUforia at that moment. The number of unread ones is shown on the icon.");
     public static string AlertChats => L("Powiadomienia o wiadomościach na czacie", "Neue Chatnachrichten anzeigen", "Show new chat messages");
     public static string AlertChatsHint => L("Powiadomienie pokazuje nadawcę i treść wiadomości. Wyciszone czaty pozostają ciche.",
         "Der Hinweis zeigt Absender und Text der Nachricht. Stummgeschaltete Chats bleiben still.",
