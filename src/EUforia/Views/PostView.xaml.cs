@@ -55,6 +55,7 @@ public sealed partial class PostView : UserControl
         Avatar.DisplayName = post.AuthorName;
         Avatar.ProfilePicture = post.Avatar is null ? null : new BitmapImage(post.Avatar) { DecodePixelWidth = 88 };
         AutomationProperties.SetName(AvatarButton, Texts.OpenProfile(post.AuthorName));
+        ProfileCard.Attach(AvatarButton, post.AuthorDid, post.AuthorName);
         Author.Inlines.Clear();
         Author.Inlines.AddText(post.AuthorName, run => run.FontWeight = FontWeights.SemiBold);
         Author.Inlines.Add(new Run { Text = " @" + post.AuthorHandle, Foreground = Context.Foreground });

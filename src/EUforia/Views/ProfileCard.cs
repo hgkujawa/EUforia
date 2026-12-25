@@ -10,9 +10,10 @@ namespace EUforia.Views;
 public static class ProfileCard
 {
     /// <param name="actor">DID oder Handle.</param>
-    public static void Attach(DependencyObject target, string actor)
+    /// <param name="name">Steht da, bis die Karte geladen ist; ohne Namen dreht sich ein Ring.</param>
+    public static void Attach(DependencyObject target, string actor, string? name = null)
     {
-        var tip = new ToolTip { MaxWidth = 340, Content = new ProgressRing { IsActive = true, Width = 20, Height = 20 } };
+        var tip = new ToolTip { MaxWidth = 340, Content = name is null ? new ProgressRing { IsActive = true, Width = 20, Height = 20 } : name };
         var loaded = false;
         tip.Opened += async (_, _) =>
         {
