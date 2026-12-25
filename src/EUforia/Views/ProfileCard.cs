@@ -6,11 +6,11 @@ using Microsoft.UI.Xaml.Media.Imaging;
 
 namespace EUforia.Views;
 
-/// <summary>Kurzinfo zu einem erwähnten Konto, wenn die Maus über der Erwähnung steht.</summary>
+/// <summary>Kurzinfo zu einem Konto, wenn die Maus über einer Erwähnung oder einem Profilbild steht.</summary>
 public static class ProfileCard
 {
     /// <param name="actor">DID oder Handle.</param>
-    public static void Attach(Hyperlink link, string actor)
+    public static void Attach(DependencyObject target, string actor)
     {
         var tip = new ToolTip { MaxWidth = 340, Content = new ProgressRing { IsActive = true, Width = 20, Height = 20 } };
         var loaded = false;
@@ -25,7 +25,7 @@ public static class ProfileCard
                 loaded = false;
             }
         };
-        ToolTipService.SetToolTip(link, tip);
+        ToolTipService.SetToolTip(target, tip);
     }
 
     private static StackPanel Build(Profile profile)

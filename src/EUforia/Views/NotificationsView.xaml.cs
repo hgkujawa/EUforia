@@ -182,8 +182,15 @@ public sealed partial class NotificationsView : Page
                 Width = 32, Height = 32, DisplayName = author.Name,
                 ProfilePicture = author.Avatar is null ? null : new BitmapImage(author.Avatar) { DecodePixelWidth = 64 },
             };
-            ToolTipService.SetToolTip(picture, author.Name);
-            row.Children.Add(picture);
+            // Eigener Knopf in der anklickbaren Zeile: Das Bild führt zum Profil, der Rest zum Beitrag.
+            var button = new Button
+            {
+                Content = picture, Padding = new(0), BorderThickness = new(0), CornerRadius = new(16), Background = new SolidColorBrush(Colors.Transparent),
+            };
+            AutomationProperties.SetName(button, author.Name);
+            button.Click += (_, _) => App.ShowProfile(author.Did);
+            ProfileCard.Attach(button, author.Did);
+            row.Children.Add(button);
         }
         return row;
     }
