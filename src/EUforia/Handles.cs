@@ -21,6 +21,13 @@ public static class Handles
         return EUforia.Core.PeoplePage.ParseSearch(json.RootElement);
     }
 
+    /// <summary>Wem ein Beitrag gefällt oder wer ihn geteilt hat. Das ist öffentlich und braucht keine Erlaubnis bei der Anmeldung.</summary>
+    public static async Task<EUforia.Core.PeoplePage> ReactionsAsync(string postUri, bool reposts, string? cursor, CancellationToken ct)
+    {
+        using var json = await JsonAsync($"app.bsky.feed.{(reposts ? "getRepostedBy" : "getLikes")}?limit=100&uri={Uri.EscapeDataString(postUri)}", cursor, ct);
+        return reposts ? EUforia.Core.PeoplePage.Parse(json.RootElement, "repostedBy") : EUforia.Core.PeoplePage.ParseLikes(json.RootElement);
+    }
+
     /// <summary>Follower oder Gefolgte ohne Anmeldung; Konten, die sich nur Angemeldeten zeigen, fehlen darin.</summary>
     public static async Task<EUforia.Core.PeoplePage> PeopleAsync(string did, bool follows, string? cursor, CancellationToken ct)
     {

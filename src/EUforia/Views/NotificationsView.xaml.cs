@@ -106,7 +106,7 @@ public sealed partial class NotificationsView : Page
         var content = new StackPanel { Spacing = 6 };
         Grid.SetColumn(content, 1);
         line.Children.Add(content);
-        if (post is null) content.Children.Add(Avatars(item.Authors));
+        if (post is null) content.Children.Add(Avatars(item));
 
         var text = new TextBlock { TextWrapping = TextWrapping.Wrap };
         var names = new Run { FontWeight = FontWeights.SemiBold };
@@ -172,10 +172,21 @@ public sealed partial class NotificationsView : Page
         };
     }
 
-    private static StackPanel Avatars(IReadOnlyList<Actor> authors)
+    private const int MaxAvatars = 8;
+
+    /// <summary>Öffnet die Liste aller Personen hinter einer Mitteilung, null, wenn es keine gibt.</summary>
+    private static Action? ShowAll(Notification item) => item.Reason switch
+    {
+        "follow" => App.ShowOwnFollowers,
+        "like" or "repost" when item.SubjectUri is { } uri && uri.Contains("/app.bsky.feed.post/") =>
+            () => App.ShowReactions(uri, item.Reason == "repost", item.Authors),
+        _ => null,
+    };
+
+    private static StackPanel Avatars(Notification item)
     {
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
-        foreach (var author in authors.Take(8))
+        foreach (var author in item.Authors.Take(MaxAvatars))
         {
             var picture = new PersonPicture
             {
@@ -191,6 +202,17 @@ public sealed partial class NotificationsView : Page
             button.Click += (_, _) => App.ShowProfile(author.Did);
             ProfileCard.Attach(button, author.Did);
             row.Children.Add(button);
+        }
+        if (item.Authors.Count > MaxAvatars && ShowAll(item) is { } all)
+        {
+            var more = new Button
+            {
+                Content = $"+{item.Authors.Count - MaxAvatars}", Height = 32, MinWidth = 32, Padding = new(8, 0, 8, 0), CornerRadius = new(16), FontSize = 12,
+            };
+            AutomationProperties.SetName(more, Texts.ShowAllPeople);
+            ToolTipService.SetToolTip(more, Texts.ShowAllPeople);
+            more.Click += (_, _) => all();
+            row.Children.Add(more);
         }
         return row;
     }

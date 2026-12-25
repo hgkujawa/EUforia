@@ -3,7 +3,6 @@
     x:Class="EUforia.Views.PeopleView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:core="using:EUforia.Core"
     xmlns:views="using:EUforia.Views"
     NavigationCacheMode="Disabled">
     <Grid>
@@ -15,8 +14,8 @@
         <views:PageHeader x:Name="Header" />
         <Border Grid.Row="1" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,0,0,1">
             <SelectorBar x:Name="Tabs" HorizontalAlignment="Center" SelectionChanged="OnTab">
-                <SelectorBarItem x:Name="FollowersTab" Text="{x:Bind core:Texts.Followers}" />
-                <SelectorBarItem x:Name="FollowsTab" Text="{x:Bind core:Texts.TheyFollow}" />
+                <SelectorBarItem x:Name="FollowersTab" />
+                <SelectorBarItem x:Name="FollowsTab" />
             </SelectorBar>
         </Border>
         <views:PeopleListView x:Name="People" Grid.Row="2" />

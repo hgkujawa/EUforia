@@ -10,6 +10,12 @@ public sealed record PeoplePage(IReadOnlyList<Profile> People, string? Cursor)
         [.. FeedParser.Items(response, list).Where(a => FeedParser.Str(a, "did") is not null).Select(FeedParser.ParseProfile)],
         FeedParser.Str(response, "cursor"));
 
+    /// <summary>Wem ein Beitrag gefällt; dort steckt das Konto jeweils in "actor". Wer ihn geteilt hat, liest Parse mit "repostedBy".</summary>
+    public static PeoplePage ParseLikes(JsonElement response) => new(
+        [.. FeedParser.Items(response, "likes").Where(l => l.TryGetProperty("actor", out var a) && FeedParser.Str(a, "did") is not null)
+            .Select(l => FeedParser.ParseProfile(l.GetProperty("actor")))],
+        FeedParser.Str(response, "cursor"));
+
     /// <summary>Suchergebnisse, ohne Konten mit Warnhinweisen für Erwachseneninhalte.</summary>
     public static PeoplePage ParseSearch(JsonElement response) => new(FeedParser.ParseActors(response), FeedParser.Str(response, "cursor"));
 

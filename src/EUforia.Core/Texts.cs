@@ -485,6 +485,9 @@ public static class Texts
     public static string FollowersCount(long n) => string.Create(Culture, $"{L("Obserwujący", "Follower", "Followers")}: {n:N0}");
     public static string FollowingCount(long n) => string.Create(Culture, $"{L("Obserwowani", "Folgt", "Following")}: {n:N0}");
     public static string PostsCount(long n) => string.Create(Culture, $"{L("Wpisy", "Beiträge", "Posts")}: {n:N0}");
+    public static string Reactions => L("Reakcje", "Reaktionen", "Reactions");
+    public static string SharedBy => L("Udostępnione", "Geteilt", "Reposts");
+    public static string ShowAllPeople => L("Pokaż wszystkie osoby", "Alle Personen anzeigen", "Show everyone");
     public static string Followers => L("Obserwujący", "Follower", "Followers");
     public static string TheyFollow => L("Obserwowani", "Folgt", "Following");
     public static string On => L("Włączone", "Ein", "On");

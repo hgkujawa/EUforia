@@ -185,6 +185,15 @@ public partial class App : Application
     public static void ShowSignIn(bool adding = false) => window?.ShowSignIn(adding);
 
     /// <summary>Follower eines Kontos oder wem es folgt.</summary>
+    /// <param name="known">Personen aus der Mitteilung; sie stehen oben, auch wenn die öffentliche Liste sie auslässt.</param>
+    public static void ShowReactions(string postUri, bool reposts, IReadOnlyList<Actor> known) =>
+        window?.ShowPeople(new("", Texts.Reactions, reposts) { PostUri = postUri, Known = known });
+
+    public static void ShowOwnFollowers()
+    {
+        if (Source.CurrentDid is { } did) window?.ShowPeople(new(did, Texts.YourFollowers, false));
+    }
+
     public static void ShowPeople(Profile profile, bool follows) => window?.ShowPeople(new(profile.Did, profile.Name, follows));
 
     public static bool IsClosed => window is null;

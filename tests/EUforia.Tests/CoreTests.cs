@@ -919,6 +919,11 @@ public class ActionTests
         Assert.AreEqual("c", page.Cursor);
         Assert.IsTrue(page.People[0].KnowsRelation && page.People[0].YouFollow);
         Assert.IsFalse(page.People[1].KnowsRelation);
+        using var likes = JsonDocument.Parse("""{"cursor":"c","likes":[{"actor":{"did":"did:plc:l","handle":"l.de","displayName":"Lena"}},{"createdAt":"x"}]}""");
+        var liked = PeoplePage.ParseLikes(likes.RootElement);
+        Assert.AreEqual("Lena", liked.People.Single().Name);
+        Assert.AreEqual("c", liked.Cursor);
+
         var merged = PeoplePage.Merge([new("J", "j.de", null) { Did = "did:plc:j" }, new("A", "a.de", null) { Did = "did:plc:a" }], page.People);
         CollectionAssert.AreEqual(new[] { "did:plc:j", "did:plc:a", "did:plc:b" }, merged.Select(p => p.Did).ToArray());
         Assert.IsTrue(merged[1].YouFollow);

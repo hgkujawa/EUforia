@@ -201,7 +201,7 @@ public static class Source
         List<Notification> all =
         [
             new() { Reason = "reply", Authors = [A(0)], PostUri = posts[0].AtUri, At = now.AddMinutes(-3) },
-            new() { Reason = "like", Authors = [A(1), A(2), A(3), A(4)], SubjectUri = posts[5].AtUri, At = now.AddMinutes(-20) },
+            new() { Reason = "like", Authors = [.. Enumerable.Range(1, Math.Min(14, posts.Count - 1)).Select(A).DistinctBy(a => a.Did)], SubjectUri = posts[5].AtUri, At = now.AddMinutes(-20) },
             new() { Reason = "follow", Authors = [A(6), A(7)], At = now.AddHours(-1) },
             new() { Reason = "mention", Authors = [A(8)], PostUri = posts[8].AtUri, At = now.AddHours(-2), IsRead = true },
             new() { Reason = "repost", Authors = [A(9)], SubjectUri = posts[5].AtUri, At = now.AddHours(-3), IsRead = true },
