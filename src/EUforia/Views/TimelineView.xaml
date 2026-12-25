@@ -9,10 +9,10 @@
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <Grid Padding="16,8,16,0" MinHeight="56" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,0,0,1">
+        <!-- Bleibt beim Rollen stehen und hebt sich deshalb von den Beiträgen ab. -->
+        <Grid Padding="16,8,16,0" MinHeight="56" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource ControlStrongStrokeColorDefaultBrush}" BorderThickness="0,0,0,1">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
@@ -46,28 +46,8 @@
                              AutomationProperties.Name="{x:Bind core:Texts.Feeds}" />
             </ScrollViewer>
         </Grid>
-        <!-- Sieht aus wie ein Eingabefeld und öffnet die Seite für einen neuen Beitrag. -->
-        <Grid x:Name="ComposePrompt" Grid.Row="1" BorderThickness="0,0,0,1" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
-        <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="16,10,56,10"
-                Background="Transparent" BorderThickness="0" CornerRadius="0"
-                Click="OnCompose" AutomationProperties.Name="{x:Bind core:Texts.NewPost}">
-            <Grid ColumnSpacing="12">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <PersonPicture x:Name="PromptAvatar" Width="40" Height="40" />
-                <TextBlock Grid.Column="1" Text="{x:Bind core:Texts.WhatsUp}" VerticalAlignment="Center" FontSize="16"
-                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-            </Grid>
-        </Button>
-        <Button HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0" Padding="8" Background="Transparent" BorderThickness="0"
-                Click="OnComposeWithImages" AutomationProperties.Name="{x:Bind core:Texts.AddImage}" ToolTipService.ToolTip="{x:Bind core:Texts.AddImage}">
-            <FontIcon Glyph="&#xEB9F;" FontSize="20" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-        </Button>
-        </Grid>
-        <Grid x:Name="Lists" Grid.Row="2" />
-        <StackPanel x:Name="Welcome" Grid.Row="1" Grid.RowSpan="2" VerticalAlignment="Center" HorizontalAlignment="Center"
+        <Grid x:Name="Lists" Grid.Row="1" />
+        <StackPanel x:Name="Welcome" Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center"
                     MaxWidth="400" Padding="24" Spacing="16" Visibility="Collapsed">
             <Image Source="ms-appx:///Assets/EUforia.png" Width="128" Height="128" />
             <TextBlock Text="{x:Bind core:Texts.WelcomeTitle}" Style="{ThemeResource SubtitleTextBlockStyle}" HorizontalAlignment="Center" />

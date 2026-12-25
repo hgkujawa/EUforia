@@ -58,6 +58,7 @@ public sealed partial class MainWindow : Window
         Bindings.Update();
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
+        Appearance.ApplyTitleBar(this, App.Store.Settings);
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "EUforia.ico"));
         SetInitialSize();
 

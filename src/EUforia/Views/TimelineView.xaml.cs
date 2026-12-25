@@ -21,8 +21,6 @@ public sealed partial class TimelineView : Page
         InitializeComponent();
         App.Account.Changed += () => DispatcherQueue.TryEnqueue(Update);
         App.Store.SettingsChanged += Update;
-        // Erst jetzt gibt es das Fenster sicher. Die Ansicht kann mehrmals geladen werden.
-        Loaded += (_, _) => { if (!ComposePrompt.AllowDrop) App.ComposeFromDrops(ComposePrompt); };
     }
 
     private string SelectedFeed => Feeds.SelectedItem?.Tag as string ?? Following;
@@ -30,19 +28,7 @@ public sealed partial class TimelineView : Page
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
         ShowQuote();
-        ShowPromptAvatar();
         Update();
-    }
-
-    private void OnCompose(object sender, RoutedEventArgs e) => App.ShowCompose();
-
-    private void OnComposeWithImages(object sender, RoutedEventArgs e) => App.ShowCompose(pickImages: true);
-
-    private async void ShowPromptAvatar()
-    {
-        if (await App.TryGetProfileAsync() is not { } profile) return;
-        PromptAvatar.DisplayName = profile.Name;
-        PromptAvatar.ProfilePicture = profile.Avatar is null ? null : new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(profile.Avatar) { DecodePixelWidth = 80 };
     }
 
     private void ShowQuote()
@@ -60,7 +46,7 @@ public sealed partial class TimelineView : Page
         var settings = App.Store.Settings;
         var did = Source.CurrentDid;
         Welcome.Visibility = did is null ? Visibility.Visible : Visibility.Collapsed;
-        Lists.Visibility = FeedBar.Visibility = RefreshButton.Visibility = ComposePrompt.Visibility = did is null ? Visibility.Collapsed : Visibility.Visible;
+        Lists.Visibility = FeedBar.Visibility = RefreshButton.Visibility = did is null ? Visibility.Collapsed : Visibility.Visible;
         WelcomeText.Text = App.Account.PreviousHandle is null
             ? Texts.WelcomeText
             : Texts.WelcomeAgain;
@@ -103,7 +89,7 @@ public sealed partial class TimelineView : Page
         var selected = SelectedFeed;
         if (!lists.ContainsKey(selected))
         {
-            var list = lists[selected] = new();
+            var list = lists[selected] = new() { Header = new ComposePrompt() };
             Lists.Children.Add(list);
             Load(selected);
         }
