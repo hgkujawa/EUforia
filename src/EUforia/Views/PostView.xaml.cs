@@ -76,6 +76,8 @@ public sealed partial class PostView : UserControl
         UnfoldButton.Visibility = shorten ? Visibility.Visible : Visibility.Collapsed;
         Body.Visibility = text.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         var paragraph = new Paragraph();
+        // Nur Emojis: größer. Die Ansicht wird wiederverwendet, deshalb sonst zurück auf die übliche Größe.
+        if (text.All(t => t.Link is null) && Emojis.FontSize(string.Concat(text.Select(t => t.Text))) is { } size) paragraph.FontSize = size;
         RichText.Fill(paragraph.Inlines, text, MarkLinkClicked);
         RichText.UnderlineOnHover(Body);
         Body.Blocks.Add(paragraph);

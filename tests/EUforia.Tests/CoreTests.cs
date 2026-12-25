@@ -843,12 +843,53 @@ public class ActionTests
     }
 
     [TestMethod]
+    public void OnlyEmojisAreShownLarger()
+    {
+        foreach (var (text, count) in new[] { ("😊🤗🤫", 3), ("❤️", 1), ("❤", 1), (" 👍🏽 \n👨‍👩‍👧 ", 2), ("🇵🇱🇪🇺", 2), ("1️⃣", 1), ("⭐☕", 2), ("🏴󠁧󠁢󠁷󠁬󠁳󠁿", 1),
+            ("", 0), ("  ", 0), ("😊!", 0), ("ok 😊", 0), ("12", 0), ("#", 0), ("→", 0), (":)", 0), ("❤︎", 0) })
+            Assert.AreEqual(count, Emojis.CountOnly(text), text);
+        Assert.AreEqual((48.0, 28.0, null), (Emojis.FontSize("😊🤗🤫"), Emojis.FontSize("😊🤗🤫😎"), Emojis.FontSize("Hej 😊")));
+    }
+
+    [TestMethod]
+    public void AlertsShowOnlyWhatIsNew()
+    {
+        static DateTimeOffset At(int minute) => new(2026, 12, 25, 10, minute, 0, TimeSpan.Zero);
+        static Actor A(string name, int minute) => new("did:plc:" + name, name, name + ".test", null) { At = At(minute) };
+        const string mine = "at://did:plc:me/app.bsky.feed.post/1";
+        Notification[] items =
+        [
+            new() { Reason = "reply", Authors = [A("jan", 9)], PostUri = "at://did:plc:jan/app.bsky.feed.post/2", Text = "Cześć!", At = At(9) },
+            new() { Reason = "like", Authors = [A("anna", 8), A("ewa", 3)], SubjectUri = mine, At = At(8) },
+            new() { Reason = "follow", Authors = [A("ola", 7)], At = At(7), IsRead = true },
+            new() { Reason = "follow", Authors = [A("piotr", 2)], At = At(2) },
+        ];
+        Assert.AreEqual("jan|odpowiada na Twój wpis:\nCześć!|euforia://profile/did:plc:jan/post/2\nanna|polubił(a) Twój wpis|euforia://profile/did:plc:me/post/1",
+            string.Join("\n", Alerts.ForNotifications(items, At(5)).Select(a => $"{a.Title}|{a.Text}|{a.Link}")));
+        Assert.IsEmpty(Alerts.ForNotifications(items, At(9)));
+        Notification[] many = [.. Enumerable.Range(1, 5).Select(i => new Notification { Reason = "follow", Authors = [A("a" + i, 9)], At = At(9) })];
+        Assert.AreEqual(("Powiadomienia: 5 nowych", AppLinks.Notifications), (Alerts.ForNotifications(many, At(5)).Single().Text, Alerts.ForNotifications(many, At(5))[0].Link));
+
+        static Profile P(string name) => new(name, name + ".test", null) { Did = "did:plc:" + name };
+        static Conversation C(string id, string sender, int minute, int unread = 1, params string[] more) =>
+            new(id, [P("me"), P("tomek"), .. more.Select(P)]) { Unread = unread, Last = new("m", "did:plc:" + sender, "Hej", At(minute)) };
+        Conversation[] chats = [C("c1", "tomek", 9), C("c2", "me", 9), C("c3", "tomek", 9, 0), C("c4", "tomek", 4), C("c5", "tomek", 9) with { Muted = true }, C("c6", "ewa", 9, 1, "ewa"), new("c7", [P("me")]) { Unread = 1 }];
+        Assert.AreEqual("tomek|Hej|euforia://chat/c1\ntomek i ewa|ewa: Hej|euforia://chat/c6",
+            string.Join("\n", Alerts.ForChats(chats, "did:plc:me", At(5)).Select(a => $"{a.Title}|{a.Text}|{a.Link}")));
+    }
+
+    [TestMethod]
     public void AppLinksAcceptOnlyWhatTheyShould()
     {
         Assert.AreEqual((AppLinks.Kind.Profile, "rentenbaer.de"), AppLinks.Parse("euforia://profile/rentenbaer.de"));
         Assert.AreEqual((AppLinks.Kind.Post, "at://jagani.eurosky.social/app.bsky.feed.post/3n4abc"), AppLinks.Parse("euforia://profile/jagani.eurosky.social/post/3n4abc"));
         Assert.AreEqual((AppLinks.Kind.Hashtag, "Święta"), AppLinks.Parse("euforia://hashtag/%C5%9Awi%C4%99ta"));
-        foreach (var bad in new[] { null, "", "https://profile/rentenbaer.de", "euforia://profile/", "euforia://profile/a b.de", "euforia://profile/x.de/../y",
+        Assert.AreEqual((AppLinks.Kind.Notifications, ""), AppLinks.Parse(AppLinks.Notifications));
+        Assert.AreEqual((AppLinks.Kind.Chats, ""), AppLinks.Parse(AppLinks.Chats + "/"));
+        Assert.AreEqual((AppLinks.Kind.Chat, "3kx2abc"), AppLinks.Parse(AppLinks.ToChat("3kx2abc")));
+        Assert.AreEqual((AppLinks.Kind.Post, "at://did:plc:ooensn4mr5mhznzypvxelfa3/app.bsky.feed.post/3n4"), AppLinks.Parse(AppLinks.ToPost("at://did:plc:ooensn4mr5mhznzypvxelfa3/app.bsky.feed.post/3n4")));
+        Assert.IsNull(AppLinks.ToPost("at://did:plc:a/app.bsky.graph.list/3"));
+        foreach (var bad in new[] { null, "", "euforia://", "euforia://chat/", "euforia://chat/a/b", "https://profile/rentenbaer.de", "euforia://profile/", "euforia://profile/a b.de", "euforia://profile/x.de/../y",
             "euforia://settings", "euforia://hashtag/", "euforia://hashtag/a%20b", "euforia://hashtag/a%2Fb", "euforia://profile/did:web:x/other" })
             Assert.IsNull(AppLinks.Parse(bad), bad);
     }

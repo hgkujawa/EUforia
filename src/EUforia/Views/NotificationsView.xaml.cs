@@ -36,6 +36,9 @@ public sealed partial class NotificationsView : Page
         await ReloadAsync();
     }
 
+    /// <summary>Lädt neu, wenn inzwischen etwas dazugekommen ist.</summary>
+    public async void Refresh() => await ReloadAsync();
+
     private async Task ReloadAsync()
     {
         loading.Cancel();

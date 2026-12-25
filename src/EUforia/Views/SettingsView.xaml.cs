@@ -11,6 +11,7 @@ public sealed partial class SettingsView : Page
     private static readonly (string Title, string Glyph, Type View)[] Sections =
     [
         (Texts.Account, "\uE77B", typeof(AccountSettingsView)),
+        (Texts.Notifications, "\uEA8F", typeof(NotificationSettingsView)),
         (Texts.LanguagesTitle, "\uE774", typeof(LanguageSettingsView)),
         (Texts.MediaAndContent, "\uE8B9", typeof(MediaSettingsView)),
         (Texts.Comments, "\uE8BD", typeof(CommentSettingsView)),

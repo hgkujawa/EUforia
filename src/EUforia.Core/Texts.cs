@@ -500,6 +500,24 @@ public static class Texts
     public static string TabVideos => L("Wideo", "Videos", "Videos");
     public static string TabLikes => L("Polubione", "Gefällt mir", "Likes");
     public static string TabPeople => L("Osoby", "Personen", "People");
+    public static string AlertPosts => L("Powiadomienia systemu Windows", "Mitteilungen über Windows anzeigen", "Show notifications in Windows");
+    public static string AlertPostsHint => L("Nowe odpowiedzi, wzmianki, polubienia, udostępnienia i obserwujący. Tylko dla aktywnego konta i gdy nie korzystasz właśnie z EUforii.",
+        "Neue Antworten, Erwähnungen, „Gefällt mir“, geteilte Beiträge und Follower. Nur für das aktive Konto und nur, wenn du nicht gerade in EUforia bist.",
+        "New replies, mentions, likes, reposts and followers. Only for the active account, and only when you are not using EUforia at that moment.");
+    public static string AlertChats => L("Powiadomienia o wiadomościach na czacie", "Neue Chatnachrichten anzeigen", "Show new chat messages");
+    public static string AlertChatsHint => L("Powiadomienie pokazuje nadawcę i treść wiadomości. Wyciszone czaty pozostają ciche.",
+        "Der Hinweis zeigt Absender und Text der Nachricht. Stummgeschaltete Chats bleiben still.",
+        "The notification shows the sender and the text of the message. Muted chats stay silent.");
+    public static string CloseToTray => L("Po zamknięciu działaj dalej w zasobniku", "Beim Schließen im Infobereich weiterlaufen", "Keep running in the notification area when closed");
+    public static string CloseToTrayHint => L("Dzięki temu powiadomienia docierają także przy zamkniętym oknie. Aby zakończyć EUforię, kliknij jej ikonę obok zegara prawym przyciskiem myszy.",
+        "So kommen Benachrichtigungen auch bei geschlossenem Fenster an. Ganz beenden kannst du EUforia mit einem Rechtsklick auf das Symbol neben der Uhr.",
+        "This way notifications arrive even when the window is closed. To quit EUforia, right-click its icon next to the clock.");
+    public static string StillRunning => L("EUforia nadal działa", "EUforia läuft weiter", "EUforia is still running");
+    public static string StillRunningText => L("Znajdziesz ją w zasobniku obok zegara. Możesz to zmienić w Ustawieniach w sekcji „Powiadomienia”.",
+        "Du findest es im Infobereich neben der Uhr. Ändern kannst du das in den Einstellungen unter „Mitteilungen“.",
+        "You can find it in the notification area next to the clock. You can change this in Settings under “Notifications”.");
+    public static string OpenApp => L("Otwórz EUforię", "EUforia öffnen", "Open EUforia");
+    public static string QuitApp => L("Zakończ", "Beenden", "Quit");
     public static string AutoplayVideos => L("Odtwarzaj filmy automatycznie", "Videos automatisch abspielen", "Play videos automatically");
     public static string AutoplayHint => L("Film dodany bezpośrednio do wpisu zaczyna się bez dźwięku, gdy jest mniej więcej na środku okna. Nie dotyczy połączeń z limitem danych.",
         "Direkt hochgeladene Videos starten ohne Ton, sobald sie ungefähr in der Mitte des Fensters stehen. Bei Verbindungen mit begrenztem Datenvolumen passiert das nicht.",

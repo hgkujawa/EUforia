@@ -104,6 +104,18 @@ public sealed record AppSettings
     /// <summary>Hochgeladene Videos ohne Ton starten, sobald sie in der Mitte des Fensters stehen.</summary>
     public bool AutoplayVideos { get; init; } = true;
 
+    /// <summary>Neue Mitteilungen auch als Benachrichtigung von Windows.</summary>
+    public bool NotifyPosts { get; init; } = true;
+
+    /// <summary>Neue Chatnachrichten auch als Benachrichtigung von Windows.</summary>
+    public bool NotifyChats { get; init; } = true;
+
+    /// <summary>Beim Schließen des Fensters im Infobereich weiterlaufen.</summary>
+    public bool CloseToTray { get; init; } = true;
+
+    /// <summary>Ob schon erklärt wurde, dass EUforia im Infobereich weiterläuft.</summary>
+    public bool TrayExplained { get; init; }
+
     /// <summary>Der auf der Startseite zuletzt geöffnete Feed, leer für "Folge ich".</summary>
     public string LastFeed { get; init; } = "";
 

@@ -4,7 +4,11 @@ using static EUforia.Core.FeedParser;
 namespace EUforia.Core;
 
 /// <summary>Ein Konto in einer Benachrichtigung.</summary>
-public sealed record Actor(string Did, string Name, string Handle, Uri? Avatar);
+public sealed record Actor(string Did, string Name, string Handle, Uri? Avatar)
+{
+    /// <summary>Wann dieses Konto die Mitteilung ausgelöst hat.</summary>
+    public DateTimeOffset At { get; init; }
+}
 
 /// <summary>
 /// Eine Benachrichtigung. Likes, Weitergaben und neue Follower zum selben Beitrag werden zusammengefasst,
@@ -18,6 +22,8 @@ public sealed record Notification
     public string? SubjectUri { get; init; }
     /// <summary>Der neue Beitrag bei Antworten, Erwähnungen, Zitaten und abonnierten Konten.</summary>
     public string? PostUri { get; init; }
+    /// <summary>Der Text des neuen Beitrags, für den Hinweis von Windows.</summary>
+    public string Text { get; init; } = "";
     public bool IsRead { get; init; }
     public DateTimeOffset At { get; init; }
 
@@ -46,6 +52,7 @@ public static class NotificationParser
             var isRead = IsTrue(n, "isRead");
             var at = DateTimeOffset.TryParse(Str(n, "indexedAt"), System.Globalization.CultureInfo.InvariantCulture,
                 System.Globalization.DateTimeStyles.AssumeUniversal, out var time) ? time : DateTimeOffset.MinValue;
+            actor = actor with { At = at };
             if (Grouped.Contains(reason))
             {
                 var key = (reason, Str(n, "reasonSubject") ?? "");
@@ -63,6 +70,7 @@ public static class NotificationParser
             {
                 Reason = reason, Authors = [actor], IsRead = isRead, At = at,
                 PostUri = WithPost.Contains(reason) ? Str(n, "uri") : null,
+                Text = WithPost.Contains(reason) && Prop(n, "record") is { } record ? Str(record, "text")?.Trim() ?? "" : "",
             });
         }
         return new(items, Str(response, "cursor"));

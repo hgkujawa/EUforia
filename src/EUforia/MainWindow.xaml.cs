@@ -88,7 +88,47 @@ public sealed partial class MainWindow : Window
         updateTimer.Start();
         _ = CheckUpdateAsync();
         App.Account.Changed += () => DispatcherQueue.TryEnqueue(async () => await CheckUnreadAsync());
+        Activated += (_, e) =>
+        {
+            // Neues, das kam, während die Seite offen, aber nicht zu sehen war.
+            if (e.WindowActivationState != WindowActivationState.Deactivated && unread > 0 && ContentFrame.Content is NotificationsView page) page.Refresh();
+        };
+        AppWindow.Closing += OnClosing;
+        Closed += (_, _) => closed = true;
+        App.Store.SettingsChanged += () => DispatcherQueue.TryEnqueue(UpdateTray);
+        UpdateTray();
     }
+
+    private void UpdateTray()
+    {
+        if (closed) return;
+        // Testfenster nur auf Wunsch: --tray.
+        if (App.Store.Settings.CloseToTray && (!Source.Demo || Environment.GetCommandLineArgs().Contains("--tray")))
+            TrayIcon.Show(WinRT.Interop.WindowNative.GetWindowHandle(this), () => App.OpenFromOutside(null), () => DispatcherQueue.TryEnqueue(Quit));
+        else TrayIcon.Remove();
+    }
+
+    // Das Kreuz versteckt das Fenster nur, solange das Symbol neben der Uhr zurückführt. Ohne Anmeldung gibt es nichts zu melden.
+    private void OnClosing(AppWindow sender, AppWindowClosingEventArgs e)
+    {
+        SaveWindow();
+        if (!TrayIcon.IsShown || App.Account.Session is null) return;
+        e.Cancel = true;
+        PlayerHost.StopAll();
+        AppWindow.Hide();
+        if (App.Store.Settings.TrayExplained) return;
+        App.Store.SaveSettings(App.Store.Settings with { TrayExplained = true });
+        Notifier.Show(new(Texts.StillRunning, Texts.StillRunningText, "euforia://", "tray"));
+    }
+
+    private void Quit()
+    {
+        if (AppWindow.IsVisible) SaveWindow();
+        Close();
+    }
+
+    private int unread;
+    private bool closed;
 
     private string? wordsFor;
 
@@ -96,7 +136,12 @@ public sealed partial class MainWindow : Window
     {
         if (App.Account.Session is null && !Source.Demo) { SetUnread(0); SetChatUnread(0); wordsFor = null; return; }
         // Chats zuerst: die Seite der Mitteilungen beendet die Abfrage unten vorzeitig.
-        try { SetChatUnread(await ChatSource.UnreadAsync(default)); }
+        try
+        {
+            var count = await ChatSource.UnreadAsync(default);
+            SetChatUnread(count);
+            await Notifier.CheckChatsAsync(count);
+        }
         catch { }
         // Stummgeschaltete Wörter einmal je Anmeldung vom Konto holen; bis dahin gelten die gemerkten.
         if (!Source.Demo && wordsFor != App.Account.Session?.Did)
@@ -105,14 +150,21 @@ public sealed partial class MainWindow : Window
             try { await Source.LoadMutedWordsAsync(default); }
             catch { wordsFor = null; }
         }
-        // Auf der Seite selbst ist alles gesehen.
-        if (ContentFrame.Content is NotificationsView) return;
-        try { SetUnread(await Source.UnreadCountAsync(default)); }
+        // Auf der Seite selbst ist alles gesehen, solange man sie vor sich hat.
+        if (ContentFrame.Content is NotificationsView && App.IsActive) return;
+        try
+        {
+            var count = await Source.UnreadCountAsync(default);
+            SetUnread(count);
+            await Notifier.CheckPostsAsync(count);
+        }
         catch { }
     }
 
     public void SetUnread(int count)
     {
+        unread = count;
+        if (count == 0) Notifier.Clear(Alerts.Posts);
         foreach (var badge in badges)
         {
             badge.Value = count;
@@ -126,6 +178,7 @@ public sealed partial class MainWindow : Window
 
     public void SetChatUnread(int count)
     {
+        if (count == 0) Notifier.Clear(Alerts.Chats);
         foreach (var badge in chatBadges)
         {
             badge.Value = count;
@@ -145,6 +198,10 @@ public sealed partial class MainWindow : Window
         if (ContentFrame.Content is ChatView shown && shown.Id == id && draft is null) return;
         ContentFrame.Navigate(typeof(ChatView), new ChatRequest(id, draft));
     }
+
+    public void ShowNotifications() => Select(typeof(NotificationsView));
+
+    public void ShowChats() => Select(typeof(ChatsView));
 
     public void ShowHome() => Select(typeof(TimelineView));
 
@@ -517,12 +574,14 @@ public sealed partial class MainWindow : Window
             if ((change.DidPositionChange || change.DidSizeChange) && presenter?.State == OverlappedPresenterState.Restored)
                 normalBounds = new(AppWindow.Position.X, AppWindow.Position.Y, AppWindow.Size.Width, AppWindow.Size.Height);
         };
-        AppWindow.Closing += (_, _) =>
-        {
-            var bounds = new WindowBounds(normalBounds.X, normalBounds.Y, normalBounds.Width, normalBounds.Height,
-                presenter?.State == OverlappedPresenterState.Maximized);
-            if (bounds != App.Store.Settings.Window) App.Store.SaveSettings(App.Store.Settings with { Window = bounds });
-        };
+    }
+
+    private void SaveWindow()
+    {
+        if (Source.Demo) return;
+        var bounds = new WindowBounds(normalBounds.X, normalBounds.Y, normalBounds.Width, normalBounds.Height,
+            AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Maximized });
+        if (bounds != App.Store.Settings.Window) App.Store.SaveSettings(App.Store.Settings with { Window = bounds });
     }
 
     // Größe vor dem Maximieren, damit das Fenster danach wieder so erscheint.

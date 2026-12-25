@@ -24,6 +24,7 @@ public sealed partial class ChatView : Page
     private string? olderCursor;
     private bool loadingOlder;
     private bool sending;
+    private bool unread;
 
     public ChatView()
     {
@@ -110,14 +111,17 @@ public sealed partial class ChatView : Page
         var text = new TextBlock { TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true };
         if (message.Deleted) text.Inlines.Add(new Run { Text = Texts.MessageDeleted, FontStyle = Windows.UI.Text.FontStyle.Italic });
         else AddText(text, message.Text, mine);
+        // Nur Emojis: groß und ohne Sprechblase.
+        var emojis = message.Deleted ? null : Emojis.FontSize(message.Text);
+        if (emojis is { } size) text.FontSize = size;
         if (mine) text.Foreground = (Brush)Application.Current.Resources["TextOnAccentFillColorPrimaryBrush"];
 
         var bubble = new Border
         {
-            Child = text, Padding = new(12, 8, 12, 8), CornerRadius = new(16), MaxWidth = 440,
+            Child = text, Padding = emojis is null ? new(12, 8, 12, 8) : new(0), CornerRadius = new(16), MaxWidth = 440,
             HorizontalAlignment = mine ? HorizontalAlignment.Right : HorizontalAlignment.Left,
-            Background = (Brush)Application.Current.Resources[mine ? "AccentFillColorDefaultBrush" : "CardBackgroundFillColorSecondaryBrush"],
-            BorderBrush = (Brush)Application.Current.Resources["CardStrokeColorDefaultBrush"], BorderThickness = new(mine ? 0 : 1),
+            Background = emojis is not null ? null : (Brush)Application.Current.Resources[mine ? "AccentFillColorDefaultBrush" : "CardBackgroundFillColorSecondaryBrush"],
+            BorderBrush = (Brush)Application.Current.Resources["CardStrokeColorDefaultBrush"], BorderThickness = new(mine || emojis is not null ? 0 : 1),
         };
         ToolTipService.SetToolTip(bubble, message.SentAt.ToLocalTime().ToString("g", Texts.Culture));
 
@@ -163,19 +167,22 @@ public sealed partial class ChatView : Page
         {
             var index = text.IndexOf(link, at, StringComparison.Ordinal);
             if (index < 0) continue;
-            if (index > at) block.Inlines.Add(new Run { Text = text[at..index] });
+            if (index > at) block.Inlines.AddText(text[at..index]);
             var hyperlink = new Hyperlink { NavigateUri = new(link) };
             if (mine) hyperlink.Foreground = (Brush)Application.Current.Resources["TextOnAccentFillColorPrimaryBrush"];
             hyperlink.Inlines.Add(new Run { Text = link });
             block.Inlines.Add(hyperlink);
             at = index + link.Length;
         }
-        if (at < text.Length) block.Inlines.Add(new Run { Text = text[at..] });
+        if (at < text.Length) block.Inlines.AddText(text[at..]);
     }
 
     private async Task PollAsync()
     {
         if (sending || closing.IsCancellationRequested) return;
+        // Gelesen ist eine Nachricht erst, wenn man EUforia vor sich hat; bis dahin meldet sie Windows.
+        if (unread && App.IsActive) await MarkReadAsync();
+        if (App.IsMinimized) return;
         try
         {
             var atEnd = Scroller.VerticalOffset >= Scroller.ScrollableHeight - 24;
@@ -183,13 +190,14 @@ public sealed partial class ChatView : Page
             if (!Add(page.Items)) return;
             Render();
             if (atEnd) ScrollToEnd();
-            await MarkReadAsync();
+            if (App.IsActive) await MarkReadAsync(); else unread = true;
         }
         catch { }
     }
 
     private async Task MarkReadAsync()
     {
+        unread = false;
         try
         {
             await ChatSource.MarkReadAsync(Id);

@@ -18,7 +18,7 @@ public partial class App : Application
     })
     {
         Timeout = TimeSpan.FromSeconds(30),
-        DefaultRequestHeaders = { { "User-Agent", "EUforia/1.2.9" } },
+        DefaultRequestHeaders = { { "User-Agent", "EUforia/1.3.0" } },
     }, Store);
 
     public static PostActions Actions { get; } = new(Source.Writer, Source.ResolveHandleAsync);
@@ -67,9 +67,10 @@ public partial class App : Application
         {
             // Zeitgeber laufen noch kurz weiter, wenn das Fenster schon weg ist. Ein Zugriff darauf würde die App abstürzen lassen.
             window = null;
+            TrayIcon.Remove();
             SingleInstance.Release();
         };
-        SingleInstance.Listen(link => window?.DispatcherQueue.TryEnqueue(() => { BringToFront(); Open(link); }));
+        SingleInstance.Listen(OpenFromOutside);
 #if DEBUG
         // Für automatische Prüfungen: hinter allen Fenstern und ohne den Tastaturfokus zu nehmen.
         if (Source.Demo && Environment.GetCommandLineArgs().Contains("--background"))
@@ -97,6 +98,13 @@ public partial class App : Application
             // --late-words: Stummschaltungen kommen wie vom Konto erst nach der Liste an.
             if (cli.Contains("--late-words"))
                 window.DispatcherQueue.TryEnqueue(async () => { await Task.Delay(8000); Store.SaveSettings(Store.Settings with { MutedWords = [new("die", false)] }); });
+            // --notify zeigt nach einigen Sekunden zwei Hinweise von Windows.
+            if (cli.Contains("--notify"))
+                window.DispatcherQueue.TryEnqueue(async () =>
+                {
+                    await Task.Delay(6000);
+                    foreach (var alert in Alerts.ForChats((await ChatSource.ConversationsAsync(false, null, default)).Items, Source.CurrentDid, default)) Notifier.Show(alert);
+                });
             // --compose <Text> öffnet den Editor, als hätte man den Text gerade getippt.
             if (Array.IndexOf(cli, "--compose") is var co and >= 0 && co + 1 < cli.Length) { var typed = cli[co + 1]; window.DispatcherQueue.TryEnqueue(() => window.ShowCompose(typed)); }
             return;
@@ -136,6 +144,9 @@ public partial class App : Application
     private static extern nint SetWindowLongPtr(nint window, int index, nint value);
 #endif
 
+    /// <summary>Holt das Fenster nach vorn und zeigt, was die Adresse nennt: ein weiterer Start, ein Link oder ein Hinweis von Windows.</summary>
+    public static void OpenFromOutside(string? link) => window?.DispatcherQueue.TryEnqueue(() => { BringToFront(); Open(link); });
+
     public static void BringToFront()
     {
         if (window is null) return;
@@ -144,10 +155,12 @@ public partial class App : Application
         // Testfenster kommen zurück, ohne den Fokus zu nehmen.
         if (Source.Demo && Environment.GetCommandLineArgs().Contains("--background"))
         {
+            if (!window.AppWindow.IsVisible) window.AppWindow.Show(false);
             if (minimized) ((Microsoft.UI.Windowing.OverlappedPresenter)window.AppWindow.Presenter).Restore(false);
             return;
         }
 #endif
+        if (!window.AppWindow.IsVisible) window.AppWindow.Show(true);
         if (minimized) ((Microsoft.UI.Windowing.OverlappedPresenter)window.AppWindow.Presenter).Restore(true);
         window.Activate();
         SetForegroundWindow(WindowHandle);
@@ -155,6 +168,12 @@ public partial class App : Application
 
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     private static extern bool SetForegroundWindow(nint window);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern nint GetForegroundWindow();
+
+    /// <summary>Ob man EUforia gerade benutzt.</summary>
+    public static bool IsActive => !IsMinimized && GetForegroundWindow() == WindowHandle;
 
     public static void SetFullScreen(bool on) => window?.AppWindow.SetPresenter(
         on ? Microsoft.UI.Windowing.AppWindowPresenterKind.FullScreen : Microsoft.UI.Windowing.AppWindowPresenterKind.Default);
@@ -168,8 +187,8 @@ public partial class App : Application
 
     public static bool IsClosed => window is null;
 
-    /// <summary>Minimiert oder schon geschlossen: Dann gibt es nichts zu laden oder abzuspielen.</summary>
-    public static bool IsMinimized => window is null || window.AppWindow?.Presenter is Microsoft.UI.Windowing.OverlappedPresenter { State: Microsoft.UI.Windowing.OverlappedPresenterState.Minimized };
+    /// <summary>Minimiert, im Infobereich oder schon geschlossen: Dann gibt es nichts zu laden oder abzuspielen.</summary>
+    public static bool IsMinimized => window is null || window.AppWindow?.IsVisible == false || window.AppWindow?.Presenter is Microsoft.UI.Windowing.OverlappedPresenter { State: Microsoft.UI.Windowing.OverlappedPresenterState.Minimized };
 
     /// <summary>Minimiert, oder Editor und Bildansicht liegen über dem Inhalt.</summary>
     public static bool IsCovered => IsMinimized || window?.HasLayer == true;
@@ -179,6 +198,9 @@ public partial class App : Application
     {
         if (AppLinks.Parse(link) is not { } target) return;
         if (target.Kind == AppLinks.Kind.Hashtag) ShowSearch("#" + target.Value);
+        else if (target.Kind == AppLinks.Kind.Notifications) window?.ShowNotifications();
+        else if (target.Kind == AppLinks.Kind.Chats) window?.ShowChats();
+        else if (target.Kind == AppLinks.Kind.Chat) ShowChat(target.Value);
         else if (target.Kind == AppLinks.Kind.Post) ShowThread(target.Value);
         else ShowProfile(target.Value);
     }
@@ -208,6 +230,7 @@ public partial class App : Application
     {
         // Sonst hielte sich der neue Start für einen zweiten.
         SingleInstance.Release();
+        TrayIcon.Remove();
 #if STORE
         // Im Paket startet Windows die App neu; ein direkter Start der EXE hätte keine Paketidentität.
         Microsoft.Windows.AppLifecycle.AppInstance.Restart("");
