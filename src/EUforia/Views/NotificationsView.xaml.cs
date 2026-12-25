@@ -200,7 +200,7 @@ public sealed partial class NotificationsView : Page
             };
             AutomationProperties.SetName(button, author.Name);
             button.Click += (_, _) => App.ShowProfile(author.Did);
-            ProfileCard.Attach(button, author.Did, author.Name);
+            ProfileCard.Attach(button, () => author);
             row.Children.Add(button);
         }
         if (item.Authors.Count > MaxAvatars && ShowAll(item) is { } all)

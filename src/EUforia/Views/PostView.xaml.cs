@@ -20,6 +20,7 @@ public sealed partial class PostView : UserControl
         InitializeComponent();
         // Auch wenn der Text das Ereignis schon für die Auswahl verwendet hat.
         Surface.AddHandler(TappedEvent, new Microsoft.UI.Xaml.Input.TappedEventHandler(OnTapped), handledEventsToo: true);
+        ProfileCard.Attach(AvatarButton, () => Post is Post post ? new(post.AuthorDid, post.AuthorName, post.AuthorHandle, post.Avatar) : null);
         Loaded += (_, _) =>
         {
             Watch(Post is Post post ? App.Actions.StateOf(post) : null);
@@ -55,7 +56,6 @@ public sealed partial class PostView : UserControl
         Avatar.DisplayName = post.AuthorName;
         Avatar.ProfilePicture = post.Avatar is null ? null : new BitmapImage(post.Avatar) { DecodePixelWidth = 88 };
         AutomationProperties.SetName(AvatarButton, Texts.OpenProfile(post.AuthorName));
-        ProfileCard.Attach(AvatarButton, post.AuthorDid, post.AuthorName);
         Author.Inlines.Clear();
         Author.Inlines.AddText(post.AuthorName, run => run.FontWeight = FontWeights.SemiBold);
         Author.Inlines.Add(new Run { Text = " @" + post.AuthorHandle, Foreground = Context.Foreground });
