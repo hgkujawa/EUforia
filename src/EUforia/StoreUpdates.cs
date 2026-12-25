@@ -8,8 +8,6 @@ namespace EUforia;
 /// <summary>Fragt den Microsoft Store nach einer neueren Version. Das geht nur in der Version, die aus dem Store kommt.</summary>
 internal static class StoreUpdates
 {
-    private const string ProductId = "9NZRF0BLRSKH";
-
     public static bool Available
     {
         get
@@ -40,6 +38,6 @@ internal static class StoreUpdates
         return (await StoreContext.GetDefault().GetAppAndOptionalStorePackageUpdatesAsync()).Count > 0;
     }
 
-    /// <summary>Öffnet die Seite von EUforia im Store, dort steht der Knopf zum Aktualisieren.</summary>
-    public static async Task OpenStoreAsync() => await Launcher.LaunchUriAsync(new($"ms-windows-store://pdp/?ProductId={ProductId}"));
+    /// <summary>Öffnet die Seite „Downloads und Updates“ im Store. Auf der Seite von EUforia steht oft noch „Öffnen“, bis der Store selbst nach Updates gesucht hat.</summary>
+    public static async Task OpenStoreAsync() => await Launcher.LaunchUriAsync(new("ms-windows-store://downloadsandupdates"));
 }
