@@ -110,9 +110,12 @@
                             AutomationProperties.Name="{x:Bind core:Texts.SearchPosts}" />
             <ScrollViewer x:Name="RightScroller" Grid.Row="1" Margin="0,0,-10,0" VerticalScrollBarVisibility="Auto">
             <StackPanel Width="316" Padding="16,8,0,16" Spacing="16" HorizontalAlignment="Left" Background="Transparent" PointerWheelChanged="OnRightWheel">
+                <views:WeatherPanel />
                 <views:NewsPanel />
                 <views:TopicsPanel />
                 <views:TrendsPanel />
+                <HyperlinkButton Content="{x:Bind core:Texts.AdjustColumn}" Click="OnAdjustColumn" Padding="0" FontSize="12"
+                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 <views:LegalLinks />
             </StackPanel>
             </ScrollViewer>

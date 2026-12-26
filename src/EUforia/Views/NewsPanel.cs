@@ -33,7 +33,7 @@ public sealed partial class NewsPanel : UserControl
         });
     }
 
-    private static string Wanted => string.Join(";", News.ForColumn(App.Store.Settings).Select(g => string.Join(",", g)));
+    private static string Wanted => !App.Store.Settings.ShowNews ? "" : string.Join(";", News.ForColumn(App.Store.Settings).Select(g => string.Join(",", g)));
 
     private async Task LoadAsync()
     {
@@ -41,7 +41,7 @@ public sealed partial class NewsPanel : UserControl
         loading = new();
         var ct = loading.Token;
         outlets = Wanted;
-        if (App.Account.Session is null && !Source.Demo)
+        if (!App.Store.Settings.ShowNews || (App.Account.Session is null && !Source.Demo))
         {
             posts = [];
             Show();

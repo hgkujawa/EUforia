@@ -320,6 +320,11 @@ public sealed partial class MainWindow : Window
         else ScrollCenter(point.MouseWheelDelta);
     }
 
+    private void OnAdjustColumn(object sender, RoutedEventArgs e)
+    {
+        if (ContentFrame.Content is not Views.ColumnSettingsView) ContentFrame.Navigate(typeof(Views.ColumnSettingsView));
+    }
+
     internal void ScrollRight(int delta) => Scroll(RightScroller, delta);
 
     private ScrollViewer? wheelTarget;

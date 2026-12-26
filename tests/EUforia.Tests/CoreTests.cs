@@ -1060,6 +1060,18 @@ public class ActionTests
     }
 
     [TestMethod]
+    public void WeatherAndPlacesAreParsed()
+    {
+        var places = WeatherPlace.Parse(JsonDocument.Parse("""{"results":[{"name":"Hamburg","latitude":53.55,"longitude":9.99,"country":"Deutschland","admin1":"Hamburg"},{"name":"Łeba","latitude":54.76,"longitude":17.55,"country":"Polska","admin1":"Pomorskie"}]}""").RootElement);
+        Assert.AreEqual("Hamburg, Deutschland | Łeba, Pomorskie, Polska", string.Join(" | ", places));
+        Assert.IsEmpty(WeatherPlace.Parse(JsonDocument.Parse("""{"generationtime_ms":1}""").RootElement));
+        var weather = Weather.Parse(JsonDocument.Parse("""{"current":{"temperature_2m":-0.4,"weather_code":3,"is_day":0},"daily":{"time":["2026-12-26","2026-12-27"],"weather_code":[80,71],"temperature_2m_max":[10.5,1],"temperature_2m_min":[7.9,-4.6]}}""").RootElement);
+        Assert.AreEqual(("0°", 3, false), (Weather.Degrees(weather.Temperature), weather.Code, weather.IsDay));
+        Assert.AreEqual(new WeatherDay(new(2026, 12, 27), 71, 1, -4.6), weather.Days[1]);
+        Assert.AreEqual("−5°", Weather.Degrees(weather.Days[1].Min));
+    }
+
+    [TestMethod]
     public void TrendsCountTagsAndActiveAccounts()
     {
         var now = DateTimeOffset.Parse("2026-12-22T12:00:00Z");

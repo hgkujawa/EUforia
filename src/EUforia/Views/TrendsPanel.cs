@@ -35,15 +35,24 @@ public sealed partial class TrendsPanel : UserControl
         };
         App.Account.Changed += () => DispatcherQueue.TryEnqueue(async () => await LoadAsync());
         // Andere Sprachen oder neue Stummschaltungen: neu zählen, ohne neu zu laden.
-        App.Store.SettingsChanged += () => DispatcherQueue.TryEnqueue(Show);
+        App.Store.SettingsChanged += () => DispatcherQueue.TryEnqueue(async () =>
+        {
+            if (Wanted && !on) await LoadAsync();
+            else Show();
+        });
     }
+
+    private bool on;
+
+    private static bool Wanted => App.Store.Settings.ShowTags || App.Store.Settings.ShowActiveAccounts;
 
     private async Task LoadAsync()
     {
         loading.Cancel();
         loading = new();
         var ct = loading.Token;
-        if (App.Account.Session is null && !Source.Demo)
+        on = Wanted;
+        if (!on || App.Account.Session is null && !Source.Demo)
         {
             posts = [];
             Show();
@@ -75,16 +84,17 @@ public sealed partial class TrendsPanel : UserControl
     {
         panel.Children.Clear();
         var trends = Trends.From(posts, App.Store.Settings, Source.CurrentDid, DateTimeOffset.Now);
-        Visibility = trends.IsEmpty ? Visibility.Collapsed : Visibility.Visible;
-        if (trends.IsEmpty) return;
+        var (showTags, showAccounts) = (App.Store.Settings.ShowTags && trends.Tags.Count > 0, App.Store.Settings.ShowActiveAccounts && trends.Accounts.Count > 0);
+        Visibility = showTags || showAccounts ? Visibility.Visible : Visibility.Collapsed;
+        if (Visibility == Visibility.Collapsed) return;
 
-        if (trends.Tags.Count > 0)
+        if (showTags)
         {
             var tags = AddSection(Texts.PopularTags);
             foreach (var tag in trends.Tags)
                 tags.Children.Add(Row(null, "#" + tag.Tag, Texts.PostsCount(tag.Posts), () => App.ShowSearch("#" + tag.Tag)));
         }
-        if (trends.Accounts.Count > 0)
+        if (showAccounts)
         {
             var accounts = AddSection(Texts.ActiveAccounts, App.Store.Settings.ActiveAccountsOpen,
                 open => App.Store.SaveSettings(App.Store.Settings with { ActiveAccountsOpen = open }));

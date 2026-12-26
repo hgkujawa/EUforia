@@ -26,10 +26,6 @@ public sealed partial class MediaSettingsView : Page
         };
         Entries.Children.Add(bar);
         Entries.Children.Add(Hint(Texts.VideoBarHint));
-        var topics = new ToggleSwitch { Header = Texts.ShowTopics, IsOn = App.Store.Settings.ShowTopics, OnContent = Texts.On, OffContent = Texts.Off, Margin = new(12, 12, 12, 0) };
-        topics.Toggled += (_, _) => App.Store.SaveSettings(App.Store.Settings with { ShowTopics = topics.IsOn });
-        Entries.Children.Add(topics);
-        Entries.Children.Add(Hint(Texts.ShowTopicsHint));
     }
 
     private static TextBlock Hint(string text) => new()

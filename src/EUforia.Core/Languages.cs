@@ -104,6 +104,18 @@ public sealed record AppSettings
     /// <summary>Hochgeladene Videos ohne Ton starten, sobald sie in der Mitte des Fensters stehen.</summary>
     public bool AutoplayVideos { get; init; } = true;
 
+    /// <summary>Das Wetter in der rechten Spalte; aus, bis es jemand haben will, denn dafür fragt die App einen weiteren Dienst.</summary>
+    public bool ShowWeather { get; init; }
+
+    public WeatherPlace? WeatherPlace { get; init; }
+
+    /// <summary>Schlagzeilen, Hashtags und aktivste Konten in der rechten Spalte.</summary>
+    public bool ShowNews { get; init; } = true;
+
+    public bool ShowTags { get; init; } = true;
+
+    public bool ShowActiveAccounts { get; init; } = true;
+
     /// <summary>In der rechten Spalte zeigen, worüber auf Bluesky gerade am meisten geschrieben wird.</summary>
     public bool ShowTopics { get; init; } = true;
 

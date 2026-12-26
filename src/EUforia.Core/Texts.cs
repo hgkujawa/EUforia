@@ -597,7 +597,33 @@ public static class Texts
         "Your sign-in is missing a permission for this feature. Please sign out and sign in again.");
     public static string Topics => L("W ATmosferze", "In der ATmosphäre", "In the ATmosphere");
     public static string Topic => L("Temat", "Thema", "Topic");
-    public static string ShowTopics => L("Pokazuj tematy z ATmosfery", "Themen aus der ATmosphäre anzeigen", "Show topics from the ATmosphere");
+    public static string RightColumn => L("Prawa kolumna", "Rechte Spalte", "Right column");
+    public static string AdjustColumn => L("Dostosuj kolumnę", "Spalte anpassen", "Customise column");
+    public static string Weather => L("Pogoda", "Wetter", "Weather");
+    public static string ShowWeatherHint => L("Pogoda teraz i na najbliższe trzy dni. Dane pochodzą z serwisu Open-Meteo, który otrzymuje tylko wybraną miejscowość, bez informacji o Twoim koncie.",
+        "Das Wetter jetzt und an den nächsten drei Tagen. Die Daten kommen von Open-Meteo. Der Dienst erfährt nur den gewählten Ort, nichts über dein Konto.",
+        "The weather now and for the next three days. The data comes from Open-Meteo, which only receives the place you pick and nothing about your account.");
+    public static string WeatherPlace => L("Miejscowość", "Ort", "Place");
+    public static string WeatherPlaceHint => L("Wpisz nazwę miejscowości", "Namen des Ortes eingeben", "Type the name of a place");
+    public static string NoPlaceFound => L("Nie znaleziono takiej miejscowości.", "Kein passender Ort gefunden.", "No matching place found.");
+    public static string WeatherSource => L("Dane: Open-Meteo.com", "Daten: Open-Meteo.com", "Data: Open-Meteo.com");
+    public static string WeatherState(int code) => code switch
+    {
+        0 => L("bezchmurnie", "klar", "clear"),
+        1 => L("przeważnie bezchmurnie", "überwiegend klar", "mostly clear"),
+        2 => L("częściowe zachmurzenie", "teils bewölkt", "partly cloudy"),
+        45 or 48 => L("mgła", "Nebel", "fog"),
+        >= 51 and <= 57 => L("mżawka", "Nieselregen", "drizzle"),
+        >= 61 and <= 67 => L("deszcz", "Regen", "rain"),
+        >= 71 and <= 77 => L("śnieg", "Schnee", "snow"),
+        >= 80 and <= 82 => L("przelotny deszcz", "Regenschauer", "rain showers"),
+        85 or 86 => L("przelotny śnieg", "Schneeschauer", "snow showers"),
+        >= 95 => L("burza", "Gewitter", "thunderstorm"),
+        _ => L("pochmurno", "bedeckt", "overcast"),
+    };
+    public static string ShowNewsHint => L("Kilka nagłówków w językach Twojej osi czasu. Źródła wybierasz na stronie „Aktualności”.",
+        "Ein paar Schlagzeilen in den Sprachen deiner Timeline. Die Quellen wählst du auf der Seite „Aktuelles“.",
+        "A few headlines in the languages of your timeline. You pick the sources on the “News” page.");
     public static string ShowTopicsHint => L("W prawej kolumnie widać, o czym najwięcej pisze się teraz w ATmosferze, czyli w całej sieci Bluesky, Eurosky i innych. Tematy zestawia Bluesky, tylko po angielsku.",
         "In der rechten Spalte steht, worüber in der ATmosphäre, also im ganzen Netz von Bluesky, Eurosky und anderen, gerade am meisten geschrieben wird. Zusammengestellt werden die Themen von Bluesky, nur auf Englisch.",
         "The right column shows what people are writing about most right now in the ATmosphere, the whole network of Bluesky, Eurosky and others. Bluesky puts these topics together, in English only.");
