@@ -67,7 +67,14 @@ public static class MutedWords
     {
         if (words.Count == 0) return false;
         var whole = post.FullText;
-        var tags = whole.Where(s => s.Tag is not null).Select(s => s.Tag!).ToList();
+        return Hides(() => string.Concat(whole.Select(s => s.Text)), whole.Where(s => s.Tag is not null).Select(s => s.Tag!).ToList(), words, now);
+    }
+
+    /// <summary>Dasselbe für Text ohne Hashtags, etwa ein Thema.</summary>
+    public static bool Hides(string text, IReadOnlyList<MutedWord> words, DateTimeOffset now) => words.Count > 0 && Hides(() => text, [], words, now);
+
+    private static bool Hides(Func<string> whole, IReadOnlyList<string> tags, IReadOnlyList<MutedWord> words, DateTimeOffset now)
+    {
         string? text = null;
         HashSet<string>? tokens = null;
         foreach (var word in words)
@@ -77,7 +84,7 @@ public static class MutedWords
             if (value.Length == 0) continue;
             if (tags.Contains(value, StringComparer.OrdinalIgnoreCase)) return true;
             if (word.TagsOnly) continue;
-            text ??= string.Concat(whole.Select(s => s.Text));
+            text ??= whole();
             if (value.Any(char.IsWhiteSpace))
             {
                 if (text.Contains(value, StringComparison.OrdinalIgnoreCase)) return true;

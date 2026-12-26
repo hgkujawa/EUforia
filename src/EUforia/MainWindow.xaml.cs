@@ -229,6 +229,8 @@ public sealed partial class MainWindow : Window
         ContentFrame.Navigate(typeof(ProfileView), did);
     }
 
+    public void ShowTopic(Topic topic) => ContentFrame.Navigate(typeof(TopicView), topic);
+
     public void ShowPeople(PeopleRequest request) => ContentFrame.Navigate(typeof(PeopleView), request);
 
     /// <summary>Ob der Editor oder ein großes Bild über dem Inhalt liegt.</summary>

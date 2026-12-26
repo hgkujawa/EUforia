@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="EUforia.Views.TopicView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:core="using:EUforia.Core"
+    xmlns:views="using:EUforia.Views">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <views:PageHeader Title="{x:Bind core:Texts.Topic}" />
+        <views:PostListView x:Name="Posts" Grid.Row="1">
+            <views:PostListView.Header>
+                <StackPanel Padding="16" Spacing="4" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,0,0,1">
+                    <TextBlock x:Name="TopicTitle" Style="{ThemeResource SubtitleTextBlockStyle}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                    <TextBlock x:Name="TopicDescription" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                </StackPanel>
+            </views:PostListView.Header>
+        </views:PostListView>
+    </Grid>
+</Page>

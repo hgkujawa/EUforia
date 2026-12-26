@@ -35,6 +35,13 @@ public static class Handles
         return EUforia.Core.PeoplePage.Parse(json.RootElement, follows ? "follows" : "followers");
     }
 
+    /// <summary>Worüber gerade am meisten geschrieben wird. Mehr als nötig: gezeigt werden nur die größten, und stummgeschaltete fallen weg.</summary>
+    public static async Task<IReadOnlyList<EUforia.Core.Topic>> TopicsAsync(CancellationToken ct)
+    {
+        using var json = await JsonAsync("app.bsky.unspecced.getTrends?limit=10", null, ct);
+        return EUforia.Core.Topic.Parse(json.RootElement);
+    }
+
     private static async Task<System.Text.Json.JsonDocument> JsonAsync(string call, string? cursor, CancellationToken ct) =>
         System.Text.Json.JsonDocument.Parse(await Http.GetStringAsync("https://public.api.bsky.app/xrpc/" + call
             + (cursor is null ? "" : $"&cursor={Uri.EscapeDataString(cursor)}"), ct));

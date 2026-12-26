@@ -106,6 +106,7 @@
                 <AutoSuggestBox x:Name="SearchBox" PlaceholderText="{x:Bind core:Texts.Search}" QueryIcon="Find" QuerySubmitted="OnSearch"
                                 AutomationProperties.Name="{x:Bind core:Texts.SearchPosts}" />
                 <views:NewsPanel />
+                <views:TopicsPanel />
                 <views:TrendsPanel />
                 <views:LegalLinks />
             </StackPanel>

@@ -1039,6 +1039,27 @@ public class ActionTests
     }
 
     [TestMethod]
+    public void TopicsOpenTheirFeedAndRespectMutedWords()
+    {
+        using var json = System.Text.Json.JsonDocument.Parse("""
+            {"trends":[
+              {"displayName":"Boxing Day football","description":"Old matches.","link":"/profile/did:plc:x/feed/abc","postCount":449},
+              {"displayName":"Without feed","link":"/search?q=x","postCount":5},
+              {"displayName":"Odd link","link":"/profile/did:plc:x/feed/abc?y=1"},
+              {"link":"/profile/did:plc:x/feed/def"}]}
+            """);
+        var topic = Topic.Parse(json.RootElement).Single();
+        Assert.AreEqual(new Topic("Boxing Day football", "Old matches.", "at://did:plc:x/app.bsky.feed.generator/abc", 449), topic);
+
+        AppSettings Muting(string word, bool tagsOnly = false) => new() { MutedWords = [new(word, tagsOnly, null, "1")] };
+        Assert.IsTrue(topic.IsMuted(Muting("FOOTBALL"), DateTimeOffset.UtcNow));
+        Assert.IsTrue(topic.IsMuted(Muting("matches"), DateTimeOffset.UtcNow));
+        Assert.IsFalse(topic.IsMuted(Muting("foot"), DateTimeOffset.UtcNow));
+        Assert.IsFalse(topic.IsMuted(Muting("football", tagsOnly: true), DateTimeOffset.UtcNow));
+        Assert.IsFalse(topic.IsMuted(new(), DateTimeOffset.UtcNow));
+    }
+
+    [TestMethod]
     public void TrendsCountTagsAndActiveAccounts()
     {
         var now = DateTimeOffset.Parse("2026-12-22T12:00:00Z");

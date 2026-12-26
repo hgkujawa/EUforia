@@ -590,6 +590,12 @@ public static class Texts
     public static string ScopeMissing => L("Ta funkcja wymaga uprawnienia, którego brakuje w Twoim logowaniu. Wyloguj się i zaloguj ponownie.",
         "Für diese Funktion fehlt deiner Anmeldung ein Recht. Bitte melde dich ab und neu an.",
         "Your sign-in is missing a permission for this feature. Please sign out and sign in again.");
+    public static string Topics => L("Tematy na Bluesky", "Themen auf Bluesky", "Topics on Bluesky");
+    public static string Topic => L("Temat", "Thema", "Topic");
+    public static string ShowTopics => L("Pokazuj tematy z Bluesky", "Themen auf Bluesky anzeigen", "Show topics on Bluesky");
+    public static string ShowTopicsHint => L("W prawej kolumnie widać, o czym na całym świecie najwięcej się teraz pisze. Bluesky podaje te tematy tylko po angielsku.",
+        "In der rechten Spalte steht, worüber weltweit gerade am meisten geschrieben wird. Bluesky liefert diese Themen nur auf Englisch.",
+        "The right column shows what people around the world are writing about most right now. Bluesky only provides these topics in English.");
     public static string PopularTags => L("Popularne hashtagi", "Beliebte Hashtags", "Popular hashtags");
     public static string ActiveAccounts => L("Najaktywniejsze konta", "Aktivste Konten", "Most active accounts");
     public static string NewsOutlets => L("Źródła", "Quellen", "Sources");
