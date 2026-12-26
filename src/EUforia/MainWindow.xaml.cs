@@ -302,8 +302,8 @@ public sealed partial class MainWindow : Window
         Composer.Open(pickImages, replyTo, quote);
     }
 
-    // Das Mausrad neben der mittleren Spalte rollt deren Inhalt.
-    // Erledigt gemeldet, damit die rechte Spalte nicht zugleich mit der Timeline rollt; OnWheel bekommt es trotzdem.
+    // Das Mausrad neben der mittleren Spalte rollt deren Inhalt, außer über einer Spalte, die selbst nicht ins Fenster passt.
+    // Erledigt gemeldet, damit die rechte Spalte nicht von sich aus und zugleich durch OnWheel rollt; OnWheel bekommt es trotzdem.
     private void OnRightWheel(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e) => e.Handled = true;
 
     private void OnWheel(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
@@ -315,8 +315,12 @@ public sealed partial class MainWindow : Window
         // Passt das Menü nicht ganz ins Fenster, rollt es selbst.
         if (x < 0 && e.GetCurrentPoint(LeftColumn).Position.X >= 0 && FindScroller(SideMenu) is not null) return;
         e.Handled = true;
-        ScrollCenter(point.MouseWheelDelta);
+        var right = e.GetCurrentPoint(RightColumn).Position.X;
+        if (RightColumn.Visibility == Visibility.Visible && right >= 0 && right <= RightColumn.ActualWidth && RightScroller.ScrollableHeight > 0) ScrollRight(point.MouseWheelDelta);
+        else ScrollCenter(point.MouseWheelDelta);
     }
+
+    internal void ScrollRight(int delta) => Scroll(RightScroller, delta);
 
     private ScrollViewer? wheelTarget;
     private double wheelOffset;
@@ -324,7 +328,11 @@ public sealed partial class MainWindow : Window
 
     internal void ScrollCenter(int delta)
     {
-        if (FindScroller(ContentFrame) is not { } scroller) return;
+        if (FindScroller(ContentFrame) is { } scroller) Scroll(scroller, delta);
+    }
+
+    private void Scroll(ScrollViewer scroller, int delta)
+    {
         // Schnelles Drehen zählt vom Ziel der noch laufenden Bewegung aus weiter.
         var now = Environment.TickCount64;
         var from = scroller == wheelTarget && now - wheelAt < 300 ? wheelOffset : scroller.VerticalOffset;

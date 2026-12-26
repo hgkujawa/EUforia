@@ -100,17 +100,23 @@
                     AutomationProperties.Name="{x:Bind core:Texts.ToTop}" ToolTipService.ToolTip="{x:Bind core:Texts.ToTop}">
                 <FontIcon Glyph="&#xE74A;" FontSize="16" />
             </Button>
-            <!-- Das Mausrad bewegt auch hier die Timeline; passt die Spalte nicht ins Fenster, hat sie eine eigene Bildlaufleiste. -->
-            <ScrollViewer x:Name="RightColumn" Grid.Column="3" VerticalScrollBarVisibility="Auto">
-            <StackPanel Width="316" Padding="16,16,0,16" Spacing="16" HorizontalAlignment="Left" Background="Transparent" PointerWheelChanged="OnRightWheel">
-                <AutoSuggestBox x:Name="SearchBox" PlaceholderText="{x:Bind core:Texts.Search}" QueryIcon="Find" QuerySubmitted="OnSearch"
-                                AutomationProperties.Name="{x:Bind core:Texts.SearchPosts}" />
+            <!-- Die Suche bleibt oben stehen. Darunter bewegt das Mausrad die Spalte, wenn sie nicht ins Fenster passt, sonst die Timeline. -->
+            <Grid x:Name="RightColumn" Grid.Column="3" Background="Transparent">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <AutoSuggestBox x:Name="SearchBox" Width="300" Margin="16,16,0,8" HorizontalAlignment="Left" PlaceholderText="{x:Bind core:Texts.Search}" QueryIcon="Find" QuerySubmitted="OnSearch"
+                            AutomationProperties.Name="{x:Bind core:Texts.SearchPosts}" />
+            <ScrollViewer x:Name="RightScroller" Grid.Row="1" Margin="0,0,-10,0" VerticalScrollBarVisibility="Auto">
+            <StackPanel Width="316" Padding="16,8,0,16" Spacing="16" HorizontalAlignment="Left" Background="Transparent" PointerWheelChanged="OnRightWheel">
                 <views:NewsPanel />
                 <views:TopicsPanel />
                 <views:TrendsPanel />
                 <views:LegalLinks />
             </StackPanel>
             </ScrollViewer>
+            </Grid>
         </Grid>
 
         <!-- Editor für neue Beiträge über allem, der Rest ist abgedunkelt. -->

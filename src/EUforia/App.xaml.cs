@@ -97,6 +97,8 @@ public partial class App : Application
             // --wheel dreht nach dem Laden am Mausrad.
             if (cli.Contains("--wheel"))
                 window.DispatcherQueue.TryEnqueue(async () => { await Task.Delay(5000); for (var i = 0; i < 40; i++) { window.ScrollCenter(-120); await Task.Delay(30); } });
+            if (cli.Contains("--wheel-right"))
+                window.DispatcherQueue.TryEnqueue(async () => { await Task.Delay(9000); for (var i = 0; i < 6; i++) { window.ScrollRight(-120); await Task.Delay(30); } });
             // --late-words: Stummschaltungen kommen wie vom Konto erst nach der Liste an.
             if (cli.Contains("--late-words"))
                 window.DispatcherQueue.TryEnqueue(async () => { await Task.Delay(8000); Store.SaveSettings(Store.Settings with { MutedWords = [new("die", false)] }); });
