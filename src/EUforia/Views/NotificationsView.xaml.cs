@@ -22,6 +22,7 @@ public sealed partial class NotificationsView : Page
     {
         InitializeComponent();
         NavigationCacheMode = NavigationCacheMode.Disabled;
+        EndlessScroll.Attach(Scroller, MoreButton, async () => await LoadAsync(loading.Token, first: false), () => ErrorBar.IsOpen);
     }
 
     protected override async void OnNavigatedTo(NavigationEventArgs e) => await ReloadAsync();
@@ -83,6 +84,7 @@ public sealed partial class NotificationsView : Page
         {
             ErrorBar.Message = App.Describe(e);
             ErrorBar.IsOpen = true;
+            if (Items.Children.Count > 0) MoreButton.Visibility = Visibility.Visible;
         }
         Progress.Visibility = Visibility.Collapsed;
     }

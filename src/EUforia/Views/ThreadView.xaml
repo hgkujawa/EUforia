@@ -11,7 +11,7 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
         <views:PageHeader Title="{x:Bind core:Texts.Post}" />
-        <ScrollViewer Grid.Row="1">
+        <ScrollViewer x:Name="Scroller" Grid.Row="1">
             <StackPanel>
                 <InfoBar x:Name="ErrorBar" Margin="16,0" Severity="Error" />
                 <ProgressRing x:Name="Progress" Margin="24" Visibility="Collapsed" />

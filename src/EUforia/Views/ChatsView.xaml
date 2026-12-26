@@ -16,7 +16,7 @@
             <SelectorBarItem x:Name="ChatsItem" Text="{x:Bind core:Texts.Chats}" IsSelected="True" />
             <SelectorBarItem x:Name="RequestsItem" Text="{x:Bind core:Texts.ChatRequests}" />
         </SelectorBar>
-        <ScrollViewer Grid.Row="2" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0">
+        <ScrollViewer x:Name="Scroller" Grid.Row="2" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0">
             <StackPanel>
                 <InfoBar x:Name="ErrorBar" Margin="16,8" Severity="Error" />
                 <TextBlock x:Name="Note" Margin="24,24" TextWrapping="Wrap" HorizontalTextAlignment="Center" Visibility="Collapsed"

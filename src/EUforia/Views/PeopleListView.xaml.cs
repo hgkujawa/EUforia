@@ -13,7 +13,18 @@ public sealed partial class PeopleListView : UserControl
     private CancellationTokenSource loading = new();
     private string? cursor;
 
-    public PeopleListView() => InitializeComponent();
+    private bool attached;
+
+    public PeopleListView()
+    {
+        InitializeComponent();
+        People.Loaded += (_, _) =>
+        {
+            if (attached || PostListView.FindScroller(People) is not { } scroller) return;
+            attached = true;
+            EndlessScroll.Attach(scroller, MoreButton, async () => await LoadAsync(), () => ErrorBar.IsOpen);
+        };
+    }
 
     /// <summary>Beginnt von vorn; ohne load wird die Liste nur geleert. incomplete zeigt den Hinweis auf eine neue Anmeldung.</summary>
     public async void Start(Func<string?, CancellationToken, Task<PeoplePage>>? load, bool incomplete = false)

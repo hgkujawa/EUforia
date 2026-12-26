@@ -19,6 +19,7 @@ public sealed partial class ThreadView : Page
     public ThreadView()
     {
         InitializeComponent();
+        EndlessScroll.Attach(Scroller, MoreButton, ShowMore);
         Loaded += (_, _) => ComposeView.Replied += OnReplied;
         Unloaded += (_, _) => ComposeView.Replied -= OnReplied;
         ShowOwnAvatar();

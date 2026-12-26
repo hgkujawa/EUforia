@@ -26,6 +26,7 @@ public sealed partial class PostListView : UserControl
         {
             if (scroller is not null || FindScroller(PostList) is not { } found) return;
             scroller = found;
+            EndlessScroll.Attach(found, MoreButton, async () => await LoadAsync(), () => ErrorBar.IsOpen || posts.Count == 0);
             // Erst nach gut zwei Bildschirmhöhen lohnt sich der Knopf.
             scroller.ViewChanged += (_, _) =>
             {
@@ -180,7 +181,7 @@ public sealed partial class PostListView : UserControl
         return board;
     }
 
-    private static ScrollViewer? FindScroller(DependencyObject parent)
+    internal static ScrollViewer? FindScroller(DependencyObject parent)
     {
         for (var i = 0; i < Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChildrenCount(parent); i++)
         {
