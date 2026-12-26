@@ -104,6 +104,9 @@ public sealed record AppSettings
     /// <summary>Hochgeladene Videos ohne Ton starten, sobald sie in der Mitte des Fensters stehen.</summary>
     public bool AutoplayVideos { get; init; } = true;
 
+    /// <summary>Wie viel vom Video durch die Steuerleiste zu sehen ist, in Prozent. Mehr als 80 gibt es nicht, sonst wären die weißen Knöpfe auf hellen Bildern unsichtbar.</summary>
+    public int VideoBarTransparency { get; init; } = 50;
+
     /// <summary>Neue Mitteilungen auch als Benachrichtigung von Windows.</summary>
     public bool NotifyPosts { get; init; } = true;
 

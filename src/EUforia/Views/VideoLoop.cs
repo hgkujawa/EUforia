@@ -148,13 +148,16 @@ internal sealed partial class VideoLoop : IDisposable
 /// <summary>Zeigt eine Videoschleife: vorn der laufende Player, dahinter verdeckt der wartende.</summary>
 internal sealed partial class VideoLoopView : Grid
 {
-    private readonly MediaPlayerElement[] screens = [CreateScreen(), CreateScreen()];
+    // Für beide Flächen derselbe Pinsel, so gilt eine neue Einstellung sofort.
+    private readonly Microsoft.UI.Xaml.Media.SolidColorBrush bar = new();
+    private readonly MediaPlayerElement[] screens;
     private VideoLoop? loop;
     private int front;
 
     public VideoLoopView(Uri? still = null)
     {
         Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Black);
+        screens = [CreateScreen(bar), CreateScreen(bar)];
         // Bis das Video geladen ist, bleibt das Standbild stehen.
         if (still is not null) screens[0].PosterSource = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(still);
         Children.Add(screens[1]);
@@ -162,11 +165,21 @@ internal sealed partial class VideoLoopView : Grid
         Canvas.SetZIndex(screens[0], 1);
     }
 
-    private static MediaPlayerElement CreateScreen() => new()
+    private static MediaPlayerElement CreateScreen(Microsoft.UI.Xaml.Media.Brush bar) => new()
     {
         AreTransportControlsEnabled = false, Stretch = Microsoft.UI.Xaml.Media.Stretch.Uniform,
         HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch,
-        TransportControls = new() { IsZoomButtonVisible = false, IsPlaybackRateButtonVisible = false },
+        TransportControls = new()
+        {
+            IsZoomButtonVisible = false, IsPlaybackRateButtonVisible = false,
+            // Über dem Video immer helle Zeichen auf Schwarz, auch im hellen Design.
+            RequestedTheme = ElementTheme.Dark,
+            Resources =
+            {
+                ["MediaTransportControlsPanelBackground"] = bar,
+                ["MediaTransportControlsBorderBrush"] = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent),
+            },
+        },
     };
 
     public VideoLoop? Loop
@@ -184,6 +197,7 @@ internal sealed partial class VideoLoopView : Grid
     public void ShowControls(bool show)
     {
         if (loop is not null) loop.ControlsShown = show;
+        if (show) bar.Color = Windows.UI.Color.FromArgb((byte)(255 * (100 - Math.Clamp(App.Store.Settings.VideoBarTransparency, 0, 80)) / 100), 0, 0, 0);
         if (screens[front].AreTransportControlsEnabled != show) screens[front].AreTransportControlsEnabled = show;
     }
 
