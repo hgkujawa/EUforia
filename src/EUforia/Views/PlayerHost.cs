@@ -104,7 +104,8 @@ public sealed partial class PlayerHost : ContentControl
             failed();
         };
         view.DoubleTapped += (_, e) => { e.Handled = true; EnterFullScreen(view); };
-        var frame = new Grid { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Black), Children = { view, ScreenButton("\uE740", Texts.FullScreen, () => EnterFullScreen(view)), MuteButton(loop) } };
+        var light = ActualTheme == ElementTheme.Light;
+        var frame = new Grid { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Black), Children = { view, ScreenButton("\uE740", Texts.FullScreen, () => EnterFullScreen(view), light), MuteButton(loop, light) } };
         VideoControls.ShowOnHover(frame, view.ShowControls);
         // Hochkant wäre für die Steuerleiste zu schmal, dann stehen schwarze Ränder neben dem Bild.
         Content = new AspectPanel { Ratio = Math.Max(ratio, 1), HorizontalAlignment = HorizontalAlignment.Left, Children = { frame } };
@@ -163,9 +164,9 @@ public sealed partial class PlayerHost : ContentControl
     private Action<bool>? muteChanged;
 
     // Links neben dem Knopf für Vollbild.
-    private Button MuteButton(VideoLoop loop)
+    private Button MuteButton(VideoLoop loop, bool light = false)
     {
-        var button = ScreenButton("\uE767", Texts.MuteVideo, () => loop.IsMuted = !loop.IsMuted);
+        var button = ScreenButton("\uE767", Texts.MuteVideo, () => loop.IsMuted = !loop.IsMuted, light);
         button.Margin = new(8, 8, 52, 8);
         void Show(bool muted)
         {
@@ -179,12 +180,14 @@ public sealed partial class PlayerHost : ContentControl
         return button;
     }
 
-    private static Button ScreenButton(string glyph, string name, Action action)
+    private static Button ScreenButton(string glyph, string name, Action action, bool light = false)
     {
+        // Passend zur Steuerleiste: im hellen Design dunkle Zeichen auf hellem Grund.
+        var shade = (byte)(light ? 255 : 0);
         var button = new Button
         {
-            Content = new FontIcon { Glyph = glyph, FontSize = 16, Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White) },
-            Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Windows.UI.Color.FromArgb(0x90, 0, 0, 0)), BorderThickness = new(0),
+            Content = new FontIcon { Glyph = glyph, FontSize = 16, Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(light ? Microsoft.UI.Colors.Black : Microsoft.UI.Colors.White) },
+            Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Windows.UI.Color.FromArgb(0x90, shade, shade, shade)), BorderThickness = new(0),
             Padding = new(8), Margin = new(8), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
         };
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, name);

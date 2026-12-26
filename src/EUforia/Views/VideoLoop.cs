@@ -172,8 +172,6 @@ internal sealed partial class VideoLoopView : Grid
         TransportControls = new()
         {
             IsZoomButtonVisible = false, IsPlaybackRateButtonVisible = false,
-            // Über dem Video immer helle Zeichen auf Schwarz, auch im hellen Design.
-            RequestedTheme = ElementTheme.Dark,
             Resources =
             {
                 ["MediaTransportControlsPanelBackground"] = bar,
@@ -197,7 +195,12 @@ internal sealed partial class VideoLoopView : Grid
     public void ShowControls(bool show)
     {
         if (loop is not null) loop.ControlsShown = show;
-        if (show) bar.Color = Windows.UI.Color.FromArgb((byte)(255 * (100 - Math.Clamp(App.Store.Settings.VideoBarTransparency, 0, 80)) / 100), 0, 0, 0);
+        if (show)
+        {
+            // Die Knöpfe richten sich nach dem Design: dunkel auf heller Leiste oder umgekehrt. Im Vollbild ist es immer dunkel.
+            var shade = (byte)(ActualTheme == ElementTheme.Light ? 255 : 0);
+            bar.Color = Windows.UI.Color.FromArgb((byte)(255 * (100 - Math.Clamp(App.Store.Settings.VideoBarTransparency, 0, 80)) / 100), shade, shade, shade);
+        }
         if (screens[front].AreTransportControlsEnabled != show) screens[front].AreTransportControlsEnabled = show;
     }
 

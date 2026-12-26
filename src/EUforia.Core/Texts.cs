@@ -526,9 +526,9 @@ public static class Texts
         "Direkt hochgeladene Videos starten ohne Ton, sobald sie ungefähr in der Mitte des Fensters stehen. Bei Verbindungen mit begrenztem Datenvolumen passiert das nicht.",
         "Videos uploaded directly to a post start without sound once they are roughly in the middle of the window. This does not happen on metered connections.");
     public static string VideoBarTransparency(int percent) => L($"Przezroczystość paska odtwarzania: {percent}%", $"Transparenz der Steuerleiste: {percent} %", $"Player bar transparency: {percent}%");
-    public static string VideoBarHint => L("Dotyczy filmów dodanych bezpośrednio do wpisu. Im wyższa wartość, tym więcej widać z filmu, ale na jasnym tle przyciski są wtedy mniej wyraźne.",
-        "Gilt für direkt hochgeladene Videos. Je höher der Wert, desto mehr siehst du vom Video. Auf hellen Bildern sind die Knöpfe dann aber schwächer zu erkennen.",
-        "Applies to videos uploaded directly to a post. The higher the value, the more of the video you see, but the buttons are harder to make out on bright pictures.");
+    public static string VideoBarHint => L("Dotyczy filmów dodanych bezpośrednio do wpisu. Im wyższa wartość, tym więcej widać z filmu, ale przyciski mogą być wtedy mniej wyraźne.",
+        "Gilt für direkt hochgeladene Videos. Je höher der Wert, desto mehr siehst du vom Video. Die Knöpfe sind dann aber je nach Bild schwächer zu erkennen.",
+        "Applies to videos uploaded directly to a post. The higher the value, the more of the video you see, but the buttons may be harder to make out.");
     public static string UpdateAvailable => L("W Microsoft Store jest nowa wersja EUforii.", "Im Microsoft Store gibt es eine neue Version von EUforia.", "A new version of EUforia is available in the Microsoft Store.");
     public static string OpenStore => L("Otwórz Store", "Store öffnen", "Open Store");
     public static string CheckForUpdates => L("Sprawdź aktualizacje", "Nach Updates suchen", "Check for updates");
