@@ -21,7 +21,7 @@
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-            <Grid Padding="12,10">
+            <Grid x:Name="Buttons" Padding="12,10">
                 <Button Content="{x:Bind core:Texts.Discard}" Click="OnDiscard" Background="Transparent" BorderThickness="0"
                         Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
                 <Button x:Name="DraftsButton" Click="OnDrafts" HorizontalAlignment="Center" Visibility="Collapsed"
@@ -33,6 +33,12 @@
                     </Button.KeyboardAccelerators>
                 </Button>
             </Grid>
+            <!-- Beim Veröffentlichen statt der Knöpfe: was gerade passiert. -->
+            <StackPanel x:Name="SendingPanel" Padding="16,10" Spacing="8" VerticalAlignment="Center" Visibility="Collapsed">
+                <TextBlock x:Name="SendingText" HorizontalAlignment="Center" Style="{ThemeResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis"
+                           AutomationProperties.LiveSetting="Polite" />
+                <ProgressBar x:Name="SendingProgress" Maximum="1" />
+            </StackPanel>
             <!-- Mit vielen Bildern wird der Inhalt höher als das Fenster. -->
             <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <StackPanel>

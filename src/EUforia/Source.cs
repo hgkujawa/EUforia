@@ -292,14 +292,18 @@ public static class Source
         public Task DeleteAsync(string uri) => Task.CompletedTask;
         public Task PinAsync(PostRef? post) => Task.CompletedTask;
         public Task MuteAsync(string did, bool mute) => Task.CompletedTask;
-        public async Task<System.Text.Json.Nodes.JsonObject> UploadVideoAsync(Func<Stream> open, string mimeType, IProgress<int>? progress)
+        public async Task<System.Text.Json.Nodes.JsonObject> UploadVideoAsync(Func<Stream> open, string mimeType, IProgress<PublishStep>? progress)
         {
             await using var file = open();
-            foreach (var percent in new[] { 20, 60, 100 }) { progress?.Report(percent); await Task.Delay(300); }
+            foreach (var percent in new[] { 20, 60, 90 }) { progress?.Report(new(Texts.VideoUploading(percent), percent / 100.0)); await Task.Delay(800); }
+            foreach (var percent in new[] { 0, 50 }) { progress?.Report(new(Texts.VideoProcessing(percent), percent > 0 ? percent / 100.0 : null)); await Task.Delay(800); }
             return new() { ["$type"] = "blob", ["mimeType"] = "video/mp4", ["size"] = file.Length };
         }
-        public Task<System.Text.Json.Nodes.JsonObject> UploadBlobAsync(byte[] data, string mimeType) =>
-            Task.FromResult(new System.Text.Json.Nodes.JsonObject { ["$type"] = "blob", ["mimeType"] = mimeType, ["size"] = data.Length });
+        public async Task<System.Text.Json.Nodes.JsonObject> UploadBlobAsync(byte[] data, string mimeType)
+        {
+            await Task.Delay(800);
+            return new() { ["$type"] = "blob", ["mimeType"] = mimeType, ["size"] = data.Length };
+        }
     }
 
     private static string ShowcaseBase()

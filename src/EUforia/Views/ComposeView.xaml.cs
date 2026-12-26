@@ -774,19 +774,32 @@ public sealed partial class ComposeView : UserControl
         static Input Key(ushort key, uint flags) => new() { Type = 1, Keyboard = new() { Key = key, Flags = flags } };
     }
 
+    private void ShowStep(PublishStep step)
+    {
+        SendingText.Text = step.Text;
+        SendingProgress.IsIndeterminate = step.Done is null;
+        SendingProgress.Value = step.Done ?? 0;
+    }
+
     private async void OnSend(object sender, RoutedEventArgs e)
     {
         if (sending || !SendButton.IsEnabled) return;
         sending = true;
-        PostBox.IsEnabled = SendButton.IsEnabled = false;
-        if (video is not null) ShowNote(Texts.VideoUploading);
+        PostBox.IsEnabled = SendButton.IsEnabled = ImageButton.IsEnabled = VideoButton.IsEnabled = GifButton.IsEnabled = false;
+        // Während des Sendens ändert sich am Beitrag nichts mehr.
+        Content.IsHitTestVisible = false;
+        AttachNote.Visibility = Visibility.Collapsed;
+        ShowStep(new(Texts.Publishing(replyTo is not null)));
+        // Unsichtbar statt entfernt, damit die Zeile ihre Höhe behält.
+        Buttons.Opacity = 0;
+        SendingPanel.Visibility = Visibility.Visible;
         try
         {
             var language = languages;
             // TextBox trennt Zeilen mit "\r".
             var parent = replyTo;
             var post = await App.Actions.PublishLongAsync(LongPosts.Cut(PostBox.Text.Replace('\r', '\n')), language, parent, await Source.OwnProfileAsync(), Source.CurrentDid!, images.ToList(), video,
-                new Progress<int>(percent => ShowNote(Texts.VideoProcessing(percent))), Interactions.Value,
+                new Progress<PublishStep>(ShowStep), Interactions.Value,
                 gif is not null ? gif.ToLinkDraft(gifAlt) : images.Count == 0 && video is null ? linkCard : null,
                 gif is not null ? gifStill : images.Count == 0 && video is null ? linkImage : null, quoting,
                 HasMedia ? warnings.Where(w => w.Box.IsChecked == true).Select(w => w.Label).ToList() : null);
@@ -801,13 +814,14 @@ public sealed partial class ComposeView : UserControl
         }
         catch (Exception ex)
         {
-            AttachNote.Visibility = Visibility.Collapsed;
             App.ShowError(ex);
         }
         finally
         {
             sending = false;
-            PostBox.IsEnabled = true;
+            Content.IsHitTestVisible = PostBox.IsEnabled = true;
+            SendingPanel.Visibility = Visibility.Collapsed;
+            Buttons.Opacity = 1;
             OnTextChanged(this, null);
         }
     }

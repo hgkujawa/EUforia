@@ -402,7 +402,12 @@ public static class Texts
     public static string VideoUnreadable => L("Nie można odczytać tego wideo.", "Dieses Video lässt sich nicht lesen.", "This video can't be read.");
     public static string VideoLimit => L("Dzienny limit wideo został osiągnięty. Spróbuj ponownie później.", "Das tägliche Videolimit ist erreicht. Versuche es später noch einmal.", "The daily video limit has been reached. Try again later.");
     public static string VideoFailed => L("Nie udało się przetworzyć wideo.", "Das Video konnte nicht verarbeitet werden.", "The video could not be processed.");
-    public static string VideoUploading => L("Przesyłam wideo…", "Video wird hochgeladen…", "Uploading video…");
+    public static string VideoUploading(int percent) => L($"Przesyłam wideo… {percent}%", $"Video wird hochgeladen… {percent} %", $"Uploading video… {percent}%");
+    public static string ImageUploading(int index, int count) => count == 1 ? L("Przesyłam obraz…", "Bild wird hochgeladen…", "Uploading image…")
+        : L($"Przesyłam obraz {index} z {count}…", $"Bild {index} von {count} wird hochgeladen…", $"Uploading image {index} of {count}…");
+    public static string Publishing(bool comment) => comment ? L("Publikuję komentarz…", "Kommentar wird veröffentlicht…", "Publishing comment…")
+        : L("Publikuję wpis…", "Beitrag wird veröffentlicht…", "Publishing post…");
+    public static string PublishingPart(int index, int count) => L($"Publikuję część {index} z {count}…", $"Teil {index} von {count} wird veröffentlicht…", $"Publishing part {index} of {count}…");
     public static string VideoProcessing(int percent) => L($"Przetwarzam wideo… {percent}%", $"Video wird verarbeitet… {percent} %", $"Processing video… {percent}%");
     public static string AddGif => L("Dodaj GIF", "GIF hinzufügen", "Add GIF");
     public static string RemoveGif => L("Usuń GIF", "GIF entfernen", "Remove GIF");

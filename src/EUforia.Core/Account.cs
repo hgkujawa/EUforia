@@ -191,7 +191,7 @@ public sealed class Account : IRecordWriter
         return JsonNode.Parse(json.RootElement.GetProperty("blob").GetRawText())!.AsObject();
     }
 
-    public Task<JsonObject> UploadVideoAsync(Func<Stream> open, string mimeType, IProgress<int>? progress)
+    public Task<JsonObject> UploadVideoAsync(Func<Stream> open, string mimeType, IProgress<PublishStep>? progress)
     {
         var session = Session ?? throw new SessionExpiredException();
         return VideoService.UploadAsync(http, ServiceAuthAsync, session.Did, session.Pds.Host, open, mimeType, progress);

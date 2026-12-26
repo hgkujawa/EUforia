@@ -1230,6 +1230,52 @@ public class ActionTests
             """);
     }
 
+    private sealed class Steps : IProgress<PublishStep>
+    {
+        public List<PublishStep> All { get; } = [];
+        public void Report(PublishStep value) => All.Add(value);
+    }
+
+    [TestMethod]
+    public async Task PublishingReportsEachStep()
+    {
+        var steps = new Steps();
+        var image = new ImageUpload([1], "image/jpeg", 1, 1, "");
+        await new PostActions(new FakeWriter()).PublishAsync("Zwei Bilder", "de", null, new("Ich", "ich.test", null), "did:plc:me", [image, image], progress: steps);
+        CollectionAssert.AreEqual(new PublishStep[] { new(Texts.ImageUploading(1, 2), 0), new(Texts.ImageUploading(2, 2), 0.5), new(Texts.Publishing(false)) }, steps.All);
+    }
+
+    private sealed class VideoServer : HttpMessageHandler
+    {
+        public long Received { get; private set; }
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            var call = request.RequestUri!.AbsolutePath;
+            if (request.Content is { } content)
+            {
+                Received = (await content.ReadAsByteArrayAsync(ct)).LongLength;
+                Assert.AreEqual(Received, content.Headers.ContentLength);
+            }
+            return new()
+            {
+                Content = new StringContent(call.EndsWith("getUploadLimits") ? """{"canUpload":true}"""
+                    : call.EndsWith("uploadVideo") ? """{"jobId":"1","state":"JOB_STATE_CREATED"}"""
+                    : """{"jobStatus":{"jobId":"1","state":"JOB_STATE_COMPLETED","blob":{"$type":"blob"}}}"""),
+            };
+        }
+    }
+
+    [TestMethod]
+    public async Task VideoUploadReportsProgress()
+    {
+        var server = new VideoServer();
+        var http = new HttpClient(server);
+        var steps = new Steps();
+        await VideoService.UploadAsync(http, (_, _) => Task.FromResult("t"), "did:plc:me", "pds.test", () => new MemoryStream(new byte[256 * 1024]), "video/mp4", steps, uploader: http);
+        Assert.AreEqual(256 * 1024, server.Received);
+        CollectionAssert.AreEqual(new PublishStep[] { new(Texts.VideoUploading(25), 0.25), new(Texts.VideoUploading(50), 0.5), new(Texts.VideoUploading(75), 0.75), new(Texts.VideoProcessing(0)) }, steps.All);
+    }
+
     [TestMethod]
     public void ThreadIsParsed()
     {
@@ -1317,7 +1363,7 @@ public class ActionTests
         public Task PinAsync(PostRef? post) => Task.CompletedTask;
         public Task MuteAsync(string did, bool mute) => Task.CompletedTask;
         public List<string> Uploads { get; } = [];
-        public Task<System.Text.Json.Nodes.JsonObject> UploadVideoAsync(Func<Stream> open, string mimeType, IProgress<int>? progress)
+        public Task<System.Text.Json.Nodes.JsonObject> UploadVideoAsync(Func<Stream> open, string mimeType, IProgress<PublishStep>? progress)
         {
             Uploads.Add(mimeType);
             return Task.FromResult(new System.Text.Json.Nodes.JsonObject { ["$type"] = "blob", ["mimeType"] = "video/mp4" });

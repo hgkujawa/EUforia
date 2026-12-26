@@ -14,9 +14,13 @@ public static class VideoService
     public static readonly Uri Host = new("https://video.bsky.app");
     public const string Did = "did:web:video.bsky.app";
 
+    // Große Videos brauchen bei langsamer Leitung Minuten; abgebrochen wird erst, wenn nichts mehr vorangeht.
+    private static readonly HttpClient Uploader = new() { Timeout = Timeout.InfiniteTimeSpan };
+    private static readonly TimeSpan Stalled = TimeSpan.FromMinutes(2);
+
     /// <summary>Lädt das Video hoch und wartet, bis es fertig verarbeitet ist.</summary>
     public static async Task<JsonObject> UploadAsync(HttpClient http, Func<string, string, Task<string>> serviceAuth, string did, string pdsHost,
-        Func<Stream> open, string mimeType, IProgress<int>? progress, CancellationToken ct = default)
+        Func<Stream> open, string mimeType, IProgress<PublishStep>? progress, CancellationToken ct = default, HttpClient? uploader = null)
     {
         using (var limits = await SendAsync(http, HttpMethod.Get, "app.bsky.video.getUploadLimits",
             await serviceAuth(Did, "app.bsky.video.getUploadLimits"), null, ct))
@@ -31,10 +35,19 @@ public static class VideoService
         string jobId;
         await using (var file = open())
         {
-            var content = new StreamContent(file);
+            using var stalled = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            stalled.CancelAfter(Stalled);
+            var shown = -1;
+            var content = new ReportingContent(file, done =>
+            {
+                stalled.CancelAfter(Stalled);
+                if ((int)(done * 100) is var percent && percent == shown) return;
+                shown = percent;
+                progress?.Report(new(percent < 100 ? Texts.VideoUploading(percent) : Texts.VideoProcessing(0), percent < 100 ? done : null));
+            });
             content.Headers.ContentType = new(mimeType);
-            using var started = await SendAsync(http, HttpMethod.Post,
-                $"app.bsky.video.uploadVideo?did={Uri.EscapeDataString(did)}&name={name}", token, content, ct, acceptConflict: true);
+            using var started = await SendAsync(uploader ?? Uploader, HttpMethod.Post,
+                $"app.bsky.video.uploadVideo?did={Uri.EscapeDataString(did)}&name={name}", token, content, stalled.Token, acceptConflict: true);
             var root = started.RootElement;
             jobId = (root.TryGetProperty("jobStatus", out var status) ? status : root).GetProperty("jobId").GetString()!;
             if (Blob(root) is { } done) return done;
@@ -49,7 +62,7 @@ public static class VideoService
             if (Blob(json.RootElement) is { } blob) return blob;
             var state = status.TryGetProperty("state", out var s) ? s.GetString() : null;
             if (state == "JOB_STATE_FAILED") throw new EUforiaException(Message(status) ?? Texts.VideoFailed);
-            if (status.TryGetProperty("progress", out var p) && p.TryGetInt32(out var percent)) progress?.Report(percent);
+            if (status.TryGetProperty("progress", out var p) && p.TryGetInt32(out var percent)) progress?.Report(new(Texts.VideoProcessing(percent), percent > 0 ? percent / 100.0 : null));
         }
         throw new EUforiaException(Texts.VideoFailed);
     }

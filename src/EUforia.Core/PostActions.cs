@@ -14,8 +14,8 @@ public interface IRecordWriter
     Task MuteAsync(string did, bool mute);
     /// <summary>Lädt eine Datei hoch und liefert den Verweis für einen Beitrag.</summary>
     Task<JsonObject> UploadBlobAsync(byte[] data, string mimeType);
-    /// <summary>Lädt ein Video über den Videodienst hoch, progress in Prozent der Verarbeitung.</summary>
-    Task<JsonObject> UploadVideoAsync(Func<Stream> open, string mimeType, IProgress<int>? progress);
+    /// <summary>Lädt ein Video über den Videodienst hoch, progress meldet Hochladen und Verarbeitung.</summary>
+    Task<JsonObject> UploadVideoAsync(Func<Stream> open, string mimeType, IProgress<PublishStep>? progress);
 }
 
 /// <summary>Ein Video für einen neuen Beitrag.</summary>
@@ -120,7 +120,7 @@ public sealed class PostActions(IRecordWriter writer, Func<string, Task<string?>
 
     /// <summary>Veröffentlicht einen Beitrag oder, mit parent, eine Antwort. Mit quote steht der zitierte Beitrag darunter.</summary>
     public async Task<Post> PublishAsync(string text, string language, Post? parent, Profile author, string authorDid,
-        IReadOnlyList<ImageUpload>? images = null, VideoUpload? video = null, IProgress<int>? progress = null,
+        IReadOnlyList<ImageUpload>? images = null, VideoUpload? video = null, IProgress<PublishStep>? progress = null,
         InteractionSettings? interactions = null, LinkDraft? link = null, ImageUpload? linkImage = null, Post? quote = null,
         IReadOnlyCollection<string>? labels = null, LongPart? part = null)
     {
@@ -137,8 +137,10 @@ public sealed class PostActions(IRecordWriter writer, Func<string, Task<string?>
             // Bis vier Bilder das alte Format, das auch ältere Clients anzeigen.
             var gallery = images.Count > ClassicImages;
             var list = new JsonArray();
+            var count = Math.Min(images.Count, MaxImages);
             foreach (var image in images.Take(MaxImages))
             {
+                progress?.Report(new(Texts.ImageUploading(list.Count + 1, count), (double)list.Count / count));
                 var item = new JsonObject
                 {
                     ["image"] = await writer.UploadBlobAsync(image.Data, image.MimeType),
@@ -183,6 +185,7 @@ public sealed class PostActions(IRecordWriter writer, Func<string, Task<string?>
             record["embed"] = quoted;
         }
         if (parent is not null) record["reply"] = new JsonObject { ["root"] = Json(parent.Root ?? parent.Ref), ["parent"] = Json(parent.Ref) };
+        progress?.Report(part is null ? new(Texts.Publishing(parent is not null)) : new(Texts.PublishingPart(part.Index, part.Count), (part.Index - 1.0) / part.Count));
         if (await Facets.DetectAsync(text, resolveHandle) is { Count: > 0 } facets) record["facets"] = facets;
         var created = await writer.CreateAsync("app.bsky.feed.post", record);
         if (interactions is not null)
@@ -227,7 +230,7 @@ public sealed class PostActions(IRecordWriter writer, Func<string, Task<string?>
     /// jeder weitere als Antwort auf den vorigen. Liefert den ganzen Beitrag. Die Teile kommen aus <see cref="LongPosts.Cut"/>.
     /// </summary>
     public async Task<Post> PublishLongAsync(IReadOnlyList<(string Before, string Text)> parts, string language, Post? parent, Profile author, string authorDid,
-        IReadOnlyList<ImageUpload>? images = null, VideoUpload? video = null, IProgress<int>? progress = null,
+        IReadOnlyList<ImageUpload>? images = null, VideoUpload? video = null, IProgress<PublishStep>? progress = null,
         InteractionSettings? interactions = null, LinkDraft? link = null, ImageUpload? linkImage = null, Post? quote = null,
         IReadOnlyCollection<string>? labels = null)
     {
@@ -235,7 +238,7 @@ public sealed class PostActions(IRecordWriter writer, Func<string, Task<string?>
         var first = await PublishAsync(parts[0].Text, language, parent, author, authorDid, images, video, progress, interactions, link, linkImage, quote, labels, Mark(0));
         var rest = new List<Post>();
         for (var i = 1; i < parts.Count; i++)
-            rest.Add(await PublishAsync(parts[i].Text, language, rest.LastOrDefault() ?? first, author, authorDid, interactions: interactions, part: Mark(i)));
+            rest.Add(await PublishAsync(parts[i].Text, language, rest.LastOrDefault() ?? first, author, authorDid, progress: progress, interactions: interactions, part: Mark(i)));
         return LongPosts.Combine(first, rest);
     }
 
