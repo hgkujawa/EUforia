@@ -102,6 +102,9 @@ public sealed partial class ProfileView : Page
         ShowLinks(profile.Links);
         ShowCounts(profile);
         shownProfile = profile;
+        // Ohne Bild gibt es nichts zu vergrößern.
+        BannerButton.IsHitTestVisible = BannerButton.IsTabStop = profile.Banner is not null;
+        AvatarButton.IsHitTestVisible = AvatarButton.IsTabStop = profile.Avatar is not null;
         // Knöpfe nur bei fremden Profilen und wenn man angemeldet ist.
         var other = profile.Did.Length > 0 && profile.Did != Source.CurrentDid && Source.CurrentDid is not null;
         own = profile.Did.Length > 0 && profile.Did == Source.CurrentDid;
@@ -111,6 +114,15 @@ public sealed partial class ProfileView : Page
         FollowsYou.Visibility = other && profile.FollowsYou ? Visibility.Visible : Visibility.Collapsed;
         ShowRelation();
         Details.Visibility = Visibility.Visible;
+    }
+
+    private void OnBanner(object sender, RoutedEventArgs e) => ShowLarge(shownProfile?.Banner, Texts.ProfileBanner);
+
+    private void OnAvatar(object sender, RoutedEventArgs e) => ShowLarge(shownProfile?.Avatar, Texts.ProfilePicture);
+
+    private void ShowLarge(Uri? picture, string what)
+    {
+        if (picture is not null) App.ShowImages([new(picture, picture, $"{what}: {shownProfile!.Name}")], 0);
     }
 
     // Follower und Gefolgte führen zur jeweiligen Liste.
