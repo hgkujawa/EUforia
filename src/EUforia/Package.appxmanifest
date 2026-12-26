@@ -11,7 +11,7 @@
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
   IgnorableNamespaces="uap uap3 rescap">
 
-  <Identity Name="Hans-GeorgKujawa.EUforiaSocial" Publisher="CN=C2FC2AD2-D21A-4E1B-A3EA-5C3EEBA91535" Version="1.3.2.0" />
+  <Identity Name="Hans-GeorgKujawa.EUforiaSocial" Publisher="CN=C2FC2AD2-D21A-4E1B-A3EA-5C3EEBA91535" Version="1.3.3.0" />
 
   <Properties>
     <DisplayName>EUforia Social</DisplayName>

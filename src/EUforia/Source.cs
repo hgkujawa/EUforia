@@ -347,7 +347,7 @@ public static class Source
             var text = file is null ? "{}" : await File.ReadAllTextAsync(file, ct);
             return System.Text.Json.JsonDocument.Parse(text.Replace("{base}", ShowcaseBase()));
         }
-        using var http = new HttpClient { DefaultRequestHeaders = { { "Accept-Language", "de,pl" }, { "User-Agent", "EUforia/1.3.2" } } };
+        using var http = new HttpClient { DefaultRequestHeaders = { { "Accept-Language", "de,pl" }, { "User-Agent", "EUforia/1.3.3" } } };
         return System.Text.Json.JsonDocument.Parse(await http.GetStringAsync($"https://api.bsky.app/xrpc/{call}", ct));
     }
 #else
