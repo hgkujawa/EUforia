@@ -1065,9 +1065,10 @@ public class ActionTests
         var places = WeatherPlace.Parse(JsonDocument.Parse("""{"results":[{"name":"Hamburg","latitude":53.55,"longitude":9.99,"country":"Deutschland","admin1":"Hamburg"},{"name":"Łeba","latitude":54.76,"longitude":17.55,"country":"Polska","admin1":"Pomorskie"}]}""").RootElement);
         Assert.AreEqual("Hamburg, Deutschland | Łeba, Pomorskie, Polska", string.Join(" | ", places));
         Assert.IsEmpty(WeatherPlace.Parse(JsonDocument.Parse("""{"generationtime_ms":1}""").RootElement));
-        var weather = Weather.Parse(JsonDocument.Parse("""{"current":{"temperature_2m":-0.4,"weather_code":3,"is_day":0},"daily":{"time":["2026-12-26","2026-12-27"],"weather_code":[80,71],"temperature_2m_max":[10.5,1],"temperature_2m_min":[7.9,-4.6]}}""").RootElement);
+        var weather = Weather.Parse(JsonDocument.Parse("""{"current":{"temperature_2m":-0.4,"weather_code":3,"is_day":0},"hourly":{"time":["2026-12-26T13:00"],"weather_code":[3],"temperature_2m":[1.5],"precipitation_probability":[null],"is_day":[1]},"daily":{"time":["2026-12-26","2026-12-27"],"weather_code":[80,71],"temperature_2m_max":[10.5,1],"temperature_2m_min":[7.9,-4.6],"precipitation_probability_max":[30,48],"wind_speed_10m_max":[20.2,30.2]}}""").RootElement);
         Assert.AreEqual(("0°", 3, false), (Weather.Degrees(weather.Temperature), weather.Code, weather.IsDay));
-        Assert.AreEqual(new WeatherDay(new(2026, 12, 27), 71, 1, -4.6), weather.Days[1]);
+        Assert.AreEqual(new WeatherDay(new(2026, 12, 27), 71, 1, -4.6, 48, 30.2), weather.Days[1]);
+        Assert.AreEqual(new WeatherHour(new(2026, 12, 26, 13, 0, 0), 3, 1.5, 0, true), weather.Hours.Single());
         Assert.AreEqual("−5°", Weather.Degrees(weather.Days[1].Min));
     }
 

@@ -196,6 +196,8 @@ public partial class App : Application
         if (Source.CurrentDid is { } did) window?.ShowPeople(new(did, Texts.YourFollowers, false));
     }
 
+    public static void ShowWeather(WeatherPlace place) => window?.ShowWeather(place);
+
     public static void ShowTopic(Topic topic) => window?.ShowTopic(topic);
 
     public static void ShowPeople(Profile profile, bool follows) => window?.ShowPeople(new(profile.Did, profile.Name, follows));

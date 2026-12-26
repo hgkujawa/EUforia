@@ -229,6 +229,11 @@ public sealed partial class MainWindow : Window
         ContentFrame.Navigate(typeof(ProfileView), did);
     }
 
+    public void ShowWeather(WeatherPlace place)
+    {
+        if (ContentFrame.Content is not WeatherView) ContentFrame.Navigate(typeof(WeatherView), place);
+    }
+
     public void ShowTopic(Topic topic) => ContentFrame.Navigate(typeof(TopicView), topic);
 
     public void ShowPeople(PeopleRequest request) => ContentFrame.Navigate(typeof(PeopleView), request);

@@ -603,6 +603,12 @@ public static class Texts
     public static string ShowWeatherHint => L("Pogoda teraz i na najbliższe trzy dni. Dane pochodzą z serwisu Open-Meteo, który otrzymuje tylko wybraną miejscowość, bez informacji o Twoim koncie.",
         "Das Wetter jetzt und an den nächsten drei Tagen. Die Daten kommen von Open-Meteo. Der Dienst erfährt nur den gewählten Ort, nichts über dein Konto.",
         "The weather now and for the next three days. The data comes from Open-Meteo, which only receives the place you pick and nothing about your account.");
+    public static string OpenForecast => L("Otwórz prognozę", "Vorhersage öffnen", "Open forecast");
+    public static string Next24Hours => L("Najbliższe 24 godziny", "Die nächsten 24 Stunden", "Next 24 hours");
+    public static string Today => L("Dzisiaj", "Heute", "Today");
+    public static string NextDays => L("Najbliższe dni", "Die nächsten Tage", "Next days");
+    public static string RainChance => L("opady", "Niederschlag", "rain");
+    public static string Wind => L("wiatr", "Wind", "wind");
     public static string WeatherPlace => L("Miejscowość", "Ort", "Place");
     public static string WeatherPlaceHint => L("Wpisz nazwę miejscowości", "Namen des Ortes eingeben", "Type the name of a place");
     public static string NoPlaceFound => L("Nie znaleziono takiej miejscowości.", "Kein passender Ort gefunden.", "No matching place found.");

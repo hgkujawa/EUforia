@@ -25,20 +25,33 @@ public sealed record WeatherPlace(string Name, string Region, double Latitude, d
     }
 }
 
-public sealed record WeatherDay(DateOnly Date, int Code, double Max, double Min);
+/// <param name="Rain">Wahrscheinlichkeit für Niederschlag in Prozent.</param>
+/// <param name="Wind">Stärkster Wind des Tages in km/h.</param>
+public sealed record WeatherDay(DateOnly Date, int Code, double Max, double Min, int Rain, double Wind);
+
+/// <param name="Time">Ortszeit am gewählten Ort.</param>
+public sealed record WeatherHour(DateTime Time, int Code, double Temperature, int Rain, bool IsDay);
 
 /// <summary>Das Wetter jetzt und an den nächsten Tagen.</summary>
-public sealed record Weather(double Temperature, int Code, bool IsDay, IReadOnlyList<WeatherDay> Days)
+public sealed record Weather(double Temperature, int Code, bool IsDay, IReadOnlyList<WeatherHour> Hours, IReadOnlyList<WeatherDay> Days)
 {
     public static Weather Parse(JsonElement root)
     {
         var now = root.GetProperty("current");
         var daily = root.GetProperty("daily");
+        // Für weit entfernte Tage fehlen manche Werte und stehen als null da.
+        static double Number(JsonElement values, string key, int i) => values.GetProperty(key)[i] is { ValueKind: JsonValueKind.Number } value ? value.GetDouble() : 0;
+        var hourly = root.GetProperty("hourly");
+        var hours = new List<WeatherHour>();
+        for (var i = 0; i < hourly.GetProperty("time").GetArrayLength(); i++)
+            hours.Add(new(DateTime.ParseExact(hourly.GetProperty("time")[i].GetString()!, "yyyy-MM-dd'T'HH:mm", CultureInfo.InvariantCulture), (int)Number(hourly, "weather_code", i),
+                Number(hourly, "temperature_2m", i), (int)Number(hourly, "precipitation_probability", i), Number(hourly, "is_day", i) == 1));
         var days = new List<WeatherDay>();
         for (var i = 0; i < daily.GetProperty("time").GetArrayLength(); i++)
             days.Add(new(DateOnly.ParseExact(daily.GetProperty("time")[i].GetString()!, "yyyy-MM-dd", CultureInfo.InvariantCulture),
-                daily.GetProperty("weather_code")[i].GetInt32(), daily.GetProperty("temperature_2m_max")[i].GetDouble(), daily.GetProperty("temperature_2m_min")[i].GetDouble()));
-        return new(now.GetProperty("temperature_2m").GetDouble(), now.GetProperty("weather_code").GetInt32(), now.GetProperty("is_day").GetInt32() == 1, days);
+                (int)Number(daily, "weather_code", i), Number(daily, "temperature_2m_max", i), Number(daily, "temperature_2m_min", i),
+                (int)Number(daily, "precipitation_probability_max", i), Number(daily, "wind_speed_10m_max", i)));
+        return new(now.GetProperty("temperature_2m").GetDouble(), now.GetProperty("weather_code").GetInt32(), now.GetProperty("is_day").GetInt32() == 1, hours, days);
     }
 
     /// <summary>Ganze Grad, ohne "-0".</summary>

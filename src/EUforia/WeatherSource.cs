@@ -22,7 +22,8 @@ internal static class WeatherSource
         static string Round(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
         using var json = JsonDocument.Parse(await Http.GetStringAsync(
             $"https://api.open-meteo.com/v1/forecast?latitude={Round(place.Latitude)}&longitude={Round(place.Longitude)}&current=temperature_2m,weather_code,is_day"
-            + "&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=4", ct));
+            + "&hourly=temperature_2m,weather_code,precipitation_probability,is_day&forecast_hours=24"
+            + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max&timezone=auto&forecast_days=8", ct));
         return Weather.Parse(json.RootElement);
     }
 }

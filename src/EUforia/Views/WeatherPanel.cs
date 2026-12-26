@@ -52,17 +52,7 @@ public sealed partial class WeatherPanel : UserControl
     private void Show(WeatherPlace place, Weather weather)
     {
         var (card, list) = TrendsPanel.Section(place.Name);
-        var now = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Margin = new(16, 0, 16, 8) };
-        now.Children.Add(Text(Weather.Symbol(weather.Code, weather.IsDay), 32));
-        now.Children.Add(Text(Weather.Degrees(weather.Temperature), 28));
-        var state = Text(Texts.WeatherState(weather.Code), 14);
-        state.TextWrapping = TextWrapping.Wrap;
-        state.MaxWidth = 140;
-        now.Children.Add(state);
-        AutomationProperties.SetName(now, $"{Weather.Degrees(weather.Temperature)}, {state.Text}");
-        list.Children.Add(now);
-
-        var days = new Grid { Margin = new(16, 0, 16, 8) };
+        var days = new Grid();
         foreach (var (day, i) in weather.Days.Skip(1).Take(3).Select((d, i) => (d, i)))
         {
             days.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
@@ -75,23 +65,50 @@ public sealed partial class WeatherPanel : UserControl
             Grid.SetColumn(cell, i);
             days.Children.Add(cell);
         }
-        list.Children.Add(days);
-
-        // Die Lizenz der Daten (CC BY 4.0) verlangt die Quelle mit Link.
-        var source = Small("");
+        // Ein Klick öffnet die ganze Vorhersage.
+        var open = new Button
+        {
+            Content = new StackPanel { Spacing = 8, Children = { Now(weather, 32, 28), days } }, Padding = new(16, 0, 16, 8), BorderThickness = new(0), CornerRadius = new(0),
+            Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent), HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
+        };
+        AutomationProperties.SetName(open, $"{Texts.OpenForecast}: {place.Name}, {Weather.Degrees(weather.Temperature)}, {Texts.WeatherState(weather.Code)}");
+        ToolTipService.SetToolTip(open, Texts.OpenForecast);
+        open.Click += (_, _) => App.ShowWeather(place);
+        list.Children.Add(open);
+        var source = Credit();
         source.Margin = new(16, 0, 16, 4);
-        var link = new Hyperlink { UnderlineStyle = UnderlineStyle.None, Foreground = source.Foreground };
-        link.Inlines.Add(new Run { Text = Texts.WeatherSource });
-        link.Click += async (_, _) => await App.OpenAsync(new("https://open-meteo.com/"));
-        source.Inlines.Add(link);
         list.Children.Add(source);
         Content = card;
         Visibility = Visibility.Visible;
     }
 
-    private static TextBlock Text(string text, double size) => new() { Text = text, FontSize = size, VerticalAlignment = VerticalAlignment.Center };
+    internal static StackPanel Now(Weather weather, double symbolSize, double size)
+    {
+        var now = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
+        now.Children.Add(Text(Weather.Symbol(weather.Code, weather.IsDay), symbolSize));
+        now.Children.Add(Text(Weather.Degrees(weather.Temperature), size));
+        var state = Text(Texts.WeatherState(weather.Code), 14);
+        state.TextWrapping = TextWrapping.Wrap;
+        state.MaxWidth = 140;
+        now.Children.Add(state);
+        AutomationProperties.SetName(now, $"{Weather.Degrees(weather.Temperature)}, {state.Text}");
+        return now;
+    }
 
-    private static TextBlock Small(string text) => new()
+    /// <summary>Die Lizenz der Daten (CC BY 4.0) verlangt die Quelle mit Link.</summary>
+    internal static TextBlock Credit()
+    {
+        var source = Small("");
+        var link = new Hyperlink { UnderlineStyle = UnderlineStyle.None, Foreground = source.Foreground };
+        link.Inlines.Add(new Run { Text = Texts.WeatherSource });
+        link.Click += async (_, _) => await App.OpenAsync(new("https://open-meteo.com/"));
+        source.Inlines.Add(link);
+        return source;
+    }
+
+    internal static TextBlock Text(string text, double size) => new() { Text = text, FontSize = size, VerticalAlignment = VerticalAlignment.Center };
+
+    internal static TextBlock Small(string text) => new()
     {
         Text = text, Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"], Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"],
     };
