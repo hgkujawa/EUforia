@@ -185,16 +185,16 @@ public sealed class Account : IRecordWriter
         return new(json.RootElement.GetProperty("uri").GetString()!, json.RootElement.GetProperty("cid").GetString()!);
     }
 
-    public async Task<JsonObject> UploadBlobAsync(byte[] data, string mimeType)
+    public async Task<JsonObject> UploadBlobAsync(byte[] data, string mimeType, CancellationToken ct = default)
     {
-        using var json = await SendAsync(HttpMethod.Post, "/xrpc/com.atproto.repo.uploadBlob", null, CancellationToken.None, upload: (data, mimeType));
+        using var json = await SendAsync(HttpMethod.Post, "/xrpc/com.atproto.repo.uploadBlob", null, ct, upload: (data, mimeType));
         return JsonNode.Parse(json.RootElement.GetProperty("blob").GetRawText())!.AsObject();
     }
 
-    public Task<JsonObject> UploadVideoAsync(Func<Stream> open, string mimeType, IProgress<PublishStep>? progress)
+    public Task<JsonObject> UploadVideoAsync(Func<Stream> open, string mimeType, IProgress<PublishStep>? progress, CancellationToken ct = default)
     {
         var session = Session ?? throw new SessionExpiredException();
-        return VideoService.UploadAsync(http, ServiceAuthAsync, session.Did, session.Pds.Host, open, mimeType, progress);
+        return VideoService.UploadAsync(http, ServiceAuthAsync, session.Did, session.Pds.Host, open, mimeType, progress, ct);
     }
 
     /// <summary>Kurzlebige Zugangsmarke, mit der ein anderer Dienst einen einzelnen Aufruf in unserem Namen machen darf.</summary>

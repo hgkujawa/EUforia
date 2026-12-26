@@ -13,9 +13,9 @@ public interface IRecordWriter
     Task PinAsync(PostRef? post);
     Task MuteAsync(string did, bool mute);
     /// <summary>Lädt eine Datei hoch und liefert den Verweis für einen Beitrag.</summary>
-    Task<JsonObject> UploadBlobAsync(byte[] data, string mimeType);
+    Task<JsonObject> UploadBlobAsync(byte[] data, string mimeType, CancellationToken ct = default);
     /// <summary>Lädt ein Video über den Videodienst hoch, progress meldet Hochladen und Verarbeitung.</summary>
-    Task<JsonObject> UploadVideoAsync(Func<Stream> open, string mimeType, IProgress<PublishStep>? progress);
+    Task<JsonObject> UploadVideoAsync(Func<Stream> open, string mimeType, IProgress<PublishStep>? progress, CancellationToken ct = default);
 }
 
 /// <summary>Ein Video für einen neuen Beitrag.</summary>
@@ -118,11 +118,11 @@ public sealed class PostActions(IRecordWriter writer, Func<string, Task<string?>
     public Task<Post> ReplyAsync(Post parent, string text, string language, Profile author, string authorDid, InteractionSettings? interactions = null) =>
         PublishAsync(text, language, parent, author, authorDid, interactions: interactions);
 
-    /// <summary>Veröffentlicht einen Beitrag oder, mit parent, eine Antwort. Mit quote steht der zitierte Beitrag darunter.</summary>
+    /// <summary>Veröffentlicht einen Beitrag oder, mit parent, eine Antwort. Mit quote steht der zitierte Beitrag darunter. ct bricht nur das Hochladen ab.</summary>
     public async Task<Post> PublishAsync(string text, string language, Post? parent, Profile author, string authorDid,
         IReadOnlyList<ImageUpload>? images = null, VideoUpload? video = null, IProgress<PublishStep>? progress = null,
         InteractionSettings? interactions = null, LinkDraft? link = null, ImageUpload? linkImage = null, Post? quote = null,
-        IReadOnlyCollection<string>? labels = null, LongPart? part = null)
+        IReadOnlyCollection<string>? labels = null, LongPart? part = null, CancellationToken ct = default)
     {
         text = text.Trim();
         var record = new JsonObject { ["text"] = text };
@@ -143,7 +143,7 @@ public sealed class PostActions(IRecordWriter writer, Func<string, Task<string?>
                 progress?.Report(new(Texts.ImageUploading(list.Count + 1, count), (double)list.Count / count));
                 var item = new JsonObject
                 {
-                    ["image"] = await writer.UploadBlobAsync(image.Data, image.MimeType),
+                    ["image"] = await writer.UploadBlobAsync(image.Data, image.MimeType, ct),
                     ["alt"] = image.Alt.Trim(),
                     ["aspectRatio"] = new JsonObject { ["width"] = image.Width, ["height"] = image.Height },
                 };
@@ -156,7 +156,7 @@ public sealed class PostActions(IRecordWriter writer, Func<string, Task<string?>
         }
         else if (video is not null)
         {
-            var embed = new JsonObject { ["$type"] = "app.bsky.embed.video", ["video"] = await writer.UploadVideoAsync(video.Open, video.MimeType, progress) };
+            var embed = new JsonObject { ["$type"] = "app.bsky.embed.video", ["video"] = await writer.UploadVideoAsync(video.Open, video.MimeType, progress, ct) };
             if (video.Alt.Trim() is { Length: > 0 } alt) embed["alt"] = alt;
             if (video is { Width: > 0, Height: > 0 }) embed["aspectRatio"] = new JsonObject { ["width"] = video.Width, ["height"] = video.Height };
             record["embed"] = embed;
@@ -164,7 +164,7 @@ public sealed class PostActions(IRecordWriter writer, Func<string, Task<string?>
         else if (link is not null)
         {
             var external = new JsonObject { ["uri"] = link.Uri, ["title"] = link.Title, ["description"] = link.Description };
-            if (linkImage is not null) external["thumb"] = await writer.UploadBlobAsync(linkImage.Data, linkImage.MimeType);
+            if (linkImage is not null) external["thumb"] = await writer.UploadBlobAsync(linkImage.Data, linkImage.MimeType, ct);
             record["embed"] = new JsonObject { ["$type"] = "app.bsky.embed.external", ["external"] = external };
         }
         if (labels is { Count: > 0 })
@@ -185,7 +185,9 @@ public sealed class PostActions(IRecordWriter writer, Func<string, Task<string?>
             record["embed"] = quoted;
         }
         if (parent is not null) record["reply"] = new JsonObject { ["root"] = Json(parent.Root ?? parent.Ref), ["parent"] = Json(parent.Ref) };
-        progress?.Report(part is null ? new(Texts.Publishing(parent is not null)) : new(Texts.PublishingPart(part.Index, part.Count), (part.Index - 1.0) / part.Count));
+        // Ab hier entsteht der Beitrag, abbrechen ginge nur noch durch Löschen.
+        ct.ThrowIfCancellationRequested();
+        progress?.Report(part is null ? new(Texts.Publishing(parent is not null), CanCancel: false) : new(Texts.PublishingPart(part.Index, part.Count), (part.Index - 1.0) / part.Count, false));
         if (await Facets.DetectAsync(text, resolveHandle) is { Count: > 0 } facets) record["facets"] = facets;
         var created = await writer.CreateAsync("app.bsky.feed.post", record);
         if (interactions is not null)
@@ -232,10 +234,10 @@ public sealed class PostActions(IRecordWriter writer, Func<string, Task<string?>
     public async Task<Post> PublishLongAsync(IReadOnlyList<(string Before, string Text)> parts, string language, Post? parent, Profile author, string authorDid,
         IReadOnlyList<ImageUpload>? images = null, VideoUpload? video = null, IProgress<PublishStep>? progress = null,
         InteractionSettings? interactions = null, LinkDraft? link = null, ImageUpload? linkImage = null, Post? quote = null,
-        IReadOnlyCollection<string>? labels = null)
+        IReadOnlyCollection<string>? labels = null, CancellationToken ct = default)
     {
         LongPart? Mark(int i) => parts.Count == 1 ? null : new(i + 1, parts.Count, i == 0 ? null : parts[i].Before);
-        var first = await PublishAsync(parts[0].Text, language, parent, author, authorDid, images, video, progress, interactions, link, linkImage, quote, labels, Mark(0));
+        var first = await PublishAsync(parts[0].Text, language, parent, author, authorDid, images, video, progress, interactions, link, linkImage, quote, labels, Mark(0), ct);
         var rest = new List<Post>();
         for (var i = 1; i < parts.Count; i++)
             rest.Add(await PublishAsync(parts[i].Text, language, rest.LastOrDefault() ?? first, author, authorDid, progress: progress, interactions: interactions, part: Mark(i)));

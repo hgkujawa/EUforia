@@ -1075,10 +1075,10 @@ public class ActionTests
             P("a", "de", 1, "Ostsee"), P("b", "pl", 2, "ostsee", "Kraków"), P("a", "de", 3, "Kraków"),
             P("c", "de", 30, "Ostsee"),        // zu alt
             P("d", "fr", 1, "Ostsee", "Paris"), // andere Sprache
-            P("e", "de", 1, "Allein"), P("e", "de", 2, "Allein"), // nur ein Konto
+            P("e", "de", 1, "Allein"), P("e", "de", 2, "Allein", "Zweiter"), // nur ein Konto: füllt auf, aber nur einmal
             P("me", "de", 1, "Ostsee"),        // eigener Beitrag
         ], settings, "me", now);
-        Assert.AreEqual("Kraków:2, Ostsee:2", string.Join(", ", trends.Tags.Select(t => $"{t.Tag}:{t.Posts}")));
+        Assert.AreEqual("Kraków:2, Ostsee:2, Allein:2", string.Join(", ", trends.Tags.Select(t => $"{t.Tag}:{t.Posts}")));
         Assert.AreEqual("a:2, e:2", string.Join(", ", trends.Accounts.Select(a => $"{a.Did}:{a.Posts}")));
     }
 
@@ -1242,7 +1242,18 @@ public class ActionTests
         var steps = new Steps();
         var image = new ImageUpload([1], "image/jpeg", 1, 1, "");
         await new PostActions(new FakeWriter()).PublishAsync("Zwei Bilder", "de", null, new("Ich", "ich.test", null), "did:plc:me", [image, image], progress: steps);
-        CollectionAssert.AreEqual(new PublishStep[] { new(Texts.ImageUploading(1, 2), 0), new(Texts.ImageUploading(2, 2), 0.5), new(Texts.Publishing(false)) }, steps.All);
+        CollectionAssert.AreEqual(new PublishStep[] { new(Texts.ImageUploading(1, 2), 0), new(Texts.ImageUploading(2, 2), 0.5), new(Texts.Publishing(false), CanCancel: false) }, steps.All);
+    }
+
+    [TestMethod]
+    public async Task CancelledUploadPublishesNothing()
+    {
+        var writer = new FakeWriter();
+        using var cancel = new CancellationTokenSource();
+        cancel.Cancel();
+        await Assert.ThrowsAsync<OperationCanceledException>(() => new PostActions(writer).PublishLongAsync([("", "Bild")], "de", null, new("Ich", "ich.test", null), "did:plc:me",
+            [new([1], "image/jpeg", 1, 1, "")], ct: cancel.Token));
+        Assert.IsEmpty(writer.Created);
     }
 
     private sealed class VideoServer : HttpMessageHandler
@@ -1363,12 +1374,12 @@ public class ActionTests
         public Task PinAsync(PostRef? post) => Task.CompletedTask;
         public Task MuteAsync(string did, bool mute) => Task.CompletedTask;
         public List<string> Uploads { get; } = [];
-        public Task<System.Text.Json.Nodes.JsonObject> UploadVideoAsync(Func<Stream> open, string mimeType, IProgress<PublishStep>? progress)
+        public Task<System.Text.Json.Nodes.JsonObject> UploadVideoAsync(Func<Stream> open, string mimeType, IProgress<PublishStep>? progress, CancellationToken ct = default)
         {
             Uploads.Add(mimeType);
             return Task.FromResult(new System.Text.Json.Nodes.JsonObject { ["$type"] = "blob", ["mimeType"] = "video/mp4" });
         }
-        public Task<System.Text.Json.Nodes.JsonObject> UploadBlobAsync(byte[] data, string mimeType)
+        public Task<System.Text.Json.Nodes.JsonObject> UploadBlobAsync(byte[] data, string mimeType, CancellationToken ct = default)
         {
             Uploads.Add(mimeType);
             return Task.FromResult(new System.Text.Json.Nodes.JsonObject { ["$type"] = "blob", ["size"] = data.Length });

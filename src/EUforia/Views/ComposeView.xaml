@@ -40,7 +40,7 @@
                 <ProgressBar x:Name="SendingProgress" Maximum="1" />
             </StackPanel>
             <!-- Mit vielen Bildern wird der Inhalt höher als das Fenster. -->
-            <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <ScrollViewer x:Name="Body" Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <StackPanel>
             <!-- Bei einem Kommentar: der Beitrag, auf den man antwortet. -->
             <Grid x:Name="ReplyPreview" Visibility="Collapsed" Margin="16,4,16,8" Padding="0,0,0,12" ColumnSpacing="12"
@@ -157,7 +157,7 @@
                 <Button x:Name="GifButton" Grid.Column="2" Style="{StaticResource ToolButton}" Click="OnAddGif">
                     <TextBlock Text="GIF" FontWeight="SemiBold" FontSize="14" />
                 </Button>
-                <Button Grid.Column="3" Style="{StaticResource ToolButton}" Click="OnEmoji"
+                <Button x:Name="EmojiButton" Grid.Column="3" Style="{StaticResource ToolButton}" Click="OnEmoji"
                         AutomationProperties.Name="{x:Bind core:Texts.Emoji}" ToolTipService.ToolTip="{x:Bind core:Texts.EmojiHint}">
                     <FontIcon Glyph="&#xE76E;" FontSize="20" />
                 </Button>
@@ -174,6 +174,8 @@
                         </Flyout>
                     </DropDownButton.Flyout>
                 </DropDownButton>
+                <!-- Beim Hochladen statt Sprache und Zeichenzahl. -->
+                <Button x:Name="CancelButton" Grid.Column="5" Grid.ColumnSpan="2" Content="{x:Bind core:Texts.Cancel}" Click="OnCancel" CornerRadius="16" Padding="16,6" Visibility="Collapsed" />
                 <TextBlock x:Name="Remaining" Grid.Column="6" VerticalAlignment="Center" Margin="8,0,0,0" MinWidth="28" HorizontalTextAlignment="Right" />
             </Grid>
         </Grid>

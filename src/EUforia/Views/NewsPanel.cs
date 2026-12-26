@@ -71,7 +71,7 @@ public sealed partial class NewsPanel : UserControl
     private void Show()
     {
         var settings = App.Store.Settings;
-        var headlines = News.Pick(News.ForColumn(settings), posts, settings, DateTimeOffset.Now);
+        var headlines = News.Pick(News.ForColumn(settings), posts, settings, DateTimeOffset.Now, count: 4);
         Visibility = headlines.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         var (card, list) = TrendsPanel.Section(Texts.News);
         foreach (var headline in headlines)

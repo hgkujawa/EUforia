@@ -779,17 +779,33 @@ public sealed partial class ComposeView : UserControl
         SendingText.Text = step.Text;
         SendingProgress.IsIndeterminate = step.Done is null;
         SendingProgress.Value = step.Done ?? 0;
+        // Kurze Beiträge ohne Medien sind sofort fertig, dort bliebe zum Abbrechen keine Zeit.
+        if (sending && step.CanCancel && CancelButton.Visibility == Visibility.Collapsed)
+        {
+            LanguageButton.Visibility = Remaining.Visibility = Visibility.Collapsed;
+            CancelButton.Visibility = Visibility.Visible;
+        }
+        CancelButton.IsEnabled = step.CanCancel && cancel is { IsCancellationRequested: false };
+    }
+
+    private CancellationTokenSource? cancel;
+
+    private void OnCancel(object sender, RoutedEventArgs e)
+    {
+        CancelButton.IsEnabled = false;
+        cancel?.Cancel();
     }
 
     private async void OnSend(object sender, RoutedEventArgs e)
     {
         if (sending || !SendButton.IsEnabled) return;
         sending = true;
-        PostBox.IsEnabled = SendButton.IsEnabled = ImageButton.IsEnabled = VideoButton.IsEnabled = GifButton.IsEnabled = false;
+        PostBox.IsEnabled = SendButton.IsEnabled = ImageButton.IsEnabled = VideoButton.IsEnabled = GifButton.IsEnabled = EmojiButton.IsEnabled = false;
         // Während des Sendens ändert sich am Beitrag nichts mehr.
-        Content.IsHitTestVisible = false;
+        Body.IsHitTestVisible = Buttons.IsHitTestVisible = false;
+        cancel = new();
         AttachNote.Visibility = Visibility.Collapsed;
-        ShowStep(new(Texts.Publishing(replyTo is not null)));
+        ShowStep(new(Texts.Publishing(replyTo is not null), CanCancel: false));
         // Unsichtbar statt entfernt, damit die Zeile ihre Höhe behält.
         Buttons.Opacity = 0;
         SendingPanel.Visibility = Visibility.Visible;
@@ -802,7 +818,7 @@ public sealed partial class ComposeView : UserControl
                 new Progress<PublishStep>(ShowStep), Interactions.Value,
                 gif is not null ? gif.ToLinkDraft(gifAlt) : images.Count == 0 && video is null ? linkCard : null,
                 gif is not null ? gifStill : images.Count == 0 && video is null ? linkImage : null, quoting,
-                HasMedia ? warnings.Where(w => w.Box.IsChecked == true).Select(w => w.Label).ToList() : null);
+                HasMedia ? warnings.Where(w => w.Box.IsChecked == true).Select(w => w.Label).ToList() : null, cancel.Token);
             if (App.Store.Settings.ReplyLanguage != language) App.Store.SaveSettings(App.Store.Settings with { ReplyLanguage = language });
             Close();
             if (parent is not null)
@@ -812,6 +828,8 @@ public sealed partial class ComposeView : UserControl
             }
             else App.ShowNotice(Texts.Published, Texts.ShowPost, () => App.ShowThread(post.AtUri));
         }
+        // Abgebrochen: Text und Bilder bleiben zum Weiterschreiben stehen.
+        catch (OperationCanceledException) when (cancel.IsCancellationRequested) { }
         catch (Exception ex)
         {
             App.ShowError(ex);
@@ -819,7 +837,9 @@ public sealed partial class ComposeView : UserControl
         finally
         {
             sending = false;
-            Content.IsHitTestVisible = PostBox.IsEnabled = true;
+            Body.IsHitTestVisible = Buttons.IsHitTestVisible = PostBox.IsEnabled = EmojiButton.IsEnabled = true;
+            CancelButton.Visibility = Visibility.Collapsed;
+            LanguageButton.Visibility = Remaining.Visibility = Visibility.Visible;
             SendingPanel.Visibility = Visibility.Collapsed;
             Buttons.Opacity = 1;
             OnTextChanged(this, null);

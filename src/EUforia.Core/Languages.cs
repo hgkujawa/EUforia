@@ -107,6 +107,9 @@ public sealed record AppSettings
     /// <summary>In der rechten Spalte zeigen, worüber auf Bluesky gerade am meisten geschrieben wird.</summary>
     public bool ShowTopics { get; init; } = true;
 
+    /// <summary>In der rechten Spalte die Liste der aktivsten Konten aufgeklappt.</summary>
+    public bool ActiveAccountsOpen { get; init; }
+
     /// <summary>Wie viel vom Video durch die Steuerleiste zu sehen ist, in Prozent. Mehr als 80 gibt es nicht, sonst wären die Knöpfe auf manchen Bildern unsichtbar.</summary>
     public int VideoBarTransparency { get; init; } = 50;
 

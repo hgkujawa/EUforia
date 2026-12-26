@@ -9,12 +9,15 @@ public sealed record Trends(IReadOnlyList<TrendingTag> Tags, IReadOnlyList<Activ
 {
     public static readonly TimeSpan Window = TimeSpan.FromHours(24);
 
+    // So viele Hashtags sollen es wenigstens sein.
+    private const int FewTags = 4;
+
     public bool IsEmpty => Tags.Count == 0 && Accounts.Count == 0;
 
     /// <summary>
     /// Zählt eigene Beiträge der Konten, nicht ihre Reposts, aus den letzten 24 Stunden und nur in den gewählten
-    /// Sprachen. Ein Hashtag zählt je Beitrag einmal, Groß- und Kleinschreibung egal, und erst ab zwei Beiträgen
-    /// von verschiedenen Konten, damit niemand allein einen Trend macht.
+    /// Sprachen. Ein Hashtag zählt je Beitrag einmal, Groß- und Kleinschreibung egal. Vorn stehen die, die mehrere
+    /// Konten benutzen. Wer wenigen Konten folgt, bekäme so oft gar keine; dann füllen einzelne auf, von jedem Konto höchstens einer.
     /// </summary>
     public static Trends From(IEnumerable<Post> posts, AppSettings settings, string? ownDid, DateTimeOffset now, int tags = 6, int accounts = 5)
     {
@@ -24,13 +27,15 @@ public sealed record Trends(IReadOnlyList<TrendingTag> Tags, IReadOnlyList<Activ
             .DistinctBy(p => p.AtUri)
             .ToList();
 
-        var tagList = recent
+        var ranked = recent
             .SelectMany(p => p.Text.Where(s => s.Tag is { Length: > 0 }).Select(s => s.Tag!).DistinctBy(t => t.ToLowerInvariant()).Select(t => (Tag: t, p.AuthorDid)))
             .GroupBy(t => t.Tag.ToLowerInvariant())
-            .Select(g => (Tag: g.GroupBy(t => t.Tag).OrderByDescending(v => v.Count()).First().Key, Posts: g.Count(), Authors: g.Select(t => t.AuthorDid).Distinct().Count()))
-            .Where(t => t.Posts >= 2 && t.Authors >= 2)
+            .Select(g => (Tag: g.GroupBy(t => t.Tag).OrderByDescending(v => v.Count()).First().Key, Posts: g.Count(), Authors: g.Select(t => t.AuthorDid).Distinct().Count(), g.First().AuthorDid))
             .OrderByDescending(t => t.Posts).ThenByDescending(t => t.Authors).ThenBy(t => t.Tag, StringComparer.OrdinalIgnoreCase)
-            .Take(tags)
+            .ToList();
+        var shared = ranked.Where(t => t.Authors >= 2).Take(tags).ToList();
+        var tagList = shared
+            .Concat(ranked.Where(t => t.Authors == 1).DistinctBy(t => t.AuthorDid).Take(Math.Max(0, FewTags - shared.Count)))
             .Select(t => new TrendingTag(t.Tag, t.Posts))
             .ToList();
 

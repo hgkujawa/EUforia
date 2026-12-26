@@ -2,8 +2,8 @@ using System.Net;
 
 namespace EUforia.Core;
 
-/// <summary>Woran die App beim Veröffentlichen gerade arbeitet. Done von 0 bis 1, null ohne bekannten Fortschritt.</summary>
-public sealed record PublishStep(string Text, double? Done = null);
+/// <summary>Woran die App beim Veröffentlichen gerade arbeitet. Done von 0 bis 1, null ohne bekannten Fortschritt. CanCancel, solange noch nichts veröffentlicht ist.</summary>
+public sealed record PublishStep(string Text, double? Done = null, bool CanCancel = true);
 
 /// <summary>Sendet eine Datei stückweise und meldet nach jedem Stück den gesendeten Anteil.</summary>
 internal sealed class ReportingContent(Stream file, Action<double> sent) : HttpContent

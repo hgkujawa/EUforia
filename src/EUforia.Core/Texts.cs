@@ -611,6 +611,8 @@ public static class Texts
         "Für die gewählten Sprachen gibt es noch keine Medien. Aktuelles gibt es auf Polnisch, Deutsch und Englisch.", "There are no news outlets for the selected languages yet. News is available in Polish, German and English.");
     public static string SignInForNews => L("Zaloguj się, aby zobaczyć aktualności.", "Melde dich an, um Aktuelles zu sehen.", "Sign in to see the news.");
     public static string News => L("Aktualności", "Aktuelles", "News");
+    public static string Expand => L("rozwiń", "aufklappen", "expand");
+    public static string Collapse => L("zwiń", "zuklappen", "collapse");
     public static string TrendsNote => L("Z Twojej osi czasu, ostatnie 24 godziny", "Aus deiner Timeline, letzte 24 Stunden", "From your timeline, last 24 hours");
     public static string PostsCount(int count) => L(count == 1 ? "1 wpis" : count % 10 is >= 2 and <= 4 && count % 100 is < 12 or > 14 ? $"{count} wpisy" : $"{count} wpisów", count == 1 ? "1 Beitrag" : $"{count} Beiträge", count == 1 ? "1 post" : $"{count} posts");
     public static string Feedback => L("Opinie i błędy", "Feedback und Fehler", "Feedback and bugs");

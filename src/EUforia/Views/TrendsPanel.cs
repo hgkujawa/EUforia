@@ -86,7 +86,8 @@ public sealed partial class TrendsPanel : UserControl
         }
         if (trends.Accounts.Count > 0)
         {
-            var accounts = AddSection(Texts.ActiveAccounts);
+            var accounts = AddSection(Texts.ActiveAccounts, App.Store.Settings.ActiveAccountsOpen,
+                open => App.Store.SaveSettings(App.Store.Settings with { ActiveAccountsOpen = open }));
             foreach (var account in trends.Accounts)
             {
                 var picture = new PersonPicture
@@ -104,16 +105,33 @@ public sealed partial class TrendsPanel : UserControl
         });
     }
 
-    private StackPanel AddSection(string title)
+    private StackPanel AddSection(string title, bool? open = null, Action<bool>? toggled = null)
     {
-        var (card, list) = Section(title);
+        var (card, list) = Section(title, open, toggled);
         panel.Children.Add(card);
         return list;
     }
 
-    internal static (Border Card, StackPanel List) Section(string title)
+    internal static (Border Card, StackPanel List) Section(string title, bool? open = null, Action<bool>? toggled = null)
     {
-        var list = new StackPanel();
+        var list = new StackPanel { Visibility = open == false ? Visibility.Collapsed : Visibility.Visible };
+        FrameworkElement heading = new TextBlock { Text = title, Margin = new(16, 0, 16, 4), Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"] };
+        // Mit open lässt sich der Abschnitt über seine Überschrift auf- und zuklappen.
+        if (open is { } isOpen)
+        {
+            heading.Margin = new(0);
+            var arrow = new FontIcon { Glyph = isOpen ? "\uE70E" : "\uE70D", FontSize = 12, HorizontalAlignment = HorizontalAlignment.Right };
+            var button = new Button
+            {
+                Content = new Grid { Children = { heading, arrow } }, Padding = new(16, 4, 16, 4), BorderThickness = new(0), CornerRadius = new(0),
+                Background = new SolidColorBrush(Colors.Transparent), HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                // Sonst spränge der Fokus nach dem Klick ins Suchfeld.
+                AllowFocusOnInteraction = false,
+            };
+            AutomationProperties.SetName(button, $"{title}: {(isOpen ? Texts.Collapse : Texts.Expand)}");
+            button.Click += (_, _) => toggled?.Invoke(!isOpen);
+            heading = button;
+        }
         var card = new Border
         {
             CornerRadius = new(8), Padding = new(0, 12, 0, 8), BorderThickness = new(1),
@@ -124,7 +142,7 @@ public sealed partial class TrendsPanel : UserControl
                 Spacing = 4,
                 Children =
                 {
-                    new TextBlock { Text = title, Margin = new(16, 0, 16, 4), Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"] },
+                    heading,
                     list,
                 },
             },
