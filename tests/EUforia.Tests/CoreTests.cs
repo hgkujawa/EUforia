@@ -1531,6 +1531,7 @@ public class SignInTests
     }
 
     [TestMethod]
+    [DoNotParallelize]
     public void AgeIsReadable()
     {
         var now = new DateTimeOffset(2026, 12, 23, 12, 0, 0, TimeSpan.Zero);
