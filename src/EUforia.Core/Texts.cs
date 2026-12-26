@@ -590,12 +590,12 @@ public static class Texts
     public static string ScopeMissing => L("Ta funkcja wymaga uprawnienia, którego brakuje w Twoim logowaniu. Wyloguj się i zaloguj ponownie.",
         "Für diese Funktion fehlt deiner Anmeldung ein Recht. Bitte melde dich ab und neu an.",
         "Your sign-in is missing a permission for this feature. Please sign out and sign in again.");
-    public static string Topics => L("Tematy na Bluesky", "Themen auf Bluesky", "Topics on Bluesky");
+    public static string Topics => L("W ATmosferze", "In der ATmosphäre", "In the ATmosphere");
     public static string Topic => L("Temat", "Thema", "Topic");
-    public static string ShowTopics => L("Pokazuj tematy z Bluesky", "Themen auf Bluesky anzeigen", "Show topics on Bluesky");
-    public static string ShowTopicsHint => L("W prawej kolumnie widać, o czym na całym świecie najwięcej się teraz pisze. Bluesky podaje te tematy tylko po angielsku.",
-        "In der rechten Spalte steht, worüber weltweit gerade am meisten geschrieben wird. Bluesky liefert diese Themen nur auf Englisch.",
-        "The right column shows what people around the world are writing about most right now. Bluesky only provides these topics in English.");
+    public static string ShowTopics => L("Pokazuj tematy z ATmosfery", "Themen aus der ATmosphäre anzeigen", "Show topics from the ATmosphere");
+    public static string ShowTopicsHint => L("W prawej kolumnie widać, o czym najwięcej pisze się teraz w ATmosferze, czyli w całej sieci Bluesky, Eurosky i innych. Tematy zestawia Bluesky, tylko po angielsku.",
+        "In der rechten Spalte steht, worüber in der ATmosphäre, also im ganzen Netz von Bluesky, Eurosky und anderen, gerade am meisten geschrieben wird. Zusammengestellt werden die Themen von Bluesky, nur auf Englisch.",
+        "The right column shows what people are writing about most right now in the ATmosphere, the whole network of Bluesky, Eurosky and others. Bluesky puts these topics together, in English only.");
     public static string PopularTags => L("Popularne hashtagi", "Beliebte Hashtags", "Popular hashtags");
     public static string ActiveAccounts => L("Najaktywniejsze konta", "Aktivste Konten", "Most active accounts");
     public static string NewsOutlets => L("Źródła", "Quellen", "Sources");
