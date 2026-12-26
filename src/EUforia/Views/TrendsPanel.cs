@@ -59,9 +59,9 @@ public sealed partial class TrendsPanel : UserControl
             {
                 var result = await Source.TimelineAsync(cursor, ct);
                 collected.AddRange(result.Posts);
-                // Genug, sobald die Timeline über die 24 Stunden hinaus reicht.
+                // Genug, sobald die Timeline über die 24 Stunden hinaus reicht. Geteilte Beiträge sagen darüber nichts, sie können Jahre alt sein.
                 if (result.Cursor is null || result.Cursor == cursor || result.Posts.Count == 0
-                    || result.Posts.Min(p => p.CreatedAt) < DateTimeOffset.Now - Trends.Window) break;
+                    || result.Posts.LastOrDefault(p => p.RepostedBy is null)?.CreatedAt < DateTimeOffset.Now - Trends.Window) break;
                 cursor = result.Cursor;
             }
             if (ct.IsCancellationRequested) return;
