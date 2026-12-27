@@ -125,9 +125,9 @@ EUforia braucht ein Konto im AT Protocol. Für die Prüfer ein eigenes Testkonto
 
 ## Neuerungen nach 1.4.0 (noch ohne Versionsnummer)
 
-- pl: Po przywróceniu okna z zasobnika systemowego EUforia pobiera nowe wpisy, powiadomienia i czaty. Miejsce czytania zostaje zachowane. Wpisy w innych językach przetłumaczysz jednym kliknięciem: tekst otwiera się w DeepL w przeglądarce.
-- de: Holst du das Fenster aus dem Infobereich zurück, lädt EUforia neue Beiträge, Mitteilungen und Chats. Deine Lesestelle bleibt erhalten. Fremdsprachige Beiträge übersetzt du mit einem Klick: Der Text öffnet sich bei DeepL im Browser.
-- en: When you bring the window back from the notification area, EUforia loads new posts, notifications and chats. Your reading position is kept. Translate posts in other languages with one click: the text opens in DeepL in your browser.
+- pl: Po przywróceniu okna z zasobnika systemowego EUforia pobiera nowe wpisy, powiadomienia i czaty. Miejsce czytania zostaje zachowane. Wpisy w innych językach przetłumaczysz z menu „…”: tekst otwiera się w DeepL w przeglądarce.
+- de: Holst du das Fenster aus dem Infobereich zurück, lädt EUforia neue Beiträge, Mitteilungen und Chats. Deine Lesestelle bleibt erhalten. Fremdsprachige Beiträge übersetzt du über das Menü „…“: Der Text öffnet sich bei DeepL im Browser.
+- en: When you bring the window back from the notification area, EUforia loads new posts, notifications and chats. Your reading position is kept. Translate posts in other languages from the “…” menu: the text opens in DeepL in your browser.
 
 ## Neuerungen 1.4.0
 

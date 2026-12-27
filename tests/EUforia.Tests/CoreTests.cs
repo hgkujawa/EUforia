@@ -28,15 +28,13 @@ public class FeedTests
 
     [TestMethod]
     [DoNotParallelize]
-    public void ForeignPostsOpenInDeepL()
+    public void PostsOpenInDeepL()
     {
         try
         {
             Texts.Use("pl");
-            Assert.IsTrue(Translator.IsForeign(Parse("""{"text":"Hallo","langs":["de-AT"]}""")));
-            Assert.IsFalse(Translator.IsForeign(Parse("""{"text":"Cześć","langs":["de","pl-PL"]}""")));
-            Assert.IsFalse(Translator.IsForeign(Parse("""{"text":"Hallo"}""")));
-            Assert.IsFalse(Translator.IsForeign(Parse("""{"text":"🎄 2026!","langs":["de"]}""")));
+            Assert.IsTrue(Translator.HasText(Parse("""{"text":"Hallo"}""")));
+            Assert.IsFalse(Translator.HasText(Parse("""{"text":"🎄 2026!"}""")));
             Assert.AreEqual(@"https://www.deepl.com/translator#de/pl/Und%5C%2Foder%20100%25%20%23Test%0Aa%5C%5Cb%5C%7Cc",
                 Translator.ToDeepL(Parse("""{"text":"Und/oder 100% #Test\na\\b|c","langs":["de"]}""")).AbsoluteUri);
             Assert.StartsWith("https://www.deepl.com/translator#en/pl/", Translator.ToDeepL(Parse("""{"text":"こんにちは","langs":["ja"]}""")).AbsoluteUri);

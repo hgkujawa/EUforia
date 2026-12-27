@@ -6,9 +6,6 @@ public static class Translator
     // Ohne Anmeldung nimmt DeepL nur kurze Texte an.
     public const int MaxLength = 1500;
 
-    /// <summary>Wahr, wenn der Beitrag Text in einer anderen Sprache als der der App hat. Ohne Angabe der Sprache ist das nicht bekannt.</summary>
-    public static bool IsForeign(Post post) => HasText(post) && post.Languages.Count > 0 && !post.Languages.Any(l => Same(l, Texts.Language));
-
     /// <summary>Wahr, wenn es außer Links, Erwähnungen, Hashtags und Emojis etwas zu übersetzen gibt.</summary>
     public static bool HasText(Post post) => post.FullText.Any(t => t is { Link: null, MentionedDid: null, Tag: null } && t.Text.Any(char.IsLetter));
 
@@ -29,6 +26,4 @@ public static class Translator
     }
 
     private static string Code(string tag) => tag.Split('-')[0].ToLowerInvariant();
-
-    private static bool Same(string tag, string language) => Code(tag) == language;
 }
