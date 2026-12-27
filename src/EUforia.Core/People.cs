@@ -16,6 +16,12 @@ public sealed record PeoplePage(IReadOnlyList<Profile> People, string? Cursor)
             .Select(l => FeedParser.ParseProfile(l.GetProperty("actor")))],
         FeedParser.Str(response, "cursor"));
 
+    /// <summary>Die Konten einer Liste; dort stecken sie jeweils in "subject".</summary>
+    public static PeoplePage ParseList(JsonElement response) => new(
+        [.. FeedParser.Items(response, "items").Where(i => i.TryGetProperty("subject", out var s) && FeedParser.Str(s, "did") is not null)
+            .Select(i => FeedParser.ParseProfile(i.GetProperty("subject")))],
+        FeedParser.Str(response, "cursor"));
+
     /// <summary>Suchergebnisse, ohne Konten mit Warnhinweisen für Erwachseneninhalte.</summary>
     public static PeoplePage ParseSearch(JsonElement response) => new(FeedParser.ParseActors(response), FeedParser.Str(response, "cursor"));
 

@@ -18,9 +18,12 @@
                 </Style>
             </ListView.ItemContainerStyle>
             <ListView.Header>
+                <StackPanel>
+                <ContentPresenter x:Name="TopContent" HorizontalContentAlignment="Stretch" />
                 <StackPanel x:Name="Hint" Padding="16,12" Spacing="8" Visibility="Collapsed">
                     <TextBlock Text="{x:Bind core:Texts.PeopleIncomplete}" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                     <Button Content="{x:Bind core:Texts.GoToSignIn}" Click="OnSignIn" />
+                </StackPanel>
                 </StackPanel>
             </ListView.Header>
             <ListView.Footer>

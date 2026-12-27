@@ -24,6 +24,33 @@ public static class Source
         savedNow[post.AtUri] = save;
     }
 
+    public static async Task<TimelinePage> FeedAsync(string uri, string? cursor, CancellationToken ct)
+    {
+        _ = Handles.LearnFeedAsync(uri);
+        var page = await LoadFeedAsync(uri, cursor, ct);
+        return page with { Posts = [.. page.Posts.Select(p => p with { FeedUri = uri })] };
+    }
+
+    /// <summary>
+    /// Ein Feed, den man gezielt öffnet. Seine Beiträge sind oft englisch, und man will sie sehen,
+    /// also gilt der Sprachfilter nicht, wohl aber alles Stummgeschaltete.
+    /// </summary>
+    public static async Task<TimelinePage> OpenedFeedAsync(string uri, string? cursor, CancellationToken ct)
+    {
+        var page = await FeedAsync(uri, cursor, ct);
+        var settings = App.Store.Settings;
+        return page with { Posts = [.. page.Posts.Where(p => !p.AuthorIsMuted && !settings.Mutes(p) && !settings.HiddenPosts.Contains(p.AtUri))] };
+    }
+
+    /// <summary>Ob "Mehr davon" und "Weniger davon" gehen, ohne sich vorher neu anzumelden.</summary>
+    public static bool CanRateFeeds => Demo || App.Account.CanRateFeeds;
+
+    public static Task RateAsync(Post post, bool more, string service) => Demo ? Task.CompletedTask : App.Account.RateAsync(post, more, service);
+
+    /// <summary>Die Konten einer Liste; angemeldet auch mit der Angabe, wem man schon folgt.</summary>
+    public static Task<PeoplePage> ListPeopleAsync(string list, string? cursor, CancellationToken ct) =>
+        Demo || App.Account.Session is null ? Handles.ListPeopleAsync(list, cursor, ct) : App.Account.GetListPeopleAsync(list, cursor, ct);
+
     /// <summary>Falsch, wenn die Anmeldung noch aus einer Version ohne diese Listen stammt; dann fehlen manche Konten.</summary>
     public static bool CanListPeople => Demo || App.Account.CanListPeople;
 
@@ -109,7 +136,7 @@ public static class Source
             : App.Account.GetTimelineAsync(cursor, ct));
     }
 
-    public static Task<TimelinePage> FeedAsync(string uri, string? cursor, CancellationToken ct) => Demo
+    private static Task<TimelinePage> LoadFeedAsync(string uri, string? cursor, CancellationToken ct) => Demo
         ? DemoAsync($"app.bsky.feed.getFeed?feed={Uri.EscapeDataString(uri)}", cursor, ct)
         : App.Account.GetFeedAsync(uri, App.Store.Settings.Languages, cursor, ct);
 
@@ -361,7 +388,7 @@ public static class Source
 
     public static Task<TimelinePage> TimelineAsync(string? cursor, CancellationToken ct) => App.Account.GetTimelineAsync(cursor, ct);
 
-    public static Task<TimelinePage> FeedAsync(string uri, string? cursor, CancellationToken ct) =>
+    private static Task<TimelinePage> LoadFeedAsync(string uri, string? cursor, CancellationToken ct) =>
         App.Account.GetFeedAsync(uri, App.Store.Settings.Languages, cursor, ct);
 
     public static Task<IReadOnlyList<FeedInfo>> FindFeedsAsync(string query, CancellationToken ct) => App.Account.FindFeedsAsync(query, ct);

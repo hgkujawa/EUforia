@@ -15,6 +15,9 @@ public sealed partial class PeopleListView : UserControl
 
     private bool attached;
 
+    /// <summary>Steht über den Konten und rollt mit.</summary>
+    public object? Top { get => TopContent.Content; set => TopContent.Content = value; }
+
     public PeopleListView()
     {
         InitializeComponent();

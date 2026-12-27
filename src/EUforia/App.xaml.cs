@@ -202,6 +202,10 @@ public partial class App : Application
 
     public static void ShowTopic(Topic topic) => window?.ShowTopic(topic);
 
+    public static void ShowFeed(FeedInfo feed) => window?.ShowFeed(feed);
+
+    public static void ShowStarterPack(StarterPack pack) => window?.ShowStarterPack(pack);
+
     public static void ShowPeople(Profile profile, bool follows) => window?.ShowPeople(new(profile.Did, profile.Name, follows));
 
     public static bool IsClosed => window is null;

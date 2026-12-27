@@ -42,6 +42,48 @@ public static class Handles
         return EUforia.Core.Topic.Parse(json.RootElement);
     }
 
+    /// <summary>Die Feeds, die ein Konto anbietet.</summary>
+    public static async Task<IReadOnlyList<EUforia.Core.FeedInfo>> FeedsOfAsync(string did, CancellationToken ct)
+    {
+        using var json = await JsonAsync($"app.bsky.feed.getActorFeeds?limit=100&actor={Uri.EscapeDataString(did)}", null, ct);
+        return EUforia.Core.FeedParser.ParseFeeds(json.RootElement);
+    }
+
+    public static async Task<IReadOnlyList<EUforia.Core.StarterPack>> StarterPacksOfAsync(string did, CancellationToken ct)
+    {
+        using var json = await JsonAsync($"app.bsky.graph.getActorStarterPacks?limit=100&actor={Uri.EscapeDataString(did)}", null, ct);
+        return EUforia.Core.StarterPack.ParseAll(json.RootElement);
+    }
+
+    public static async Task<EUforia.Core.StarterPack?> StarterPackAsync(string uri, CancellationToken ct)
+    {
+        using var json = await JsonAsync($"app.bsky.graph.getStarterPack?starterPack={Uri.EscapeDataString(uri)}", null, ct);
+        return EUforia.Core.StarterPack.ParseOne(json.RootElement);
+    }
+
+    public static async Task<EUforia.Core.PeoplePage> ListPeopleAsync(string list, string? cursor, CancellationToken ct)
+    {
+        using var json = await JsonAsync($"app.bsky.graph.getList?limit=100&list={Uri.EscapeDataString(list)}", cursor, ct);
+        return EUforia.Core.PeoplePage.ParseList(json.RootElement);
+    }
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string?> ratingServices = [];
+
+    /// <summary>Der Betreiber eines Feeds, wenn er Rückmeldungen annimmt und das schon bekannt ist.</summary>
+    public static string? RatingServiceOf(string? feedUri) => feedUri is null ? null : ratingServices.GetValueOrDefault(feedUri);
+
+    /// <summary>Fragt einmal je Feed, ob er Rückmeldungen annimmt. Ohne Antwort fehlen nur die beiden Menüpunkte.</summary>
+    public static async Task LearnFeedAsync(string feedUri)
+    {
+        if (!ratingServices.TryAdd(feedUri, null)) return;
+        try
+        {
+            using var json = await JsonAsync($"app.bsky.feed.getFeedGenerators?feeds={Uri.EscapeDataString(feedUri)}", null, default);
+            ratingServices[feedUri] = EUforia.Core.FeedRating.ServiceOf(json.RootElement);
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException) { ratingServices.TryRemove(feedUri, out _); }
+    }
+
     private static async Task<System.Text.Json.JsonDocument> JsonAsync(string call, string? cursor, CancellationToken ct) =>
         System.Text.Json.JsonDocument.Parse(await Http.GetStringAsync("https://public.api.bsky.app/xrpc/" + call
             + (cursor is null ? "" : $"&cursor={Uri.EscapeDataString(cursor)}"), ct));

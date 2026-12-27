@@ -116,6 +116,15 @@ public sealed class Account : IRecordWriter
         }
     }
 
+    /// <summary>Ob die Anmeldung Rückmeldungen an Feeds erlaubt; Anmeldungen vor dieser Funktion tun das nicht.</summary>
+    public bool CanRateFeeds => Session is { } session && OAuthClient.Allows(session, "app.bsky.feed.sendInteractions");
+
+    /// <summary>Sagt dem Betreiber eines Feeds, dass er mehr oder weniger Beiträge wie diesen zeigen soll.</summary>
+    /// <param name="service">Die DID des Betreibers; der eigene Server reicht den Aufruf dorthin weiter.</param>
+    public async Task RateAsync(Post post, bool more, string service) =>
+        (await SendAsync(HttpMethod.Post, "/xrpc/app.bsky.feed.sendInteractions", FeedRating.Body(post, more).ToJsonString(), CancellationToken.None,
+            proxy: service + "#bsky_fg")).Dispose();
+
     public TimeSpan FeedRetryDelay { get; init; } = TimeSpan.FromSeconds(1);
 
     /// <summary>Beliebte Feeds, mit Suchtext die passenden.</summary>
@@ -463,6 +472,14 @@ public sealed class Account : IRecordWriter
     {
         using var json = await GetAsync($"/xrpc/app.bsky.graph.getListsWithMembership?limit=100&actor={Uri.EscapeDataString(did)}", ct);
         return ListParser.ParseMemberships(json.RootElement);
+    }
+
+    /// <summary>Die Konten einer Liste, etwa eines Startpakets.</summary>
+    public async Task<PeoplePage> GetListPeopleAsync(string list, string? cursor, CancellationToken ct = default)
+    {
+        using var json = await GetAsync($"/xrpc/app.bsky.graph.getList?limit=100&list={Uri.EscapeDataString(list)}"
+            + (cursor is null ? "" : $"&cursor={Uri.EscapeDataString(cursor)}"), ct);
+        return PeoplePage.ParseList(json.RootElement);
     }
 
     /// <summary>Abonnierte Moderationslisten: blockierte oder stummgeschaltete.</summary>

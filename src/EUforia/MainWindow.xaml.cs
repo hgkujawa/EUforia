@@ -251,6 +251,10 @@ public sealed partial class MainWindow : Window
 
     public void ShowTopic(Topic topic) => ContentFrame.Navigate(typeof(TopicView), topic);
 
+    public void ShowFeed(FeedInfo feed) => ContentFrame.Navigate(typeof(FeedView), feed);
+
+    public void ShowStarterPack(StarterPack pack) => ContentFrame.Navigate(typeof(StarterPackView), pack);
+
     public void ShowPeople(PeopleRequest request) => ContentFrame.Navigate(typeof(PeopleView), request);
 
     /// <summary>Ob der Editor oder ein großes Bild über dem Inhalt liegt.</summary>

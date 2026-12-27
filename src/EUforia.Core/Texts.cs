@@ -57,6 +57,7 @@ public static class Texts
         "A feed is a list of posts its author puts together by their own rules. Pinned feeds appear on the home page. Your choice only applies in EUforia.");
     public static string FollowingInfo => L("Wpisy osób, które obserwujesz. Zawsze na pierwszym miejscu.",
         "Beiträge der Leute, denen du folgst. Immer an erster Stelle.", "Posts from people you follow. Always first.");
+    public static string Feed => L("Kanał", "Feed", "Feed");
     public static string FeedBy(string handle) => L($"Autor: @{handle}", $"Von @{handle}", $"By @{handle}");
     public static string Pin => L("Przypnij", "Anheften", "Pin");
     public static string Unpin => L("Odepnij", "Lösen", "Unpin");
@@ -462,6 +463,10 @@ public static class Texts
     public static string CopyText => L("Kopiuj tekst", "Text kopieren", "Copy text");
     public static string CopyLink => L("Kopiuj link", "Link kopieren", "Copy link");
     public static string OpenInBrowserMenu => L("Otwórz w przeglądarce", "Im Browser öffnen", "Open in browser");
+    public static string MoreLikeThis => L("Więcej takich wpisów", "Mehr davon anzeigen", "Show more like this");
+    public static string LessLikeThis => L("Mniej takich wpisów", "Weniger davon anzeigen", "Show less like this");
+    public static string FeedRated => L("Opinia trafiła do autora kanału.", "Deine Rückmeldung ging an den Feed.", "Your feedback was sent to the feed.");
+    public static string FeedRatingNeedsSignIn => L("Ta funkcja jest nowa i wymaga jednorazowego ponownego zalogowania.", "Diese Funktion ist neu. Dafür musst du dich einmal neu anmelden.", "This feature is new. You need to sign in again once to use it.");
     public static string HidePost => L("Ukryj ten wpis", "Diesen Beitrag ausblenden", "Hide this post");
     public static string PostHidden => L("Wpis został ukryty.", "Der Beitrag ist ausgeblendet.", "The post is hidden.");
     public static string MuteAccount => L("Wycisz konto", "Konto stummschalten", "Mute account");
@@ -509,6 +514,14 @@ public static class Texts
     public static string TabMedia => L("Multimedia", "Medien", "Media");
     public static string TabVideos => L("Wideo", "Videos", "Videos");
     public static string TabLikes => L("Polubione", "Gefällt mir", "Likes");
+    public static string StarterPacks => L("Pakiety startowe", "Startpakete", "Starter packs");
+    public static string StarterPack => L("Pakiet startowy", "Startpaket", "Starter pack");
+    public static string NoStarterPacks => L("Nie znaleziono pakietów startowych.", "Keine Startpakete gefunden.", "No starter packs found.");
+    public static string AccountsCount(long n) => string.Create(Culture, $"{L("Konta", "Konten", "Accounts")}: {n:N0}");
+    public static string FollowAll => L("Obserwuj wszystkich", "Allen folgen", "Follow all");
+    public static string FollowAllQuestion(int n) => L($"Nowe konta do obserwowania: {n}. Kontynuować?", $"Neue Konten, denen du dann folgst: {n}. Fortfahren?", $"New accounts you will follow: {n}. Continue?");
+    public static string FollowAllDone => L("Obserwujesz już wszystkie te konta.", "Du folgst schon allen diesen Konten.", "You already follow all of these accounts.");
+    public static string FollowedNow(int n) => L($"Nowo obserwowane konta: {n}.", $"Neu gefolgt: {n}.", $"Newly followed: {n}.");
     public static string TabPeople => L("Osoby", "Personen", "People");
     public static string AlertPosts => L("Powiadomienia systemu Windows", "Mitteilungen über Windows anzeigen", "Show notifications in Windows");
     public static string AlertPostsHint => L("Nowe odpowiedzi, wzmianki, polubienia, udostępnienia i obserwujący. Tylko dla aktywnego konta i gdy nie korzystasz właśnie z EUforii. Liczbę nieprzeczytanych pokazuje ikona.",

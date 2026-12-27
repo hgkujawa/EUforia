@@ -71,6 +71,9 @@ public sealed partial class ProfileView : Page
     {
         var tab = shownTab;
         last = (did, tab);
+        Offers.Children.Clear();
+        Offers.Visibility = Visibility.Collapsed;
+        Posts.EmptyText = tab switch { ProfileTab.Feeds => Texts.NoFeeds, ProfileTab.StarterPacks => Texts.NoStarterPacks, _ => null };
         // Das Profil gehört zum ersten Laden, so gibt es bei Fehlern nur eine Meldung und "Mehr laden" versucht beides erneut.
         Posts.Start(async (cursor, ct) =>
         {
@@ -80,6 +83,17 @@ public sealed partial class ProfileView : Page
                 ct.ThrowIfCancellationRequested();
                 Show(profile);
                 profileLoaded = true;
+            }
+            if (tab is ProfileTab.Feeds or ProfileTab.StarterPacks)
+            {
+                List<UIElement> rows = tab == ProfileTab.Feeds
+                    ? [.. (await Handles.FeedsOfAsync(did, ct)).Select(f => FeedRow.Create(f, () => { }))]
+                    : [.. (await Handles.StarterPacksOfAsync(did, ct)).Select(FeedRow.Create)];
+                ct.ThrowIfCancellationRequested();
+                Offers.Children.Clear();
+                foreach (var row in rows) Offers.Children.Add(row);
+                if (rows.Count > 0) (Offers.Visibility, Posts.EmptyText) = (Visibility.Visible, "");
+                return new([], null);
             }
             return await Source.ProfilePostsAsync(did, tab, cursor, ct);
             // Die eigenen Beiträge sieht man immer alle, bei anderen gilt der Sprachfilter.
@@ -109,6 +123,8 @@ public sealed partial class ProfileView : Page
         var other = profile.Did.Length > 0 && profile.Did != Source.CurrentDid && Source.CurrentDid is not null;
         own = profile.Did.Length > 0 && profile.Did == Source.CurrentDid;
         Actions.Visibility = other || own ? Visibility.Visible : Visibility.Collapsed;
+        FeedsTab.Visibility = profile.FeedCount > 0 ? Visibility.Visible : Visibility.Collapsed;
+        PacksTab.Visibility = profile.StarterPackCount > 0 ? Visibility.Visible : Visibility.Collapsed;
         LikesTab.Visibility = own ? Visibility.Visible : Visibility.Collapsed;
         EditButton.Visibility = own ? Visibility.Visible : Visibility.Collapsed;
         FollowsYou.Visibility = other && profile.FollowsYou ? Visibility.Visible : Visibility.Collapsed;

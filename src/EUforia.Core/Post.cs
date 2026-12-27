@@ -79,6 +79,10 @@ public sealed record Post
     public LinkCard? Card { get; init; }
     /// <summary>Unter "Gespeichert" abgelegt (Lesezeichen, nur für einen selbst sichtbar).</summary>
     public bool Bookmarked { get; init; }
+    /// <summary>Der Feed, aus dem der Beitrag kommt, und was sein Betreiber für eine Rückmeldung dazu mitgeschickt hat.</summary>
+    public string? FeedUri { get; init; }
+    public string? FeedContext { get; init; }
+    public string? FeedRequest { get; init; }
     public QuotedPost? Quote { get; init; }
     public bool HasVideo { get; init; }
     /// <summary>Der Videostrom (HLS) eines direkt hochgeladenen Videos.</summary>
@@ -108,6 +112,9 @@ public sealed record Profile(string Name, string Handle, Uri? Avatar)
     public long Follows { get; init; }
     public long Posts { get; init; }
     public string Did { get; init; } = "";
+    /// <summary>Wie viele Feeds und Startpakete das Konto anbietet.</summary>
+    public long FeedCount { get; init; }
+    public long StarterPackCount { get; init; }
     /// <summary>Der eigene follow-Datensatz, wenn man dem Konto folgt.</summary>
     public string? FollowUri { get; init; }
     public bool YouFollow => FollowUri is not null;
@@ -136,6 +143,23 @@ public enum ActivitySubscription { None, Posts, PostsAndReplies }
 /// <summary>Ein Feed aus der Suche. Feeds sind Beitragslisten, die andere Betreiber nach eigenen Regeln zusammenstellen.</summary>
 public sealed record FeedInfo(PinnedFeed Feed, string CreatorHandle, string Description);
 
+/// <summary>Rückmeldung an einen Feed: mehr oder weniger davon.</summary>
+public static class FeedRating
+{
+    public static System.Text.Json.Nodes.JsonObject Body(Post post, bool more)
+    {
+        var rating = new System.Text.Json.Nodes.JsonObject { ["item"] = post.AtUri, ["event"] = "app.bsky.feed.defs#" + (more ? "requestMore" : "requestLess") };
+        if (post.FeedContext is { } context) rating["feedContext"] = context;
+        if (post.FeedRequest is { } request) rating["reqId"] = request;
+        return new() { ["feed"] = post.FeedUri, ["interactions"] = new System.Text.Json.Nodes.JsonArray(rating) };
+    }
+
+    /// <summary>Feeds, die Rückmeldungen annehmen, mit der DID ihres Betreibers (app.bsky.feed.getFeedGenerators).</summary>
+    public static string? ServiceOf(JsonElement response) =>
+        FeedParser.Items(response, "feeds").Where(f => f.TryGetProperty("acceptsInteractions", out var accepts) && accepts.ValueKind == JsonValueKind.True)
+            .Select(f => FeedParser.Str(f, "did")).FirstOrDefault(d => d?.StartsWith("did:", StringComparison.Ordinal) == true);
+}
+
 /// <summary>Ein Beitrag mit den Beiträgen, auf die er antwortet, und den direkten Antworten.</summary>
 /// <summary>Ein Kommentar mit den Antworten darauf.</summary>
 public sealed record ThreadReply(Post Post, IReadOnlyList<ThreadReply> Replies);
@@ -159,8 +183,8 @@ public sealed record PostThread(IReadOnlyList<Post> Parents, Post Post, IReadOnl
     }
 }
 
-/// <summary>Die Tabs im Profil, in dieser Reihenfolge. "Gefällt mir" gibt es nur im eigenen.</summary>
-public enum ProfileTab { Posts, Replies, Media, Videos, Likes }
+/// <summary>Die Tabs im Profil, in dieser Reihenfolge. "Gefällt mir" gibt es nur im eigenen, Feeds und Startpakete nur, wenn das Konto welche anbietet.</summary>
+public enum ProfileTab { Posts, Replies, Media, Videos, Likes, Feeds, StarterPacks }
 
 public static class ProfileTabs
 {
@@ -280,6 +304,8 @@ public static class FeedParser
             Follows = Number(profile, "followsCount"),
             Posts = Number(profile, "postsCount"),
             Did = Str(profile, "did") ?? "",
+            FeedCount = Prop(profile, "associated") is { } offers ? Number(offers, "feedgens") : 0,
+            StarterPackCount = Prop(profile, "associated") is { } packs ? Number(packs, "starterPacks") : 0,
             KnowsRelation = Prop(profile, "viewer") is not null,
             FollowUri = Prop(profile, "viewer") is { } viewer ? Str(viewer, "following") : null,
             BlockUri = Prop(profile, "viewer") is { } blocker ? Str(blocker, "blocking") : null,
@@ -373,6 +399,8 @@ public static class FeedParser
             CanQuote = !IsTrue(viewer, "embeddingDisabled"),
             AuthorIsMuted = Prop(author, "viewer") is { } relation && IsTrue(relation, "muted"),
             IsPinned = Prop(item, "reason") is { } why && Str(why, "$type") == "app.bsky.feed.defs#reasonPin",
+            FeedContext = Str(item, "feedContext"),
+            FeedRequest = Str(item, "reqId"),
             AtUri = uri,
             AuthorDid = author.GetProperty("did").GetString()!,
             AuthorName = DisplayName(author),

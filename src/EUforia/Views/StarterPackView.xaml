@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="EUforia.Views.StarterPackView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:core="using:EUforia.Core"
+    xmlns:views="using:EUforia.Views"
+    NavigationCacheMode="Disabled">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <views:PageHeader Title="{x:Bind core:Texts.StarterPack}" />
+        <views:PeopleListView x:Name="People" Grid.Row="1">
+            <views:PeopleListView.Top>
+                <StackPanel Padding="16" Spacing="8" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,0,0,1">
+                    <TextBlock x:Name="PackName" Style="{ThemeResource SubtitleTextBlockStyle}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                    <HyperlinkButton x:Name="Creator" Padding="0" Click="OnCreator" />
+                    <TextBlock x:Name="Description" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                    <Button x:Name="FollowAllButton" Content="{x:Bind core:Texts.FollowAll}" Style="{ThemeResource AccentButtonStyle}" Click="OnFollowAll" />
+                    <StackPanel x:Name="Feeds" Spacing="16" Margin="0,8,0,0" Visibility="Collapsed" />
+                </StackPanel>
+            </views:PeopleListView.Top>
+        </views:PeopleListView>
+    </Grid>
+</Page>

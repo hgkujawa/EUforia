@@ -150,6 +150,12 @@ public sealed partial class PostView
                 if (!saved) App.ShowNotice(Texts.PostSaved, Texts.Undo, async () => await Source.SaveAsync(p, false));
             }));
         }
+        if (Source.CurrentDid is not null && Handles.RatingServiceOf(post.FeedUri) is { } service)
+        {
+            menu.Items.Add(new MenuFlyoutSeparator());
+            Add(Texts.MoreLikeThis, "\uE76E", () => Rate(post, true, service));
+            Add(Texts.LessLikeThis, "\uEB90", () => Rate(post, false, service));
+        }
         if (post.AuthorDid == Source.CurrentDid)
         {
             menu.Items.Add(new MenuFlyoutSeparator());
@@ -184,6 +190,21 @@ public sealed partial class PostView
             item.Click += (_, _) => action();
             menu.Items.Add(item);
         }
+    }
+
+    private static async void Rate(Post post, bool more, string service)
+    {
+        if (!Source.CanRateFeeds)
+        {
+            App.ShowNotice(Texts.FeedRatingNeedsSignIn, Texts.GoToSignIn, () => App.ShowSignIn(adding: true));
+            return;
+        }
+        try
+        {
+            await Source.RateAsync(post, more, service);
+            App.ShowNotice(Texts.FeedRated);
+        }
+        catch (Exception e) { App.ShowError(e); }
     }
 
     private static void Hide(Post post)

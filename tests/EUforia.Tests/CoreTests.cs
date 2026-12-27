@@ -528,6 +528,8 @@ public class ActionTests
     [
         "atproto repo?collection=app.bsky.feed.like&collection=app.bsky.feed.repost&collection=app.bsky.feed.post&collection=app.bsky.feed.threadgate&collection=app.bsky.feed.postgate&collection=app.bsky.graph.follow&collection=app.bsky.graph.block&collection=app.bsky.graph.listitem&collection=app.bsky.graph.listblock&action=create&action=delete repo:app.bsky.actor.profile?action=create&action=update blob?accept=image/*&accept=video/* rpc?lxm=com.atproto.repo.uploadBlob&lxm=app.bsky.video.getUploadLimits&lxm=app.bsky.feed.getTimeline&lxm=app.bsky.feed.getPostThread&lxm=app.bsky.graph.muteActor&lxm=app.bsky.graph.unmuteActor&lxm=app.bsky.feed.getFeed&lxm=app.bsky.feed.getFeedSkeleton&lxm=app.bsky.unspecced.getPopularFeedGenerators&lxm=app.bsky.feed.searchPosts&lxm=app.bsky.feed.getAuthorFeed&lxm=app.bsky.actor.getProfile&lxm=app.bsky.graph.getLists&lxm=app.bsky.feed.getPosts&lxm=app.bsky.notification.listNotifications&lxm=app.bsky.notification.getUnreadCount&lxm=app.bsky.notification.updateSeen&lxm=app.bsky.notification.putActivitySubscription&lxm=app.bsky.actor.getPreferences&lxm=app.bsky.actor.putPreferences&lxm=app.bsky.graph.getMutes&lxm=app.bsky.graph.getBlocks&lxm=app.bsky.graph.getListMutes&lxm=app.bsky.graph.getListBlocks&lxm=app.bsky.graph.muteActorList&lxm=app.bsky.graph.unmuteActorList&lxm=app.bsky.graph.getList&lxm=app.bsky.graph.getListsWithMembership&lxm=com.atproto.moderation.createReport&lxm=app.bsky.labeler.getServices&aud=*",
         "atproto repo?collection=app.bsky.feed.like&collection=app.bsky.feed.repost&collection=app.bsky.feed.post&collection=app.bsky.feed.threadgate&collection=app.bsky.feed.postgate&collection=app.bsky.graph.follow&collection=app.bsky.graph.block&collection=app.bsky.graph.listitem&collection=app.bsky.graph.listblock&action=create&action=delete repo:app.bsky.actor.profile?action=create&action=update repo:app.bsky.actor.link repo:app.bsky.feed.post?action=update blob?accept=image/*&accept=video/* rpc?lxm=com.atproto.repo.uploadBlob&lxm=app.bsky.video.getUploadLimits&lxm=app.bsky.feed.getTimeline&lxm=app.bsky.feed.getPostThread&lxm=app.bsky.graph.muteActor&lxm=app.bsky.graph.unmuteActor&lxm=app.bsky.feed.getFeed&lxm=app.bsky.feed.getFeedSkeleton&lxm=app.bsky.unspecced.getPopularFeedGenerators&lxm=app.bsky.feed.searchPosts&lxm=app.bsky.feed.getAuthorFeed&lxm=app.bsky.actor.getProfile&lxm=app.bsky.graph.getLists&lxm=app.bsky.feed.getPosts&lxm=app.bsky.notification.listNotifications&lxm=app.bsky.notification.getUnreadCount&lxm=app.bsky.notification.updateSeen&lxm=app.bsky.notification.putActivitySubscription&lxm=app.bsky.actor.getPreferences&lxm=app.bsky.actor.putPreferences&lxm=app.bsky.graph.getMutes&lxm=app.bsky.graph.getBlocks&lxm=app.bsky.graph.getListMutes&lxm=app.bsky.graph.getListBlocks&lxm=app.bsky.graph.muteActorList&lxm=app.bsky.graph.unmuteActorList&lxm=app.bsky.graph.getList&lxm=app.bsky.graph.getListsWithMembership&lxm=com.atproto.moderation.createReport&lxm=app.bsky.labeler.getServices&lxm=app.bsky.bookmark.createBookmark&lxm=app.bsky.bookmark.deleteBookmark&lxm=app.bsky.bookmark.getBookmarks&lxm=chat.bsky.convo.listConvos&lxm=chat.bsky.convo.getConvo&lxm=chat.bsky.convo.getConvoForMembers&lxm=chat.bsky.convo.getConvoAvailability&lxm=chat.bsky.convo.getMessages&lxm=chat.bsky.convo.sendMessage&lxm=chat.bsky.convo.updateRead&lxm=chat.bsky.convo.updateAllRead&lxm=chat.bsky.convo.acceptConvo&lxm=chat.bsky.convo.leaveConvo&lxm=chat.bsky.convo.muteConvo&lxm=chat.bsky.convo.unmuteConvo&lxm=chat.bsky.convo.deleteMessageForSelf&lxm=chat.bsky.convo.getLog&aud=*",
+        // 1.2.0 bis 1.4.0
+        "atproto repo?collection=app.bsky.feed.like&collection=app.bsky.feed.repost&collection=app.bsky.feed.post&collection=app.bsky.feed.threadgate&collection=app.bsky.feed.postgate&collection=app.bsky.graph.follow&collection=app.bsky.graph.block&collection=app.bsky.graph.listitem&collection=app.bsky.graph.listblock&action=create&action=delete repo:app.bsky.actor.profile?action=create&action=update repo:app.bsky.actor.link repo:app.bsky.feed.post?action=update blob?accept=image/*&accept=video/* rpc?lxm=com.atproto.repo.uploadBlob&lxm=app.bsky.video.getUploadLimits&lxm=app.bsky.feed.getTimeline&lxm=app.bsky.feed.getPostThread&lxm=app.bsky.graph.muteActor&lxm=app.bsky.graph.unmuteActor&lxm=app.bsky.feed.getFeed&lxm=app.bsky.feed.getFeedSkeleton&lxm=app.bsky.unspecced.getPopularFeedGenerators&lxm=app.bsky.feed.searchPosts&lxm=app.bsky.feed.getAuthorFeed&lxm=app.bsky.actor.getProfile&lxm=app.bsky.graph.getFollowers&lxm=app.bsky.graph.getFollows&lxm=app.bsky.actor.searchActors&lxm=app.bsky.graph.getLists&lxm=app.bsky.feed.getPosts&lxm=app.bsky.notification.listNotifications&lxm=app.bsky.notification.getUnreadCount&lxm=app.bsky.notification.updateSeen&lxm=app.bsky.notification.putActivitySubscription&lxm=app.bsky.actor.getPreferences&lxm=app.bsky.actor.putPreferences&lxm=app.bsky.graph.getMutes&lxm=app.bsky.graph.getBlocks&lxm=app.bsky.graph.getListMutes&lxm=app.bsky.graph.getListBlocks&lxm=app.bsky.graph.muteActorList&lxm=app.bsky.graph.unmuteActorList&lxm=app.bsky.graph.getList&lxm=app.bsky.graph.getListsWithMembership&lxm=com.atproto.moderation.createReport&lxm=app.bsky.labeler.getServices&lxm=app.bsky.bookmark.createBookmark&lxm=app.bsky.bookmark.deleteBookmark&lxm=app.bsky.bookmark.getBookmarks&lxm=chat.bsky.convo.listConvos&lxm=chat.bsky.convo.getConvo&lxm=chat.bsky.convo.getConvoForMembers&lxm=chat.bsky.convo.getConvoAvailability&lxm=chat.bsky.convo.getMessages&lxm=chat.bsky.convo.sendMessage&lxm=chat.bsky.convo.updateRead&lxm=chat.bsky.convo.updateAllRead&lxm=chat.bsky.convo.acceptConvo&lxm=chat.bsky.convo.leaveConvo&lxm=chat.bsky.convo.muteConvo&lxm=chat.bsky.convo.unmuteConvo&lxm=chat.bsky.convo.deleteMessageForSelf&lxm=chat.bsky.convo.getLog&aud=*",
     ];
 
     [TestMethod]
@@ -949,6 +951,60 @@ public class ActionTests
     }
 
     [TestMethod]
+    public void FeedsReceiveRatings()
+    {
+        using var feed = System.Text.Json.JsonDocument.Parse("""
+            {"feed":[{"post":{"uri":"at://did:plc:a/app.bsky.feed.post/1","cid":"c","author":{"did":"did:plc:a","handle":"a.test"},
+            "record":{"text":"Hallo","createdAt":"2026-12-27T10:00:00Z"},"indexedAt":"2026-12-27T10:00:00Z"},"feedContext":"ctx","reqId":"r1"}]}
+            """);
+        var post = FeedParser.Parse(feed.RootElement).Posts.Single() with { FeedUri = "at://did:plc:f/app.bsky.feed.generator/x" };
+        var body = FeedRating.Body(post, more: false);
+        Assert.AreEqual("at://did:plc:f/app.bsky.feed.generator/x", (string?)body["feed"]);
+        var rating = body["interactions"]![0]!;
+        Assert.AreEqual(post.AtUri, (string?)rating["item"]);
+        Assert.AreEqual("app.bsky.feed.defs#requestLess", (string?)rating["event"]);
+        Assert.AreEqual("ctx", (string?)rating["feedContext"]);
+        Assert.AreEqual("r1", (string?)rating["reqId"]);
+        var plain = FeedRating.Body(post with { FeedContext = null, FeedRequest = null }, more: true)["interactions"]![0]!;
+        Assert.AreEqual("app.bsky.feed.defs#requestMore", (string?)plain["event"]);
+        Assert.HasCount(2, plain.AsObject());
+
+        using var accepts = System.Text.Json.JsonDocument.Parse("""{"feeds":[{"did":"did:web:f.test","acceptsInteractions":true}]}""");
+        using var refuses = System.Text.Json.JsonDocument.Parse("""{"feeds":[{"did":"did:web:f.test"}]}""");
+        Assert.AreEqual("did:web:f.test", FeedRating.ServiceOf(accepts.RootElement));
+        Assert.IsNull(FeedRating.ServiceOf(refuses.RootElement));
+    }
+
+    [TestMethod]
+    public void StarterPacksAreRead()
+    {
+        using var all = System.Text.Json.JsonDocument.Parse("""
+            {"starterPacks":[{"uri":"at://p/1","creator":{"did":"did:plc:c","handle":"c.test"},"record":{"name":" Paket ","list":"at://l/1"}},
+            {"uri":"at://p/2","creator":{"did":"did:plc:c","handle":"c.test"},"record":{"name":"ohne Liste"}}]}
+            """);
+        var pack = StarterPack.ParseAll(all.RootElement).Single();
+        Assert.AreEqual("Paket", pack.Name);
+        Assert.IsNull(pack.Count);
+
+        using var one = System.Text.Json.JsonDocument.Parse("""
+            {"starterPack":{"uri":"at://p/1","creator":{"did":"did:plc:c","handle":"c.test"},"record":{"name":"Paket","description":"Text","list":"at://l/1"},
+            "list":{"uri":"at://l/1","listItemCount":42},"feeds":[{"uri":"at://f/1","displayName":"F","creator":{"did":"did:plc:c","handle":"c.test"}}]}}
+            """);
+        var full = StarterPack.ParseOne(one.RootElement)!;
+        Assert.AreEqual(42, full.Count);
+        Assert.HasCount(1, full.Feeds);
+
+        using var list = System.Text.Json.JsonDocument.Parse("""{"cursor":"n","items":[{"subject":{"did":"did:plc:a","handle":"a.test"}},{}]}""");
+        var page = PeoplePage.ParseList(list.RootElement);
+        Assert.AreEqual("did:plc:a", page.People.Single().Did);
+        Assert.AreEqual("n", page.Cursor);
+
+        Profile P(string did) => new(did, did, null) { Did = did };
+        var missing = StarterPack.ToFollow([P("own"), P("a"), P("a"), P("b") with { FollowUri = "x" }, P("c") with { BlockUri = "x" }, P("d") with { IsMuted = true }, P("e")], "own");
+        CollectionAssert.AreEqual(new[] { "a", "e" }, missing.Select(p => p.Did).ToArray());
+    }
+
+    [TestMethod]
     public void OlderSignInStillSuffices()
     {
         static Session With(string? scope) => new()
@@ -956,11 +1012,14 @@ public class ActionTests
             Did = "did:plc:a", Handle = "a.test", Scope = scope, Pds = new("https://pds.test"), TokenEndpoint = new("https://pds.test"),
             DpopKey = "", AccessToken = "", RefreshToken = "", ExpiresAt = DateTimeOffset.MaxValue,
         };
-        var old = OAuthClient.Scope.Replace("lxm=app.bsky.graph.getFollowers&lxm=app.bsky.graph.getFollows&lxm=app.bsky.actor.searchActors&", "");
+        var old = OAuthClient.Scope.Replace("lxm=app.bsky.graph.getFollowers&lxm=app.bsky.graph.getFollows&lxm=app.bsky.actor.searchActors&", "").Replace(" rpc:app.bsky.feed.sendInteractions?aud=*", "");
         Assert.AreNotEqual(OAuthClient.Scope, old);
         Assert.IsTrue(OAuthClient.Suffices(With(old)));
         Assert.IsFalse(OAuthClient.Allows(With(old), "app.bsky.graph.getFollowers"));
         Assert.IsTrue(OAuthClient.Allows(With(OAuthClient.Scope), "app.bsky.graph.getFollowers"));
+        Assert.IsFalse(OAuthClient.Allows(With(old), "app.bsky.feed.sendInteractions"));
+        Assert.IsTrue(OAuthClient.Allows(With(OAuthClient.Scope), "app.bsky.feed.sendInteractions"));
+        Assert.IsTrue(OAuthClient.Suffices(With(ReleasedScopes[^1])));
         Assert.IsFalse(OAuthClient.Suffices(With(old.Replace("&lxm=app.bsky.feed.searchPosts", ""))));
         Assert.IsFalse(OAuthClient.Suffices(With(null)));
     }
@@ -1482,6 +1541,25 @@ public class SignInTests
     }
 
     [TestMethod]
+    public async Task OlderSignInSurvivesRefreshWithItsOldRights()
+    {
+        var old = OAuthClient.Scope.Replace(" rpc:app.bsky.feed.sendInteractions?aud=*", "");
+        Assert.AreNotEqual(OAuthClient.Scope, old);
+        var server = new FakeServer();
+        var store = new MemoryStore();
+        var listener = new FakeListener();
+        await new Account(new HttpClient(server), store).SignInAsync("ola.eurosky.social", listener, uri => listener.Approve(server, uri));
+        store.Save(store.Session! with { Scope = old });
+
+        var account = new Account(new HttpClient(server), store);
+        Assert.IsFalse(account.CanRateFeeds);
+        server.Granted = old;
+        server.AcceptedToken = "access-2";
+        await account.GetTimelineAsync(null);
+        Assert.AreEqual("refresh-2", store.Session!.RefreshToken);
+    }
+
+    [TestMethod]
     public async Task ExpiredRefreshTokenSignsOut()
     {
         var server = new FakeServer();
@@ -1629,6 +1707,8 @@ public class SignInTests
         public string AcceptedToken { get; set; } = "access-1";
         public string TokenSubject { get; init; } = Did;
         public bool RejectRefresh { get; set; }
+        /// <summary>Die Rechte, die der Server mit dem Token bestätigt.</summary>
+        public string? Granted { get; set; }
         /// <summary>So oft antwortet der Feed noch mit einem Fehler.</summary>
         public int FeedFailures { get; set; }
         public int Refreshes { get; private set; }
@@ -1706,7 +1786,7 @@ public class SignInTests
         }
 
         private HttpResponseMessage Token(int n) => Reply(HttpStatusCode.OK,
-            $$"""{"access_token":"access-{{n}}","refresh_token":"refresh-{{n}}","sub":"{{TokenSubject}}","expires_in":3600}""");
+            $$"""{"access_token":"access-{{n}}","refresh_token":"refresh-{{n}}","sub":"{{TokenSubject}}",{{(Granted is null ? "" : $"\"scope\":\"{Granted}\",")}}"expires_in":3600}""");
 
         private static HttpResponseMessage Reply(HttpStatusCode status, string body)
         {

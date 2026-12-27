@@ -13,6 +13,7 @@
         <views:PageHeader Title="{x:Bind core:Texts.Profile}" />
         <views:PostListView x:Name="Posts" Grid.Row="1">
             <views:PostListView.Header>
+                <StackPanel>
                 <Border x:Name="Details" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,0,0,1" Visibility="Collapsed">
                     <Grid>
                         <Grid.RowDefinitions>
@@ -87,10 +88,15 @@
                                 <SelectorBarItem Text="{x:Bind core:Texts.TabMedia}" />
                                 <SelectorBarItem Text="{x:Bind core:Texts.TabVideos}" />
                                 <SelectorBarItem x:Name="LikesTab" Text="{x:Bind core:Texts.TabLikes}" />
+                                <SelectorBarItem x:Name="FeedsTab" Text="{x:Bind core:Texts.Feeds}" Visibility="Collapsed" />
+                                <SelectorBarItem x:Name="PacksTab" Text="{x:Bind core:Texts.StarterPacks}" Visibility="Collapsed" />
                             </SelectorBar>
                         </ScrollViewer>
                     </Grid>
                 </Border>
+                <!-- Feeds und Startpakete, statt Beiträgen. -->
+                <StackPanel x:Name="Offers" Padding="16" Spacing="20" Visibility="Collapsed" />
+                </StackPanel>
             </views:PostListView.Header>
         </views:PostListView>
         <StackPanel x:Name="SignedOut" Grid.Row="1" VerticalAlignment="Center" Padding="24" Spacing="16" Visibility="Collapsed">

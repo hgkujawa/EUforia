@@ -82,6 +82,9 @@ public sealed partial class PostListView : UserControl
         }
     }
 
+    /// <summary>Was unter einer leeren Liste steht, wenn nicht "Keine passenden Beiträge".</summary>
+    public string? EmptyText { get; set; }
+
     // Das Profil erscheint erst während des Ladens; die Platzhalter rücken dann darunter.
     private void OnHeaderSize(object sender, SizeChangedEventArgs e) => PlaceSkeleton();
 
@@ -184,7 +187,7 @@ public sealed partial class PostListView : UserControl
                 Progress.IsActive = true;
             });
             if (ct.IsCancellationRequested) return;
-            FooterText.Text = ((current.AtEnd ? posts.Count == 0 ? Texts.NoPosts : Texts.EndOfList
+            FooterText.Text = ((current.AtEnd ? posts.Count == 0 ? EmptyText ?? Texts.NoPosts : Texts.EndOfList
                     : posts.Count == 0 ? Texts.NoPostsYet : "")
                 + (current.Hidden > 0 ? " " + Texts.HiddenByFilter(current.Hidden) : "")).Trim();
         }
