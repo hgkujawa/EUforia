@@ -59,10 +59,9 @@ public static partial class LinkCards
     public static async Task<LinkDraft?> FetchAsync(string uri, CancellationToken ct)
     {
         if (!System.Uri.TryCreate(uri, UriKind.Absolute, out var address) || address.Scheme is not ("http" or "https")) return null;
-        if (await FetchYouTubeAsync(address, uri, ct) is { } video) return video;
         using var response = await Http.GetAsync(address, HttpCompletionOption.ResponseHeadersRead, ct);
-        // Statt der Seite kam eine Frage nach Cookies, etwa von consent.youtube.com. Dann lieber keine Karte.
-        if (IsConsentPage(response.RequestMessage?.RequestUri)) return null;
+        // Statt der Seite kam eine Frage nach Cookies, etwa von consent.youtube.com. Dann hilft bei Videos oEmbed, sonst lieber keine Karte.
+        if (IsConsentPage(response.RequestMessage?.RequestUri)) return await FetchYouTubeAsync(address, uri, ct);
         if (!response.IsSuccessStatusCode || response.Content.Headers.ContentType?.MediaType is not ("text/html" or "application/xhtml+xml")) return null;
         // Die Angaben stehen im Kopf der Seite; mehr als 1 MB braucht es dafür nicht.
         await using var stream = await response.Content.ReadAsStreamAsync(ct);
@@ -78,8 +77,8 @@ public static partial class LinkCards
     public static bool IsConsentPage(Uri? page) => page?.Host.StartsWith("consent.", StringComparison.OrdinalIgnoreCase) == true;
 
     /// <summary>
-    /// YouTube schickt in Europa oft erst zur Frage nach Cookies. Titel und Bild eines Videos gibt es dort auch
-    /// über oEmbed, ebenfalls direkt von YouTube.
+    /// YouTube schickt in Europa bei manchen Links (/live/) erst zur Frage nach Cookies. Titel und Bild eines Videos gibt es
+    /// auch über oEmbed, ebenfalls direkt von YouTube, dort aber ohne Beschreibung.
     /// </summary>
     private static async Task<LinkDraft?> FetchYouTubeAsync(Uri address, string uri, CancellationToken ct)
     {
