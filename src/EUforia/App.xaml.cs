@@ -159,15 +159,17 @@ public partial class App : Application
         // Testfenster kommen zurück, ohne den Fokus zu nehmen.
         if (Source.Demo && Environment.GetCommandLineArgs().Contains("--background"))
         {
-            if (!window.AppWindow.IsVisible) window.AppWindow.Show(false);
+            if (!window.AppWindow.IsVisible) { window.AppWindow.Show(false); window.OnReturned(); }
             if (minimized) ((Microsoft.UI.Windowing.OverlappedPresenter)window.AppWindow.Presenter).Restore(false);
             return;
         }
 #endif
-        if (!window.AppWindow.IsVisible) window.AppWindow.Show(true);
+        var hidden = !window.AppWindow.IsVisible;
+        if (hidden) window.AppWindow.Show(true);
         if (minimized) ((Microsoft.UI.Windowing.OverlappedPresenter)window.AppWindow.Presenter).Restore(true);
         window.Activate();
         SetForegroundWindow(WindowHandle);
+        if (hidden) window.OnReturned();
     }
 
     [System.Runtime.InteropServices.DllImport("user32.dll")]

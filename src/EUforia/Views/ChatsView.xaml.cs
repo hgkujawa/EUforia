@@ -36,6 +36,9 @@ public sealed partial class ChatsView : Page
         await ReloadAsync();
     }
 
+    /// <summary>Lädt neu, etwa wenn das Fenster aus dem Infobereich zurückkommt.</summary>
+    public async void Refresh() => await ReloadAsync();
+
     private async Task ReloadAsync()
     {
         loading.Cancel();

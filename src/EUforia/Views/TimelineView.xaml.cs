@@ -103,6 +103,22 @@ public sealed partial class TimelineView : Page
         lists[feed].Start(async (cursor, ct) => (await load(cursor, ct)).WithLatestComments());
     }
 
+    /// <summary>Das Fenster kommt aus dem Infobereich zurück: Neues holen, aber niemandem die Leseposition nehmen.</summary>
+    /// <returns>Wahr, wenn die sichtbare Liste weiter unten steht und deshalb unverändert blieb.</returns>
+    public bool Return()
+    {
+        ShowQuote();
+        // Die anderen Feeds laden erst wieder, wenn man sie auswählt.
+        foreach (var (feed, list) in lists.ToList())
+            if (feed != SelectedFeed && list.IsAtTop) Remove(feed);
+        if (!lists.TryGetValue(SelectedFeed, out var shownList)) return false;
+        if (!shownList.IsAtTop) return true;
+        _ = shownList.RefreshAsync();
+        return false;
+    }
+
+    public async Task RefreshAsync() { if (lists.TryGetValue(SelectedFeed, out var list)) await list.RefreshAsync(); }
+
     private void Remove(string feed)
     {
         lists.Remove(feed, out var list);

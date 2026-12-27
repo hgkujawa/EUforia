@@ -10,6 +10,8 @@ public sealed partial class PostListView : UserControl
 {
     private readonly ObservableCollection<Post> posts = [];
     private FilteredTimeline? timeline;
+    private Func<FilteredTimeline>? create;
+    private bool refreshing;
     private CancellationTokenSource loading = new();
 
     // Klick irgendwo auf den Beitrag öffnet die Unterhaltung. Knöpfe darin lösen kein ItemClick aus, Links im Text schon.
@@ -95,8 +97,60 @@ public sealed partial class PostListView : UserControl
         Progress.IsActive = false;
         FooterText.Text = "";
         MoreButton.Visibility = Visibility.Collapsed;
-        timeline = load is null ? null : new(async (cursor, ct) => await LongPosts.JoinAsync(await load(cursor, ct), Source.ThreadAsync, ct), filter ? App.Store.Settings : null);
+        refreshing = false;
+        create = load is null ? null : () => new(async (cursor, ct) => await LongPosts.JoinAsync(await load(cursor, ct), Source.ThreadAsync, ct), filter ? App.Store.Settings : null);
+        timeline = create?.Invoke();
         await LoadAsync();
+    }
+
+    /// <summary>Wahr, solange man noch ganz oben liest und durch neue Beiträge keine Leseposition verliert.</summary>
+    internal bool IsAtTop => scroller is null || scroller.VerticalOffset < scroller.ViewportHeight / 2;
+
+    /// <summary>Lädt neu, lässt die bisherigen Beiträge aber stehen, bis die neuen da sind. Ohne Netz bleibt alles, wie es war.</summary>
+    internal async Task RefreshAsync()
+    {
+        if (create is null || refreshing) return;
+        var next = create();
+        if (posts.Count == 0)
+        {
+            loading.Cancel();
+            loading = new();
+            timeline = next;
+            await LoadAsync();
+            return;
+        }
+        loading.Cancel();
+        loading = new();
+        var ct = loading.Token;
+        refreshing = true;
+        MoreButton.Visibility = Visibility.Collapsed;
+        Progress.IsActive = true;
+        try
+        {
+            await next.NextAsync(ct, found =>
+            {
+                if (ct.IsCancellationRequested || found.Count == 0) return;
+                if (timeline != next)
+                {
+                    timeline = next;
+                    posts.Clear();
+                    ErrorBar.IsOpen = false;
+                    FooterText.Text = "";
+                    ScrollToTop();
+                }
+                foreach (var post in found)
+                {
+                    App.Actions.Refresh(post);
+                    posts.Add(post);
+                }
+            });
+        }
+        // Gleich nach dem Aufwachen fehlt oft noch das Netz.
+        catch (Exception) { }
+        if (ct.IsCancellationRequested) return;
+        refreshing = false;
+        Progress.IsActive = false;
+        MoreButton.Visibility = timeline is { AtEnd: false } ? Visibility.Visible : Visibility.Collapsed;
     }
 
     /// <summary>Nimmt Beiträge heraus, die nach neuen Einstellungen stummgeschaltet sind, ohne neu zu laden.</summary>
@@ -108,7 +162,7 @@ public sealed partial class PostListView : UserControl
 
     private async Task LoadAsync()
     {
-        if (timeline is not { } current) return;
+        if (timeline is not { } current || refreshing) return;
         var ct = loading.Token;
         ErrorBar.IsOpen = false;
         MoreButton.Visibility = Visibility.Collapsed;

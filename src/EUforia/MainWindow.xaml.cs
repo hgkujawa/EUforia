@@ -40,6 +40,7 @@ public sealed partial class MainWindow : Window
     private Microsoft.UI.Dispatching.DispatcherQueueTimer? updateTimer;
     private string? pendingSearch;
     private bool syncing;
+    private TimelineView? home;
     // Welcher Menüpunkt zu den Seiten im Verlauf gehört, damit die Markierung beim Zurückgehen mitwandert.
     private readonly Stack<int> menuHistory = [];
     private int shownMenu;
@@ -121,6 +122,20 @@ public sealed partial class MainWindow : Window
         if (App.Store.Settings.TrayExplained) return;
         App.Store.SaveSettings(App.Store.Settings with { TrayExplained = true });
         Notifier.Show(new(Texts.StillRunning, Texts.StillRunningText, "euforia://", "tray"));
+    }
+
+    /// <summary>Das Fenster war im Infobereich und ist wieder da.</summary>
+    public void OnReturned()
+    {
+        RefreshUnread();
+        switch (ContentFrame.Content)
+        {
+            case NotificationsView page: page.Refresh(); break;
+            case ChatsView page: page.Refresh(); break;
+        }
+        // Auch wenn gerade eine andere Seite offen ist, soll die Startseite danach nicht alt sein.
+        if (home?.Return() == true && ContentFrame.Content == home)
+            ShowAction(Texts.PlaceKept, Texts.Refresh, home.RefreshAsync);
     }
 
     // Gezählt wird, was in den Einstellungen auch gemeldet wird.
@@ -476,6 +491,7 @@ public sealed partial class MainWindow : Window
 
     private void OnNavigated(object sender, NavigationEventArgs e)
     {
+        if (e.Content is TimelineView start) home = start;
         NoticeBar.IsOpen = false;
         if (e.NavigationMode == NavigationMode.Back && menuHistory.TryPop(out var previous))
         {
