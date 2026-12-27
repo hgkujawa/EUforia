@@ -27,6 +27,27 @@ public class FeedTests
     }
 
     [TestMethod]
+    [DoNotParallelize]
+    public void ForeignPostsOpenInDeepL()
+    {
+        try
+        {
+            Texts.Use("pl");
+            Assert.IsTrue(Translator.IsForeign(Parse("""{"text":"Hallo","langs":["de-AT"]}""")));
+            Assert.IsFalse(Translator.IsForeign(Parse("""{"text":"Cześć","langs":["de","pl-PL"]}""")));
+            Assert.IsFalse(Translator.IsForeign(Parse("""{"text":"Hallo"}""")));
+            Assert.IsFalse(Translator.IsForeign(Parse("""{"text":"🎄 2026!","langs":["de"]}""")));
+            Assert.AreEqual(@"https://www.deepl.com/translator#de/pl/Und%5C%2Foder%20100%25%20%23Test%0Aa%5C%5Cb%5C%7Cc",
+                Translator.ToDeepL(Parse("""{"text":"Und/oder 100% #Test\na\\b|c","langs":["de"]}""")).AbsoluteUri);
+            Assert.StartsWith("https://www.deepl.com/translator#en/pl/", Translator.ToDeepL(Parse("""{"text":"こんにちは","langs":["ja"]}""")).AbsoluteUri);
+            var length = (string text) => Uri.UnescapeDataString(Translator.ToDeepL(Parse($$"""{"text":"{{text}}","langs":["de"]}""")).AbsoluteUri).Split("/pl/")[1];
+            Assert.AreEqual(new string('x', 1499) + "…", length(new('x', 1501)));
+            Assert.AreEqual(new string('x', 1498) + "…", length(new string('x', 1498) + "😊yy"));
+        }
+        finally { Texts.Use("pl"); }
+    }
+
+    [TestMethod]
     public void UnsafeLinksAreIgnored()
     {
         var post = Parse("""

@@ -138,6 +138,8 @@ public sealed partial class PostView
         if (Post is not Post post) return;
         var menu = new MenuFlyout();
         if (post.Text.Count > 0) Add(Texts.CopyText, "\uE8C8", () => Copy(string.Concat(post.FullText.Select(t => t.Text))));
+        // Auch ohne Angabe der Sprache oder wenn sie nicht stimmt.
+        if (Translator.HasText(post)) Add(Texts.Translate, "\uF2B7", async () => await App.OpenAsync(Translator.ToDeepL(post)));
         Add(Texts.CopyLink, "\uE71B", () => Copy(post.WebUri.ToString()));
         Add(Texts.OpenInBrowserMenu, "\uE8A7", async () => await App.OpenAsync(post.WebUri));
         if (Source.CurrentDid is not null)
@@ -184,6 +186,8 @@ public sealed partial class PostView
             menu.Items.Add(item);
         }
     }
+
+    private async void OnTranslate(object sender, RoutedEventArgs e) { if (Post is Post post) await App.OpenAsync(Translator.ToDeepL(post)); }
 
     private static void Hide(Post post)
     {

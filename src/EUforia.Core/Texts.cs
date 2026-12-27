@@ -458,6 +458,7 @@ public static class Texts
         _ => (count / 1_000_000.0).ToString("0.#", Culture) + L(" mln", " Mio.", "M"),
     };
     public static string More => L("Więcej", "Mehr", "More");
+    public static string Translate => L("Przetłumacz w DeepL (w przeglądarce)", "Mit DeepL übersetzen (im Browser)", "Translate with DeepL (in browser)");
     public static string CopyText => L("Kopiuj tekst", "Text kopieren", "Copy text");
     public static string CopyLink => L("Kopiuj link", "Link kopieren", "Copy link");
     public static string OpenInBrowserMenu => L("Otwórz w przeglądarce", "Im Browser öffnen", "Open in browser");

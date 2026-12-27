@@ -83,6 +83,8 @@ public sealed partial class PostView : UserControl
         RichText.UnderlineOnHover(Body);
         Body.Blocks.Add(paragraph);
 
+        TranslateButton.Visibility = Translator.IsForeign(post) ? Visibility.Visible : Visibility.Collapsed;
+
         ShowImages(post);
 
         Card.Visibility = post.Card is null ? Visibility.Collapsed : Visibility.Visible;
