@@ -123,6 +123,12 @@ EUforia braucht ein Konto im AT Protocol. Für die Prüfer ein eigenes Testkonto
 - de: Alle 24 Amtssprachen der EU für den Sprachfilter und eigene Beiträge. Zitat des Tages in der Sprache der App. Version für PCs mit ARM-Prozessor. GIF-Suche mit höherem Kontingent. Mehrere Konten mit schnellem Wechsel. Chats (Direktnachrichten). Open Source unter der EUPL-1.2. In der rechten Spalte beliebte Hashtags und aktivste Konten aus deiner Timeline. Feeds direkt im Hauptmenü, Platzhalter beim Laden. Feedback und Fehlermeldungen direkt aus der App. Eigenes Profil bearbeiten. Beiträge speichern und unter „Gespeichert“ wiederfinden. Lange Beiträge in mehreren Teilen (1/n). Beiträge und Kommentare 5 Minuten lang bearbeiten. Beiträge zitieren. Vorschläge beim Tippen von „@“, Suche findet auch Konten.
 - en: All 24 official EU languages for the language filter and your own posts. Quote of the day in the app's language. Version for PCs with ARM processors. GIF search with a higher quota. Several accounts with quick switching. Chats (direct messages). Open source under the EUPL-1.2. Popular hashtags and most active accounts from your timeline in the right column. Feeds right in the main menu, placeholders while loading. Feedback and bug reports right from the app. Edit your own profile. Save posts and find them under “Saved”. Long posts in several parts (1/n). Edit posts and comments for 5 minutes. Quote posts. Suggestions while typing “@”, search also finds accounts.
 
+## Neuerungen nach 1.5.0 (noch ohne Versionsnummer)
+
+- pl: Linki do filmów z YouTube pokazują znów tytuł i obraz filmu zamiast pytania o pliki cookie.
+- de: Links zu YouTube-Videos zeigen wieder Titel und Bild des Videos statt der Frage nach Cookies.
+- en: Links to YouTube videos show the title and picture of the video again instead of the cookie question.
+
 ## Neuerungen 1.5.0
 
 - pl: Po przywróceniu okna z zasobnika systemowego EUforia pobiera nowe wpisy, powiadomienia i czaty. Miejsce czytania zostaje zachowane. Wpisy w innych językach przetłumaczysz z menu „…”: tekst otwiera się w DeepL w przeglądarce. W kanałach, które to obsługują, menu ma nowe punkty „Więcej takich wpisów” i „Mniej takich wpisów”: tak uczysz kanał, co lubisz. Wymaga to jednorazowego ponownego zalogowania. Profile pokazują teraz także kanały i pakiety startowe danej osoby. Kanał możesz obejrzeć przed przypięciem, a wszystkie konta z pakietu zaobserwować jednym kliknięciem.

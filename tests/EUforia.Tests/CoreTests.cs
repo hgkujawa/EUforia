@@ -1235,6 +1235,18 @@ public class ActionTests
     }
 
     [TestMethod]
+    public void VideoCardsReadOEmbed()
+    {
+        const string link = "https://www.youtube.com/live/abc";
+        using var json = System.Text.Json.JsonDocument.Parse("""{"title":" Ein  Video ","author_name":"Kanal","thumbnail_url":"https://i.ytimg.com/vi/abc/hqdefault.jpg"}""");
+        Assert.AreEqual(new LinkDraft(link, "Ein Video", "Kanal", "https://i.ytimg.com/vi/abc/hqdefault.jpg"), LinkCards.ParseOEmbed(json.RootElement, link));
+        using var empty = System.Text.Json.JsonDocument.Parse("{}");
+        Assert.IsNull(LinkCards.ParseOEmbed(empty.RootElement, link));
+        Assert.IsTrue(LinkCards.IsConsentPage(new("https://consent.youtube.com/m?continue=x")));
+        Assert.IsFalse(LinkCards.IsConsentPage(new(link)));
+    }
+
+    [TestMethod]
     public void DraftPreviewShowsTheFirstLine()
     {
         Assert.AreEqual("Erste Zeile", new Draft("  Erste Zeile\rZweite", "de", DateTime.Now).Preview);

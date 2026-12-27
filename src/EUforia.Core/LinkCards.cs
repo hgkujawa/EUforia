@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 
 namespace EUforia.Core;
@@ -58,7 +59,10 @@ public static partial class LinkCards
     public static async Task<LinkDraft?> FetchAsync(string uri, CancellationToken ct)
     {
         if (!System.Uri.TryCreate(uri, UriKind.Absolute, out var address) || address.Scheme is not ("http" or "https")) return null;
+        if (await FetchYouTubeAsync(address, uri, ct) is { } video) return video;
         using var response = await Http.GetAsync(address, HttpCompletionOption.ResponseHeadersRead, ct);
+        // Statt der Seite kam eine Frage nach Cookies, etwa von consent.youtube.com. Dann lieber keine Karte.
+        if (IsConsentPage(response.RequestMessage?.RequestUri)) return null;
         if (!response.IsSuccessStatusCode || response.Content.Headers.ContentType?.MediaType is not ("text/html" or "application/xhtml+xml")) return null;
         // Die Angaben stehen im Kopf der Seite; mehr als 1 MB braucht es dafür nicht.
         await using var stream = await response.Content.ReadAsStreamAsync(ct);
@@ -69,6 +73,40 @@ public static partial class LinkCards
         try { if (response.Content.Headers.ContentType?.CharSet is { Length: > 0 } charset) encoding = Encoding.GetEncoding(charset.Trim('"')); }
         catch (ArgumentException) { }
         return Parse(encoding.GetString(buffer, 0, length), uri, response.RequestMessage?.RequestUri ?? address);
+    }
+
+    public static bool IsConsentPage(Uri? page) => page?.Host.StartsWith("consent.", StringComparison.OrdinalIgnoreCase) == true;
+
+    /// <summary>
+    /// YouTube schickt in Europa oft erst zur Frage nach Cookies. Titel und Bild eines Videos gibt es dort auch
+    /// über oEmbed, ebenfalls direkt von YouTube.
+    /// </summary>
+    private static async Task<LinkDraft?> FetchYouTubeAsync(Uri address, string uri, CancellationToken ct)
+    {
+        if (Players.Find(address)?.Service.Id.StartsWith("youtube", StringComparison.Ordinal) != true) return null;
+        try
+        {
+            using var json = JsonDocument.Parse(await Http.GetStringAsync("https://www.youtube.com/oembed?format=json&url=" + System.Uri.EscapeDataString(uri), ct));
+            if (ParseOEmbed(json.RootElement, uri) is not { } card) return null;
+            // Das große Bild hat keine schwarzen Balken, es fehlt aber bei manchen Videos.
+            if (card.ImageUrl is { } image && image.Contains("/hqdefault.", StringComparison.Ordinal))
+            {
+                var large = image.Replace("/hqdefault.", "/maxresdefault.", StringComparison.Ordinal);
+                using var request = new HttpRequestMessage(HttpMethod.Head, large);
+                using var found = await Http.SendAsync(request, ct);
+                if (found.IsSuccessStatusCode) card = card with { ImageUrl = large };
+            }
+            return card;
+        }
+        catch (Exception e) when (e is HttpRequestException or JsonException) { return null; }
+    }
+
+    /// <summary>Titel, Kanal und Bild aus einer oEmbed-Antwort.</summary>
+    public static LinkDraft? ParseOEmbed(JsonElement json, string uri)
+    {
+        if (FeedParser.Str(json, "title") is not { } title || string.IsNullOrWhiteSpace(title)) return null;
+        var image = FeedParser.Str(json, "thumbnail_url") is { } url && url.StartsWith("https://", StringComparison.Ordinal) ? url : null;
+        return new(uri, Shorten(Collapse(title), 300), Shorten(Collapse(FeedParser.Str(json, "author_name") ?? ""), 1000), image);
     }
 
     /// <summary>Das Vorschaubild, höchstens 5 MB; verkleinert wird es danach wie ein eigenes Bild.</summary>
