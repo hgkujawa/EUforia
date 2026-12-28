@@ -38,6 +38,9 @@
                 <Hyperlink NavigateUri="https://github.com/mozilla/twemoji-colr">Twemoji Mozilla</Hyperlink>
                 <Run Text="© Twitter, Inc., Mozilla Foundation," />
                 <Hyperlink NavigateUri="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</Hyperlink>
+                <LineBreak />
+                <Run Text="{x:Bind core:Texts.EmojiCredits}" />
+                <Hyperlink NavigateUri="https://www.unicode.org/license.txt">© Unicode, Inc.</Hyperlink>
             </TextBlock>
         </StackPanel>
     </Grid>

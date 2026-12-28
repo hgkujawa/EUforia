@@ -1,4 +1,4 @@
-Twemoji.Mozilla.ttf, version 0.7.0, unchanged
+Twemoji.Mozilla.ttf, version 0.7.0, modified for EUforia: U+FE0F removed from the ligatures (tools/schrift.pl), glyphs unchanged
 https://github.com/mozilla/twemoji-colr
 
 Font: Copyright 2016-2018, Mozilla Foundation

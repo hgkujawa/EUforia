@@ -19,6 +19,7 @@ public sealed partial class ComposeView : UserControl
     public ComposeView()
     {
         InitializeComponent();
+        PostBox.ShowFlags();
         MentionPopup.Attach(PostBox);
         PostBox.PreviewKeyDown += OnPasteKey;
         // Das Menü kommt aus der Vorlage des Textfelds und ist erst danach da.
@@ -757,22 +758,7 @@ public sealed partial class ComposeView : UserControl
         return button;
     }
 
-    // Öffnet die Emoji-Auswahl von Windows, wie Win+Punkt.
-    private void OnEmoji(object sender, RoutedEventArgs e)
-    {
-        PostBox.Focus(FocusState.Programmatic);
-        DispatcherQueue.TryEnqueue(() =>
-        {
-            // Die Tasten gehen an das aktive Fenster, also nur, wenn das EUforia ist.
-            if (GetForegroundWindow() != App.WindowHandle) return;
-            const ushort Win = 0x5B, Period = 0xBE;
-            const uint Up = 2;
-            Input[] keys = [Key(Win, 0), Key(Period, 0), Key(Period, Up), Key(Win, Up)];
-            SendInput((uint)keys.Length, keys, Marshal.SizeOf<Input>());
-        });
-
-        static Input Key(ushort key, uint flags) => new() { Type = 1, Keyboard = new() { Key = key, Flags = flags } };
-    }
+    private void OnEmoji(object sender, RoutedEventArgs e) => EmojiPicker.Show(EmojiButton, PostBox);
 
     private void ShowStep(PublishStep step)
     {
@@ -845,28 +831,4 @@ public sealed partial class ComposeView : UserControl
             OnTextChanged(this, null);
         }
     }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct KeyboardInput
-    {
-        public ushort Key;
-        public ushort Scan;
-        public uint Flags;
-        public uint Time;
-        public nint Extra;
-    }
-
-    // Die Größe muss der des größten Eingabetyps (Maus) entsprechen.
-    [StructLayout(LayoutKind.Explicit, Size = 40)]
-    private struct Input
-    {
-        [FieldOffset(0)] public uint Type;
-        [FieldOffset(8)] public KeyboardInput Keyboard;
-    }
-
-    [DllImport("user32.dll")]
-    private static extern nint GetForegroundWindow();
-
-    [DllImport("user32.dll")]
-    private static extern uint SendInput(uint count, Input[] inputs, int size);
 }

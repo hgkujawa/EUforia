@@ -125,9 +125,9 @@ EUforia braucht ein Konto im AT Protocol. Für die Prüfer ein eigenes Testkonto
 
 ## Neuerungen nach 1.5.0 (noch ohne Versionsnummer)
 
-- pl: Linki do filmów z YouTube pokazują znów tytuł i obraz filmu zamiast pytania o pliki cookie. Lista wpisów odświeża się przy każdym otwarciu aplikacji i przy zmianie kanału lub widoku, a podczas czytania pojawia się przycisk „Nowe wpisy”. Wiek wpisów jest zawsze aktualny.
-- de: Links zu YouTube-Videos zeigen wieder Titel und Bild des Videos statt der Frage nach Cookies. Die Beiträge werden bei jedem Öffnen der App und beim Wechsel von Feed oder Ansicht aktualisiert, und beim Lesen erscheint der Knopf „Neue Beiträge“. Das Alter der Beiträge stimmt immer.
-- en: Links to YouTube videos show the title and picture of the video again instead of the cookie question. Posts refresh whenever you open the app or switch feeds or views, and a “New posts” button appears while you read. The age of posts is always up to date.
+- pl: Linki do filmów z YouTube pokazują znów tytuł i obraz filmu zamiast pytania o pliki cookie. Lista wpisów odświeża się przy każdym otwarciu aplikacji i przy zmianie kanału lub widoku, a podczas czytania pojawia się przycisk „Nowe wpisy”. Wiek wpisów jest zawsze aktualny. Nowe okno emoji z flagami, wyszukiwaniem i kolorami skóry.
+- de: Links zu YouTube-Videos zeigen wieder Titel und Bild des Videos statt der Frage nach Cookies. Die Beiträge werden bei jedem Öffnen der App und beim Wechsel von Feed oder Ansicht aktualisiert, und beim Lesen erscheint der Knopf „Neue Beiträge“. Das Alter der Beiträge stimmt immer. Neues Emoji-Fenster mit Flaggen, Suche und Hautfarben.
+- en: Links to YouTube videos show the title and picture of the video again instead of the cookie question. Posts refresh whenever you open the app or switch feeds or views, and a “New posts” button appears while you read. The age of posts is always up to date. New emoji window with flags, search and skin tones.
 
 ## Neuerungen 1.5.0
 

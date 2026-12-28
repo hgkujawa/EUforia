@@ -158,7 +158,7 @@
                     <TextBlock Text="GIF" FontWeight="SemiBold" FontSize="14" />
                 </Button>
                 <Button x:Name="EmojiButton" Grid.Column="3" Style="{StaticResource ToolButton}" Click="OnEmoji"
-                        AutomationProperties.Name="{x:Bind core:Texts.Emoji}" ToolTipService.ToolTip="{x:Bind core:Texts.EmojiHint}">
+                        AutomationProperties.Name="{x:Bind core:Texts.Emoji}" ToolTipService.ToolTip="{x:Bind core:Texts.Emoji}">
                     <FontIcon Glyph="&#xE76E;" FontSize="20" />
                 </Button>
                 <DropDownButton x:Name="LanguageButton" Grid.Column="5" VerticalAlignment="Center" ToolTipService.ToolTip="{x:Bind core:Texts.PostLanguageHint}">

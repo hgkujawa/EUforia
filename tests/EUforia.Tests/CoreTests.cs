@@ -875,6 +875,29 @@ public class ActionTests
     }
 
     [TestMethod]
+    [DoNotParallelize]
+    public void EmojisAreFoundInAllLanguages()
+    {
+        Assert.HasCount(9, EmojiList.Groups);
+        foreach (var query in new[] { "Polska", "polen", "Poland" }) Assert.AreEqual("🇵🇱", EmojiList.Find(query)[0].Text, query);
+        foreach (var query in new[] { "czerwone serce", "Rotes Herz", "red heart" }) Assert.AreEqual("❤️", EmojiList.Find(query)[0].Text, query);
+        CollectionAssert.AreEqual(EmojiList.Find("Śnieg").ToList(), EmojiList.Find("snieg").ToList());
+        Assert.IsNotEmpty(EmojiList.Find("snieg"));
+        Assert.IsEmpty(EmojiList.Find("qqqq"));
+        Assert.IsEmpty(EmojiList.Find(" "));
+        foreach (var emoji in EmojiList.Groups.SelectMany(g => g)) Assert.IsGreaterThan(0, Emojis.CountOnly(emoji.Text), emoji.Text);
+    }
+
+    [TestMethod]
+    public void EmojisHaveSkinTones()
+    {
+        var all = EmojiList.Groups.SelectMany(g => g).ToList();
+        CollectionAssert.AreEqual(new[] { "👋", "👋🏻", "👋🏼", "👋🏽", "👋🏾", "👋🏿" }, all.Single(e => e.Text == "👋").Tones.ToArray());
+        Assert.HasCount(1, all.Single(e => e.Text == "😀").Tones);
+        CollectionAssert.AreEqual(new[] { "c", "a", "b" }, EmojiList.Remember(["a", "b", "c"], "c"));
+    }
+
+    [TestMethod]
     public void OnlyEmojisAreShownLarger()
     {
         foreach (var (text, count) in new[] { ("😊🤗🤫", 3), ("❤️", 1), ("❤", 1), (" 👍🏽 \n👨‍👩‍👧 ", 2), ("🇵🇱🇪🇺", 2), ("1️⃣", 1), ("⭐☕", 2), ("🏴󠁧󠁢󠁷󠁬󠁳󠁿", 1),

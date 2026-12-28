@@ -29,6 +29,7 @@ public sealed partial class ChatView : Page
     public ChatView()
     {
         InitializeComponent();
+        MessageBox.ShowFlags();
         NavigationCacheMode = NavigationCacheMode.Disabled;
     }
 
@@ -236,6 +237,8 @@ public sealed partial class ChatView : Page
 
     private void OnMessageChanged(object sender, TextChangedEventArgs e) =>
         SendButton.IsEnabled = !sending && MessageBox.Text.Trim().Length > 0;
+
+    private void OnEmoji(object sender, RoutedEventArgs e) => EmojiPicker.Show(EmojiButton, MessageBox);
 
     // Eingabe sendet, Umschalt+Eingabe macht eine neue Zeile.
     private void OnMessageKey(object sender, KeyRoutedEventArgs e)

@@ -52,10 +52,15 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <TextBox x:Name="MessageBox" PlaceholderText="{x:Bind core:Texts.WriteMessage}" AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="160"
                      MaxLength="1000" PreviewKeyDown="OnMessageKey" TextChanged="OnMessageChanged" AutomationProperties.Name="{x:Bind core:Texts.WriteMessage}" />
-            <Button x:Name="SendButton" Grid.Column="1" VerticalAlignment="Bottom" Style="{ThemeResource AccentButtonStyle}" IsEnabled="False" Click="OnSend"
+            <Button x:Name="EmojiButton" Grid.Column="1" VerticalAlignment="Bottom" Background="Transparent" BorderThickness="0" Padding="8,6" Click="OnEmoji"
+                    AutomationProperties.Name="{x:Bind core:Texts.Emoji}" ToolTipService.ToolTip="{x:Bind core:Texts.Emoji}">
+                <FontIcon Glyph="&#xE76E;" FontSize="18" />
+            </Button>
+            <Button x:Name="SendButton" Grid.Column="2" VerticalAlignment="Bottom" Style="{ThemeResource AccentButtonStyle}" IsEnabled="False" Click="OnSend"
                     AutomationProperties.Name="{x:Bind core:Texts.SendMessage}" ToolTipService.ToolTip="{x:Bind core:Texts.SendMessage}">
                 <FontIcon Glyph="&#xE724;" FontSize="16" />
             </Button>

@@ -92,6 +92,9 @@ public sealed record AppSettings
     public List<string> Languages { get; init; } = [.. PostLanguages.Defaults];
     public bool ShowPostsWithoutLanguage { get; init; }
 
+    /// <summary>Zuletzt eingefügte Emojis, das neueste zuerst.</summary>
+    public List<string> RecentEmojis { get; init; } = [];
+
     /// <summary>Feeds neben "Folge ich", das immer als Erstes kommt.</summary>
     public List<PinnedFeed> Feeds { get; init; } = [PinnedFeed.ForYou];
 

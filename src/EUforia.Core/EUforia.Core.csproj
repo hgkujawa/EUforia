@@ -4,4 +4,7 @@
     <!-- Läuft überall. Sonst würde nach einem ARM64-Build dieselbe Datei im x64-Paket landen, und das startet dann nicht. -->
     <PlatformTarget>AnyCPU</PlatformTarget>
   </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Emojis.txt" LogicalName="Emojis.txt" />
+  </ItemGroup>
 </Project>

@@ -418,7 +418,23 @@ public static class Texts
     public static string GifsByKlipy => L("GIF-y dostarcza KLIPY", "GIFs von KLIPY", "GIFs by KLIPY");
     public static string GifSoon => L("Dodaj GIF (wkrótce)", "GIF hinzufügen (bald)", "Add GIF (soon)");
     public static string Emoji => "Emoji";
-    public static string EmojiHint => "Emoji (Win+.)";
+    public static string EmojiSearch => L("Szukaj emoji, na przykład „serce”", "Emoji suchen, zum Beispiel „Herz“", "Search emoji, for example “heart”");
+    public static string NoEmojis => L("Nie znaleziono emoji.", "Kein passendes Emoji gefunden.", "No emoji found.");
+    public static string NoRecentEmojis => L("Tu pojawią się ostatnio używane emoji.", "Hier erscheinen die zuletzt verwendeten Emojis.", "Recently used emoji appear here.");
+    public static string SkinToneHint => L("Kolor skóry: kliknij emoji prawym przyciskiem.", "Hautfarbe: mit der rechten Maustaste auf das Emoji klicken.", "Skin tone: right-click the emoji.");
+    public static string[] EmojiGroups =>
+    [
+        L("Ostatnio używane", "Zuletzt verwendet", "Recently used"),
+        L("Buźki i emocje", "Smileys und Gefühle", "Smileys and emotion"),
+        L("Ludzie", "Personen", "People"),
+        L("Zwierzęta i przyroda", "Tiere und Natur", "Animals and nature"),
+        L("Jedzenie i napoje", "Essen und Trinken", "Food and drink"),
+        L("Podróże i miejsca", "Reisen und Orte", "Travel and places"),
+        L("Aktywności", "Aktivitäten", "Activities"),
+        L("Przedmioty", "Objekte", "Objects"),
+        L("Symbole", "Symbole", "Symbols"),
+        L("Flagi", "Flaggen", "Flags"),
+    ];
     public static string Publish => L("Opublikuj", "Veröffentlichen", "Post");
     public static string PublishHint => L("Opublikuj (Ctrl+Enter)", "Veröffentlichen (Strg+Enter)", "Post (Ctrl+Enter)");
     public static string PostLanguage => L("Język wpisu", "Sprache des Beitrags", "Post language");
@@ -572,7 +588,8 @@ public static class Texts
     public static string LanguagesTitle => L("Języki", "Sprachen", "Languages");
     public static string About => L("O aplikacji", "Über die App", "About");
     public static string AboutText => L("Lekki klient Eurosky i Bluesky", "Ein schlanker Client für Eurosky und Bluesky", "A lightweight client for Eurosky and Bluesky");
-    public static string FlagCredits => L("Flagi:", "Flaggen:", "Flags:");
+    public static string EmojiCredits => L("Lista emoji:", "Emoji-Liste:", "Emoji list:");
+    public static string FlagCredits => L("Flagi i emoji (czcionka dostosowana):", "Flaggen und Emojis (Schrift angepasst):", "Flags and emoji (font modified):");
     public static string OpenSource => L("Otwarte oprogramowanie:", "Open Source:", "Open source:");
     public static string Version(string number) => L($"Wersja {number}", $"Version {number}", $"Version {number}");
     public static string Privacy => L("Ochrona danych", "Datenschutz", "Privacy");
