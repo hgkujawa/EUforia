@@ -64,6 +64,8 @@ public sealed partial class PlayerHost : ContentControl
     /// <summary>Beendet, was gerade läuft, etwa wenn das Fenster verschwindet.</summary>
     public static void StopAll() => playing?.Stop();
 
+    public static bool IsPlaying => playing is not null;
+
     public static bool InFullScreen => playing?.fullScreen is not null;
 
     public static bool IsWebPlaying => playing?.web is not null;

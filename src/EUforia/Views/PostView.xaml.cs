@@ -25,10 +25,14 @@ public sealed partial class PostView : UserControl
         {
             Watch(Post is Post post ? App.Actions.StateOf(post) : null);
             VideoAutoplay.Add(this);
+            MinutePassed -= ShowTime;
+            MinutePassed += ShowTime;
+            ShowTime();
         };
         Unloaded += (_, _) =>
         {
             VideoAutoplay.Remove(this);
+            MinutePassed -= ShowTime;
             Watch(null);
             Player.Stop();
             Video.Stop();
@@ -42,6 +46,18 @@ public sealed partial class PostView : UserControl
     {
         get => GetValue(PostProperty);
         set => SetValue(PostProperty, value);
+    }
+
+    private static event Action? MinutePassed;
+
+    /// <summary>Alle sichtbaren Beiträge zeigen ihr Alter neu an.</summary>
+    internal static void UpdateTimes() => MinutePassed?.Invoke();
+
+    private void ShowTime()
+    {
+        if (Post is not Post post) return;
+        var text = ((Part ?? (post is { LongPart: { } mark, Continuation.Count: 0 } ? Texts.Part(mark.Index, mark.Count) : null)) is { } part ? part + " · " : "") + Ago(post.CreatedAt) + (post.EditedAt is null ? "" : " · " + Texts.Edited);
+        if (Time.Content as string != text) Time.Content = text;
     }
 
     // Die Liste verwendet diese Ansicht für andere Beiträge wieder, deshalb wird immer alles gesetzt.
@@ -60,7 +76,7 @@ public sealed partial class PostView : UserControl
         Author.Inlines.AddText(post.AuthorName, run => run.FontWeight = FontWeights.SemiBold);
         Author.Inlines.Add(new Run { Text = " @" + post.AuthorHandle, Foreground = Context.Foreground });
         // Teil eines langen Beitrags ("2/5") und ob er bearbeitet wurde.
-        Time.Content = ((Part ?? (post is { LongPart: { } mark, Continuation.Count: 0 } ? Texts.Part(mark.Index, mark.Count) : null)) is { } part ? part + " · " : "") + Ago(post.CreatedAt) + (post.EditedAt is null ? "" : " · " + Texts.Edited);
+        ShowTime();
         ToolTipService.SetToolTip(Time, post.CreatedAt.ToLocalTime().ToString("f", Texts.Culture) + " – " + Texts.OpenPost);
         Context.Inlines.Clear();
         if (post.IsPinned) Context.Inlines.Add(new Run { Text = Texts.PinnedPost });

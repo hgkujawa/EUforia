@@ -11,6 +11,9 @@ public sealed partial class PostListView : UserControl
     private readonly ObservableCollection<Post> posts = [];
     private FilteredTimeline? timeline;
     private Func<FilteredTimeline>? create;
+    private Func<string?, CancellationToken, Task<TimelinePage>>? source;
+    // Schon einmal als neu gemeldet, damit derselbe Beitrag nicht immer wieder den Hinweis auslöst.
+    private readonly HashSet<string> announced = [];
     private bool refreshing;
     private CancellationTokenSource loading = new();
 
@@ -101,6 +104,8 @@ public sealed partial class PostListView : UserControl
         FooterText.Text = "";
         MoreButton.Visibility = Visibility.Collapsed;
         refreshing = false;
+        source = load;
+        LoadedAt = DateTimeOffset.UtcNow;
         create = load is null ? null : () => new(async (cursor, ct) => await LongPosts.JoinAsync(await load(cursor, ct), Source.ThreadAsync, ct), filter ? App.Store.Settings : null);
         timeline = create?.Invoke();
         await LoadAsync();
@@ -108,6 +113,23 @@ public sealed partial class PostListView : UserControl
 
     /// <summary>Wahr, solange man noch ganz oben liest und durch neue Beiträge keine Leseposition verliert.</summary>
     internal bool IsAtTop => scroller is null || scroller.VerticalOffset < scroller.ViewportHeight / 2;
+
+    /// <summary>Wann die Liste zuletzt von vorn geladen wurde.</summary>
+    internal DateTimeOffset LoadedAt { get; private set; }
+
+    /// <summary>Sieht nach, ob es neuere Beiträge gibt, ohne die Liste zu ändern.</summary>
+    internal async Task<bool> HasNewAsync()
+    {
+        if (source is null || refreshing || posts.Count == 0 || timeline is not { } current) return false;
+        var ct = loading.Token;
+        try
+        {
+            var page = await source(null, ct);
+            return !ct.IsCancellationRequested && timeline == current && current.NewIn(page).Count(p => announced.Add(p.AtUri)) > 0;
+        }
+        // Ohne Netz gibt es eben nichts Neues; beim nächsten Mal wieder.
+        catch (Exception) { return false; }
+    }
 
     /// <summary>Lädt neu, lässt die bisherigen Beiträge aber stehen, bis die neuen da sind. Ohne Netz bleibt alles, wie es war.</summary>
     internal async Task RefreshAsync()
@@ -136,6 +158,7 @@ public sealed partial class PostListView : UserControl
                 if (timeline != next)
                 {
                     timeline = next;
+                    LoadedAt = DateTimeOffset.UtcNow;
                     posts.Clear();
                     ErrorBar.IsOpen = false;
                     FooterText.Text = "";

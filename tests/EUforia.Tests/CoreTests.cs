@@ -179,6 +179,17 @@ public class FeedTests
     }
 
     [TestMethod]
+    public async Task NewPostsAreFoundWithoutLoading()
+    {
+        var old = Parse("""{"text":"alt","langs":["pl"]}""");
+        var foreign = Parse("""{"text":"x","langs":["fr"]}""") with { AtUri = "at://x/fr" };
+        var timeline = new FilteredTimeline((_, _) => Task.FromResult(new TimelinePage([old], null)), new AppSettings { HiddenPosts = ["at://x/hidden"] });
+        await timeline.NextAsync();
+        Assert.IsEmpty(timeline.NewIn(new([old, foreign, old with { AtUri = "at://x/hidden" }], null)));
+        Assert.AreEqual("at://x/new", timeline.NewIn(new([old with { AtUri = "at://x/new" }, old], null)).Single().AtUri);
+    }
+
+    [TestMethod]
     public async Task FoundPostsSurviveLaterError()
     {
         var post = Parse("""{"text":"x","langs":["pl"]}""");

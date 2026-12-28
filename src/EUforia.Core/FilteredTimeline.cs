@@ -16,6 +16,14 @@ public sealed class FilteredTimeline(Func<string?, CancellationToken, Task<Timel
     /// <summary>Neue Einstellungen für alles, was ab jetzt geladen wird.</summary>
     public void Use(AppSettings changed) { if (settings is not null) settings = changed; }
 
+    /// <summary>Beiträge der ersten Seite, die seit dem Laden dazugekommen sind und die der Filter durchlässt.</summary>
+    public IReadOnlyList<Post> NewIn(TimelinePage first) => [.. first.Posts.Where(post =>
+    {
+        var subject = post.Subject ?? post;
+        return !seen.Contains(subject.AtUri) && (settings is null || settings.Accepts(subject) && !settings.Mutes(post) && !settings.Mutes(subject)
+            && !settings.HiddenPosts.Contains(post.AtUri) && !settings.HiddenPosts.Contains(subject.AtUri));
+    })];
+
     /// <param name="found">Bekommt die passenden Beiträge jeder geladenen Seite sofort, nicht erst am Ende.</param>
     public async Task<IReadOnlyList<Post>> NextAsync(CancellationToken ct = default, Action<IReadOnlyList<Post>>? found = null)
     {

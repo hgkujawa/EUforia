@@ -79,8 +79,14 @@ public sealed partial class MainWindow : Window
         SideMenu.SelectedIndex = 0;
         // Neue Benachrichtigungen jede Minute nachsehen.
         unreadTimer = DispatcherQueue.CreateTimer();
-        unreadTimer.Interval = TimeSpan.FromMinutes(1);
-        unreadTimer.Tick += async (_, _) => await CheckUnreadAsync();
+        unreadTimer.Interval = Source.QuickChecks ? TimeSpan.FromSeconds(8) : TimeSpan.FromMinutes(1);
+        unreadTimer.Tick += async (_, _) =>
+        {
+            Views.PostView.UpdateTimes();
+            // Im Infobereich nicht; beim Zurückholen lädt die Startseite ohnehin neu.
+            if (AppWindow.IsVisible && ContentFrame.Content == home && home is not null) _ = home.CheckAsync();
+            await CheckUnreadAsync();
+        };
         unreadTimer.Start();
         _ = CheckUnreadAsync();
         // Beim Start und danach alle zwölf Stunden im Store nachsehen.
@@ -95,6 +101,9 @@ public sealed partial class MainWindow : Window
             TaskbarBadge.Apply();
             // Neues, das kam, während die Seite offen, aber nicht zu sehen war.
             if (e.WindowActivationState != WindowActivationState.Deactivated && unread > 0 && ContentFrame.Content is NotificationsView page) page.Refresh();
+            if (e.WindowActivationState == WindowActivationState.Deactivated) return;
+            Views.PostView.UpdateTimes();
+            if (ContentFrame.Content == home && home is not null) _ = home.CheckAsync(arrived: true);
         };
         AppWindow.Closing += OnClosing;
         Closed += (_, _) => closed = true;

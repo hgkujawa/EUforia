@@ -31,6 +31,16 @@ public static class Source
         return page with { Posts = [.. page.Posts.Select(p => p with { FeedUri = uri })] };
     }
 
+    /// <summary>"--new-posts" im Demo-Modus: in den ersten Sekunden fehlen die neuesten Beiträge, und die App sieht alle paar Sekunden nach.</summary>
+    public static bool QuickChecks => Demo && Environment.GetCommandLineArgs().Contains("--new-posts");
+
+    public static async Task<TimelinePage> TimelineAsync(string? cursor, CancellationToken ct)
+    {
+        var page = await LoadTimelineAsync(cursor, ct);
+        if (!QuickChecks || DateTime.Now - System.Diagnostics.Process.GetCurrentProcess().StartTime > TimeSpan.FromSeconds(7)) return page;
+        return page with { Posts = [.. page.Posts.Except(page.Posts.Where(App.Store.Settings.Accepts).Take(2))] };
+    }
+
     /// <summary>
     /// Ein Feed, den man gezielt öffnet. Seine Beiträge sind oft englisch, und man will sie sehen,
     /// also gilt der Sprachfilter nicht, wohl aber alles Stummgeschaltete.
@@ -127,7 +137,7 @@ public static class Source
         .With(DemoSession with { Did = "did:plc:demosecond", Handle = showcase is null ? "zweites.eurosky.social" : "tomek.rentenbaer.de" })
         .With(DemoSession);
 
-    public static async Task<TimelinePage> TimelineAsync(string? cursor, CancellationToken ct)
+    private static async Task<TimelinePage> LoadTimelineAsync(string? cursor, CancellationToken ct)
     {
         // "--slow" lässt die Startseite fünf Sekunden laden, um die Platzhalter zu prüfen.
         if (Demo && Environment.GetCommandLineArgs().Contains("--slow")) await Task.Delay(5000, ct);
@@ -386,7 +396,7 @@ public static class Source
 
     public static string? CurrentDid => App.Account.Session?.Did;
 
-    public static Task<TimelinePage> TimelineAsync(string? cursor, CancellationToken ct) => App.Account.GetTimelineAsync(cursor, ct);
+    private static Task<TimelinePage> LoadTimelineAsync(string? cursor, CancellationToken ct) => App.Account.GetTimelineAsync(cursor, ct);
 
     private static Task<TimelinePage> LoadFeedAsync(string uri, string? cursor, CancellationToken ct) =>
         App.Account.GetFeedAsync(uri, App.Store.Settings.Languages, cursor, ct);

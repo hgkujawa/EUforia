@@ -125,9 +125,9 @@ EUforia braucht ein Konto im AT Protocol. Für die Prüfer ein eigenes Testkonto
 
 ## Neuerungen nach 1.5.0 (noch ohne Versionsnummer)
 
-- pl: Linki do filmów z YouTube pokazują znów tytuł i obraz filmu zamiast pytania o pliki cookie.
-- de: Links zu YouTube-Videos zeigen wieder Titel und Bild des Videos statt der Frage nach Cookies.
-- en: Links to YouTube videos show the title and picture of the video again instead of the cookie question.
+- pl: Linki do filmów z YouTube pokazują znów tytuł i obraz filmu zamiast pytania o pliki cookie. Obserwowani odświeża się samo, a podczas czytania pojawia się przycisk „Nowe wpisy”. Wiek wpisów jest zawsze aktualny.
+- de: Links zu YouTube-Videos zeigen wieder Titel und Bild des Videos statt der Frage nach Cookies. „Folge ich“ aktualisiert sich von selbst, und beim Lesen erscheint der Knopf „Neue Beiträge“. Das Alter der Beiträge stimmt immer.
+- en: Links to YouTube videos show the title and picture of the video again instead of the cookie question. Following refreshes by itself, and a “New posts” button appears while you read. The age of posts is always up to date.
 
 ## Neuerungen 1.5.0
 

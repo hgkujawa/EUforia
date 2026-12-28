@@ -31,6 +31,7 @@ public static class Texts
     public static string Profile => L("Profil", "Profil", "Profile");
     public static string Settings => L("Ustawienia", "Einstellungen", "Settings");
     public static string Refresh => L("Odśwież", "Aktualisieren", "Refresh");
+    public static string NewPosts => L("Nowe wpisy", "Neue Beiträge", "New posts");
     public static string PlaceKept => L("Twoje miejsce na liście zostało zachowane. Nowe wpisy pojawią się po odświeżeniu.", "Du bist noch an deiner Lesestelle. Neue Beiträge kommen nach dem Aktualisieren.", "You are still where you left off. New posts appear after refreshing.");
     public static string RefreshHint => L("Odśwież (F5)", "Aktualisieren (F5)", "Refresh (F5)");
 

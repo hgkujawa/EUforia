@@ -15,6 +15,11 @@ public sealed partial class TimelineView : Page
     private (string? Did, string Languages, string Filter) shown;
     private bool updating;
     private bool switched;
+    // "Folge ich" lässt sich nebenbei abfragen. Feeds von Betreibern wählen dagegen bei jedem Abruf neu aus und merken sich,
+    // was sie geliefert haben; dort zählt nur, wie alt die Liste ist.
+    private static readonly TimeSpan CheckEvery = Source.QuickChecks ? TimeSpan.Zero : TimeSpan.FromMinutes(3), Stale = TimeSpan.FromMinutes(30);
+    private DateTimeOffset checkedAt = DateTimeOffset.UtcNow;
+    private bool checking;
 
     public TimelineView()
     {
@@ -29,7 +34,41 @@ public sealed partial class TimelineView : Page
     {
         ShowQuote();
         Update();
+        _ = CheckAsync();
     }
+
+    /// <summary>
+    /// Regelmäßig und beim Zurückkehren zum Fenster: gibt es Neues? Wer gerade liest, bekommt einen Hinweis.
+    /// Die Liste lädt nur dann von selbst neu, wenn sie ganz oben steht und das Fenster nicht benutzt wird.
+    /// </summary>
+    public async Task CheckAsync(bool arrived = false)
+    {
+        if (checking || shown.Did is null || !lists.TryGetValue(SelectedFeed, out var list) || NewButton.Visibility == Visibility.Visible) return;
+        var feed = SelectedFeed;
+        var stale = DateTimeOffset.UtcNow - list.LoadedAt > Stale;
+        var found = stale && feed != Following;
+        if (feed == Following)
+        {
+            if (DateTimeOffset.UtcNow - checkedAt < CheckEvery) return;
+            checkedAt = DateTimeOffset.UtcNow;
+            checking = true;
+            try { found = await list.HasNewAsync(); }
+            finally { checking = false; }
+        }
+        if (!found || feed != SelectedFeed || !lists.TryGetValue(feed, out var now) || now != list) return;
+        var unused = arrived && stale || feed == Following && !App.IsActive;
+        if (unused && list.IsAtTop && !PlayerHost.IsPlaying) await RefreshAsync();
+        else ShowNew(true);
+    }
+
+    private void ShowNew(bool show)
+    {
+        NewText.Text = SelectedFeed == Following ? Texts.NewPosts : Texts.Refresh;
+        AutomationProperties.SetName(NewButton, NewText.Text);
+        NewButton.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private async void OnNew(object sender, RoutedEventArgs e) => await RefreshAsync();
 
     private void ShowQuote()
     {
@@ -85,6 +124,7 @@ public sealed partial class TimelineView : Page
 
     private void ShowSelected()
     {
+        ShowNew(false);
         if (shown.Did is null) return;
         var selected = SelectedFeed;
         if (!lists.ContainsKey(selected))
@@ -98,6 +138,7 @@ public sealed partial class TimelineView : Page
 
     private void Load(string feed)
     {
+        ShowNew(false);
         Func<string?, CancellationToken, Task<TimelinePage>> load = feed == Following ? Source.TimelineAsync : (cursor, ct) => Source.FeedAsync(feed, cursor, ct);
         // Auf der Startseite Kommentare unter ihrem Beitrag, nicht einzeln.
         lists[feed].Start(async (cursor, ct) => (await load(cursor, ct)).WithLatestComments());
@@ -113,11 +154,20 @@ public sealed partial class TimelineView : Page
             if (feed != SelectedFeed && list.IsAtTop) Remove(feed);
         if (!lists.TryGetValue(SelectedFeed, out var shownList)) return false;
         if (!shownList.IsAtTop) return true;
-        _ = shownList.RefreshAsync();
+        _ = RefreshAsync();
         return false;
     }
 
-    public async Task RefreshAsync() { if (lists.TryGetValue(SelectedFeed, out var list)) await list.RefreshAsync(); }
+    public async Task RefreshAsync()
+    {
+        var offered = NewButton.Visibility == Visibility.Visible;
+        ShowNew(false);
+        if (!lists.TryGetValue(SelectedFeed, out var list)) return;
+        var (feed, loaded) = (SelectedFeed, list.LoadedAt);
+        await list.RefreshAsync();
+        // Ohne Netz bleibt alles, wie es war, also auch das Angebot.
+        if (offered && list.LoadedAt == loaded && feed == SelectedFeed) ShowNew(true);
+    }
 
     private void Remove(string feed)
     {
@@ -130,6 +180,8 @@ public sealed partial class TimelineView : Page
     {
         if (updating) return;
         ShowSelected();
+        // Ein Feed, der lange nicht dran war, zeigt sonst alte Beiträge.
+        if (lists.TryGetValue(SelectedFeed, out var list) && list.IsAtTop && DateTimeOffset.UtcNow - list.LoadedAt > Stale) _ = RefreshAsync();
         sender.SelectedItem?.StartBringIntoView();
         if (App.Store.Settings.LastFeed != SelectedFeed) App.Store.SaveSettings(App.Store.Settings with { LastFeed = SelectedFeed });
     }
