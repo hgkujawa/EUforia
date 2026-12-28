@@ -41,6 +41,7 @@ public sealed partial class MainWindow : Window
     private string? pendingSearch;
     private bool syncing;
     private TimelineView? home;
+    private bool minimized;
     // Welcher Menüpunkt zu den Seiten im Verlauf gehört, damit die Markierung beim Zurückgehen mitwandert.
     private readonly Stack<int> menuHistory = [];
     private int shownMenu;
@@ -103,7 +104,14 @@ public sealed partial class MainWindow : Window
             if (e.WindowActivationState != WindowActivationState.Deactivated && unread > 0 && ContentFrame.Content is NotificationsView page) page.Refresh();
             if (e.WindowActivationState == WindowActivationState.Deactivated) return;
             Views.PostView.UpdateTimes();
-            if (ContentFrame.Content == home && home is not null) _ = home.CheckAsync(arrived: true);
+            if (ContentFrame.Content == home && home is not null) _ = home.CheckAsync();
+        };
+        // Auch wer das minimierte Fenster wieder öffnet, will Neues sehen.
+        AppWindow.Changed += (_, _) =>
+        {
+            var now = App.IsMinimized;
+            if (minimized && !now && AppWindow.IsVisible && ContentFrame.Content == home) home?.Arrive();
+            minimized = now;
         };
         AppWindow.Closing += OnClosing;
         Closed += (_, _) => closed = true;
@@ -133,7 +141,7 @@ public sealed partial class MainWindow : Window
         Notifier.Show(new(Texts.StillRunning, Texts.StillRunningText, "euforia://", "tray"));
     }
 
-    /// <summary>Das Fenster war im Infobereich und ist wieder da.</summary>
+    /// <summary>Die App wurde wieder aufgerufen: aus dem Infobereich, über ihr Symbol oder einen Hinweis.</summary>
     public void OnReturned()
     {
         RefreshUnread();
@@ -142,9 +150,8 @@ public sealed partial class MainWindow : Window
             case NotificationsView page: page.Refresh(); break;
             case ChatsView page: page.Refresh(); break;
         }
-        // Auch wenn gerade eine andere Seite offen ist, soll die Startseite danach nicht alt sein.
-        if (home?.Return() == true && ContentFrame.Content == home)
-            ShowAction(Texts.PlaceKept, Texts.Refresh, home.RefreshAsync);
+        // Ist gerade eine andere Seite offen, lädt die Startseite, sobald man zu ihr wechselt.
+        if (ContentFrame.Content == home) home?.Arrive();
     }
 
     // Gezählt wird, was in den Einstellungen auch gemeldet wird.

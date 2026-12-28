@@ -118,14 +118,15 @@ public sealed partial class PostListView : UserControl
     internal DateTimeOffset LoadedAt { get; private set; }
 
     /// <summary>Sieht nach, ob es neuere Beiträge gibt, ohne die Liste zu ändern.</summary>
-    internal async Task<bool> HasNewAsync()
+    /// <param name="again">Auch melden, was schon einmal gemeldet wurde.</param>
+    internal async Task<bool> HasNewAsync(bool again = false)
     {
         if (source is null || refreshing || posts.Count == 0 || timeline is not { } current) return false;
         var ct = loading.Token;
         try
         {
             var page = await source(null, ct);
-            return !ct.IsCancellationRequested && timeline == current && current.NewIn(page).Count(p => announced.Add(p.AtUri)) > 0;
+            return !ct.IsCancellationRequested && timeline == current && current.NewIn(page).Count(p => announced.Add(p.AtUri) || again) > 0;
         }
         // Ohne Netz gibt es eben nichts Neues; beim nächsten Mal wieder.
         catch (Exception) { return false; }

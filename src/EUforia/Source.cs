@@ -27,16 +27,18 @@ public static class Source
     public static async Task<TimelinePage> FeedAsync(string uri, string? cursor, CancellationToken ct)
     {
         _ = Handles.LearnFeedAsync(uri);
-        var page = await LoadFeedAsync(uri, cursor, ct);
+        // "For You" liefert ohne Anmeldung nur einen Hinweis, deshalb im Test die Beiträge der Startseite.
+        var page = QuickChecks ? await TimelineAsync(cursor, ct) : await LoadFeedAsync(uri, cursor, ct);
         return page with { Posts = [.. page.Posts.Select(p => p with { FeedUri = uri })] };
     }
 
     /// <summary>"--new-posts" im Demo-Modus: in den ersten Sekunden fehlen die neuesten Beiträge, und die App sieht alle paar Sekunden nach.</summary>
     public static bool QuickChecks => Demo && Environment.GetCommandLineArgs().Contains("--new-posts");
 
-    public static async Task<TimelinePage> TimelineAsync(string? cursor, CancellationToken ct)
+    public static async Task<TimelinePage> TimelineAsync(string? cursor, CancellationToken ct) => HideNewest(await LoadTimelineAsync(cursor, ct));
+
+    private static TimelinePage HideNewest(TimelinePage page)
     {
-        var page = await LoadTimelineAsync(cursor, ct);
         if (!QuickChecks || DateTime.Now - System.Diagnostics.Process.GetCurrentProcess().StartTime > TimeSpan.FromSeconds(7)) return page;
         return page with { Posts = [.. page.Posts.Except(page.Posts.Where(App.Store.Settings.Accepts).Take(2))] };
     }
