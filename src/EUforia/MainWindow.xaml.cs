@@ -627,7 +627,9 @@ public sealed partial class MainWindow : Window
             && DisplayArea.GetFromRect(new(saved.X, saved.Y, saved.Width, saved.Height), DisplayAreaFallback.None) is not null)
         {
             AppWindow.MoveAndResize(new(saved.X, saved.Y, saved.Width, saved.Height));
-            if (saved.Maximized) presenter?.Maximize();
+            // Maximieren zeigt das Fenster sofort, beim leisen Start also erst später.
+            if (saved.Maximized && Autostart.Hidden) maximizeLater = true;
+            else if (saved.Maximized) presenter?.Maximize();
         }
         else
         {
@@ -641,6 +643,16 @@ public sealed partial class MainWindow : Window
             if ((change.DidPositionChange || change.DidSizeChange) && presenter?.State == OverlappedPresenterState.Restored)
                 normalBounds = new(AppWindow.Position.X, AppWindow.Position.Y, AppWindow.Size.Width, AppWindow.Size.Height);
         };
+    }
+
+    private bool maximizeLater;
+
+    /// <summary>Holt das Maximieren nach, wenn das Fenster nach einem leisen Start zum ersten Mal erscheint.</summary>
+    public void RestoreMaximized()
+    {
+        if (!maximizeLater) return;
+        maximizeLater = false;
+        (AppWindow.Presenter as OverlappedPresenter)?.Maximize();
     }
 
     private void SaveWindow()

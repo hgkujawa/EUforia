@@ -7,9 +7,10 @@
 <Package
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
   xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
-  IgnorableNamespaces="uap uap3 rescap">
+  IgnorableNamespaces="uap uap3 uap5 rescap">
 
   <Identity Name="Hans-GeorgKujawa.EUforiaSocial" Publisher="CN=C2FC2AD2-D21A-4E1B-A3EA-5C3EEBA91535" Version="1.5.0.0" />
 
@@ -47,6 +48,10 @@
             <uap:DisplayName>EUforia Social</uap:DisplayName>
           </uap:Protocol>
         </uap:Extension>
+        <!-- Start mit Windows, siehe Autostart.cs. Aus, bis man es in den Einstellungen einschaltet. -->
+        <uap5:Extension Category="windows.startupTask">
+          <uap5:StartupTask TaskId="EUforiaStart" Enabled="false" DisplayName="EUforia Social" />
+        </uap5:Extension>
         <!-- Damit die beiden Blogs erkennen dürfen, ob EUforia installiert ist (getInstalledRelatedApps). -->
         <uap3:Extension Category="windows.appUriHandler">
           <uap3:AppUriHandler>

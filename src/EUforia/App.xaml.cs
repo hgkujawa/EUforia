@@ -26,7 +26,7 @@ public partial class App : Application
     public App()
     {
         var link = LinkFromStart();
-        if (!SingleInstance.Claim(link)) Environment.Exit(0);
+        if (!SingleInstance.Claim(link, quiet: Autostart.StartedByWindows)) Environment.Exit(0);
         startLink = link;
 #if DEBUG
         // Für Oberflächentests: --lang de|en.
@@ -72,12 +72,14 @@ public partial class App : Application
             SingleInstance.Release();
         };
         SingleInstance.Listen(OpenFromOutside);
+        // Ohne Symbol neben der Uhr käme niemand an das versteckte Fenster heran.
+        var hidden = Autostart.Hidden && TrayIcon.IsShown;
 #if DEBUG
         // Für automatische Prüfungen: hinter allen Fenstern und ohne den Tastaturfokus zu nehmen.
         if (Source.Demo && Environment.GetCommandLineArgs().Contains("--background"))
         {
-            window.AppWindow.Show(activateWindow: false);
-            window.AppWindow.MoveInZOrderAtBottom();
+            if (!hidden) window.AppWindow.Show(activateWindow: false);
+            if (!hidden) window.AppWindow.MoveInZOrderAtBottom();
             // Tests dürfen nie den Fokus bekommen, sonst landen Eingaben des Benutzers im Testfenster.
             var handle = (nint)window.AppWindow.Id.Value;
             // --taskbar lässt das Symbol in der Taskleiste, das sonst fehlt.
@@ -114,7 +116,9 @@ public partial class App : Application
             return;
         }
 #endif
+        if (hidden) return;
         window.Activate();
+        window.RestoreMaximized();
         if (startLink is not null) window.DispatcherQueue.TryEnqueue(() => Open(startLink));
     }
 
@@ -167,6 +171,7 @@ public partial class App : Application
 #endif
         if (!window.AppWindow.IsVisible) window.AppWindow.Show(true);
         if (minimized) ((Microsoft.UI.Windowing.OverlappedPresenter)window.AppWindow.Presenter).Restore(true);
+        window.RestoreMaximized();
         window.Activate();
         SetForegroundWindow(WindowHandle);
         window.OnReturned();
@@ -261,7 +266,7 @@ public partial class App : Application
 #endif
         System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!)
         {
-            Arguments = string.Join(' ', Environment.GetCommandLineArgs().Skip(1).Select(a => $"\"{a}\"")),
+            Arguments = string.Join(' ', Autostart.OwnArguments.Select(a => $"\"{a}\"")),
             UseShellExecute = false,
         });
         window?.Close();

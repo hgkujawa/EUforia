@@ -19,7 +19,8 @@ internal static class SingleInstance
     private static string LinkFile => Path.Combine(Path.GetTempPath(), Name[(Name.IndexOf('\\') + 1)..] + ".link");
 
     /// <summary>Falsch, wenn EUforia schon läuft; das andere Fenster ist dann benachrichtigt, auf Wunsch mit einer Adresse.</summary>
-    public static bool Claim(string? link = null)
+    /// <param name="quiet">Das andere Fenster in Ruhe lassen.</param>
+    public static bool Claim(string? link = null, bool quiet = false)
     {
         var name = Name;
 #if DEBUG
@@ -32,6 +33,7 @@ internal static class SingleInstance
 #endif
         signal = new EventWaitHandle(false, EventResetMode.AutoReset, name, out var first);
         if (first) return true;
+        if (quiet) return false;
         // Nur der gerade gestartete Prozess darf den Vordergrund weitergeben.
         AllowSetForegroundWindow(-1);
         if (link is not null)

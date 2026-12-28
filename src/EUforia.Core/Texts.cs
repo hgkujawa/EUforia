@@ -547,14 +547,23 @@ public static class Texts
     public static string AlertChatsHint => L("Powiadomienie pokazuje nadawcę i treść wiadomości. Wyciszone czaty pozostają ciche.",
         "Der Hinweis zeigt Absender und Text der Nachricht. Stummgeschaltete Chats bleiben still.",
         "The notification shows the sender and the text of the message. Muted chats stay silent.");
+    public static string StartAndClose => L("Uruchamianie i zamykanie", "Starten und Schließen", "Starting and closing");
+    public static string Autostart => L("Uruchamiaj przy starcie systemu Windows", "Beim Start von Windows ausführen", "Run when Windows starts");
+    public static string AutostartHint => L("EUforia uruchomi się po cichu w zasobniku obok zegara, jeśli działanie w zasobniku jest włączone poniżej. W przeciwnym razie otworzy się jej okno.",
+        "EUforia startet leise im Infobereich neben der Uhr, wenn das Weiterlaufen dort unten eingeschaltet ist. Sonst öffnet sich das Fenster.",
+        "EUforia starts quietly in the notification area next to the clock if running there is switched on below. Otherwise its window opens.");
+    public static string AutostartBlocked => L("Uruchamianie jest wyłączone w systemie Windows. Możesz je włączyć tylko w ustawieniach systemu, w sekcji Aplikacje, Autostart.",
+        "Der Start ist in Windows ausgeschaltet. Einschalten kannst du ihn nur in den Windows-Einstellungen unter Apps, Autostart.",
+        "Starting is switched off in Windows. You can only switch it on in Windows Settings under Apps, Startup.");
+    public static string OpenStartupApps => L("Otwórz ustawienia systemu Windows", "Windows-Einstellungen öffnen", "Open Windows Settings");
     public static string CloseToTray => L("Po zamknięciu działaj dalej w zasobniku", "Beim Schließen im Infobereich weiterlaufen", "Keep running in the notification area when closed");
     public static string CloseToTrayHint => L("Dzięki temu powiadomienia docierają także przy zamkniętym oknie. Aby zakończyć EUforię, kliknij jej ikonę obok zegara prawym przyciskiem myszy.",
         "So kommen Benachrichtigungen auch bei geschlossenem Fenster an. Ganz beenden kannst du EUforia mit einem Rechtsklick auf das Symbol neben der Uhr.",
         "This way notifications arrive even when the window is closed. To quit EUforia, right-click its icon next to the clock.");
     public static string StillRunning => L("EUforia nadal działa", "EUforia läuft weiter", "EUforia is still running");
-    public static string StillRunningText => L("Znajdziesz ją w zasobniku obok zegara. Możesz to zmienić w Ustawieniach w sekcji „Powiadomienia”.",
-        "Du findest es im Infobereich neben der Uhr. Ändern kannst du das in den Einstellungen unter „Mitteilungen“.",
-        "You can find it in the notification area next to the clock. You can change this in Settings under “Notifications”.");
+    public static string StillRunningText => L("Znajdziesz ją w zasobniku obok zegara. Możesz to zmienić w Ustawieniach w sekcji „Uruchamianie i zamykanie”.",
+        "Du findest es im Infobereich neben der Uhr. Ändern kannst du das in den Einstellungen unter „Starten und Schließen“.",
+        "You can find it in the notification area next to the clock. You can change this in Settings under “Starting and closing”.");
     public static string OpenApp => L("Otwórz EUforię", "EUforia öffnen", "Open EUforia");
     public static string QuitApp => L("Zakończ", "Beenden", "Quit");
     public static string AutoplayVideos => L("Odtwarzaj filmy automatycznie", "Videos automatisch abspielen", "Play videos automatically");

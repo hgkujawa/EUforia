@@ -12,6 +12,7 @@ public sealed partial class SettingsView : Page
     [
         (Texts.Account, "\uE77B", typeof(AccountSettingsView)),
         (Texts.Notifications, "\uEA8F", typeof(NotificationSettingsView)),
+        (Texts.StartAndClose, "\uE7E8", typeof(StartSettingsView)),
         (Texts.LanguagesTitle, "\uE774", typeof(LanguageSettingsView)),
         (Texts.MediaAndContent, "\uE8B9", typeof(MediaSettingsView)),
         (Texts.Comments, "\uE8BD", typeof(CommentSettingsView)),

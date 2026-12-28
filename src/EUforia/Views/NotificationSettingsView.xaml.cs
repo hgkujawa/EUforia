@@ -5,7 +5,7 @@ using Microsoft.UI.Xaml.Media;
 
 namespace EUforia.Views;
 
-/// <summary>Benachrichtigungen von Windows und was beim Schließen des Fensters geschieht.</summary>
+/// <summary>Benachrichtigungen von Windows.</summary>
 public sealed partial class NotificationSettingsView : Page
 {
     public NotificationSettingsView()
@@ -13,7 +13,6 @@ public sealed partial class NotificationSettingsView : Page
         InitializeComponent();
         Add(Texts.AlertPosts, Texts.AlertPostsHint, App.Store.Settings.NotifyPosts, on => App.Store.Settings with { NotifyPosts = on });
         Add(Texts.AlertChats, Texts.AlertChatsHint, App.Store.Settings.NotifyChats, on => App.Store.Settings with { NotifyChats = on });
-        Add(Texts.CloseToTray, Texts.CloseToTrayHint, App.Store.Settings.CloseToTray, on => App.Store.Settings with { CloseToTray = on });
     }
 
     private void Add(string title, string hint, bool value, Func<bool, AppSettings> change)
